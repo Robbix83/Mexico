@@ -879,6 +879,12 @@ body.viewer-mode .dp-title input{pointer-events:none;background:#f7fafc}
   border-radius:7px;padding:4px 11px;font-size:.74rem;color:#166534;cursor:pointer;
   font-weight:700;transition:background .12s}
 .pl-cart-clear:hover{background:#bbf7d0}
+.pl-cart-to-req{background:#0F766E;border:none;border-radius:7px;padding:6px 14px;
+  font-size:.78rem;color:#fff;cursor:pointer;font-weight:700;transition:background .15s;
+  display:flex;align-items:center;gap:6px}
+.pl-cart-to-req:hover{background:#0D9488}
+.dp-btn-req{background:#0F766E;border:none;border-radius:7px;padding:8px 14px;
+  font-size:.85rem;color:#fff;cursor:pointer;font-weight:700;transition:background .15s}
 .pl-th-sort{cursor:pointer;user-select:none;transition:background .15s,color .15s}
 .pl-th-sort:hover{background:#CCFBF1!important;color:#0F4C5C}
 .pl-th-active{background:#99F6E4!important;color:#0F4C5C!important}
@@ -1097,6 +1103,7 @@ tr:hover .pl-edit-btn{opacity:.65}
 .rq-src-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.68rem;font-weight:700;white-space:nowrap}
 .rq-src-warehouse{background:#dcfce7;color:#166534}
 .rq-src-pricelist{background:#dbeafe;color:#1d4ed8}
+.rq-src-catalog{background:#fef3c7;color:#92400e}
 .rq-qty-wrap{display:flex;gap:2px;align-items:center;justify-content:center}
 .rq-qty-btn{width:24px;height:24px;border:1px solid var(--border);background:#f8fafc;border-radius:5px;cursor:pointer;font-weight:700;color:#475569}
 .rq-qty-btn:hover{background:#e2e8f0}
@@ -1625,6 +1632,7 @@ tr:hover .pl-edit-btn{opacity:.65}
           <span class="rq-chip active" id="rq-chip-all" onclick="rqSetSource('all')">הכל</span>
           <span class="rq-chip" id="rq-chip-warehouse" onclick="rqSetSource('warehouse')">רק מחסן</span>
           <span class="rq-chip" id="rq-chip-pricelist" onclick="rqSetSource('pricelist')">רק מחירון</span>
+          <span class="rq-chip" id="rq-chip-catalog" onclick="rqSetSource('catalog')">רק קטלוג</span>
           <input class="rq-search" id="rq-search" type="search" placeholder='חיפוש מק"ט / תיאור / יצרן...' oninput="rqRender()"/>
           <span id="rq-stats" class="rq-meta"></span>
         </div>
@@ -5235,7 +5243,22 @@ function _updatePlCartBar(){
     `<span class="pl-cart-stat">מחיר מחירון: <b>₪${totalList.toLocaleString()}</b></span>`+
     `<span class="pl-cart-stat">מחיר סופי: <b>₪${totalFinal.toLocaleString()}</b></span>`+
     (saving>0?`<span class="pl-cart-stat saving">חיסכון כולל: <b>₪${saving.toLocaleString()}</b></span>`:'')+
+    `<button class="pl-cart-to-req" onclick="plExportToReq()">📝 שלח לדרישת רכש</button>`+
     `<button class="pl-cart-clear" onclick="plClearCart()">✖ אפס כמויות</button>`;
+}
+function plExportToReq(){
+  // Copy pricelist cart quantities into rqDraft, then navigate to requisition
+  const pl=plQuantities||{};
+  let added=0;
+  Object.entries(pl).forEach(([k,qty])=>{
+    if((+qty||0)<=0) return;
+    const key=rqKey('pricelist',k);
+    rqDraft.qtys[key]=(+rqDraft.qtys[key]||0)+(+qty);
+    added++;
+  });
+  if(added===0) return;
+  rqSaveDraft();
+  setView('requisition');
 }
 // ── Auto-infer category from description ─────────────────
 function _inferCat(item){
@@ -6904,6 +6927,57 @@ function dpFileUrl(fileId){
 }
 
 // ── Preview ──
+function dpExportToReq(){
+  if(!_currentDocPack) return;
+  const d=_currentDocPack.data||{};
+  // Tally equipment by model/mpn
+  const counts={};
+  (d.cameras||[]).forEach(c=>{ const m=(c.model||'').trim(); if(m) counts[m]=(counts[m]||0)+1; });
+  (d.backhauls||[]).forEach(b=>{ const m=(b.mpn||'').trim(); if(m) counts[m]=(counts[m]||0)+1; });
+  (d.switches||[]).forEach(s=>{ const m=(s.mpn||'').trim(); if(m) counts[m]=(counts[m]||0)+1; });
+
+  const allPl=getAllPlData()||[];
+  const wh=whItems||[];
+  let matched=0; const unmatched=[];
+
+  Object.entries(counts).forEach(([model,qty])=>{
+    // Try pricelist (case-insensitive model match)
+    const lc=model.toLowerCase();
+    const plHit=allPl.find(p=>(p.model||'').toLowerCase()===lc||(p.mpn||'').toLowerCase()===lc);
+    if(plHit){
+      const key=rqKey('pricelist',_plKey(plHit.mfr,plHit.model));
+      rqDraft.qtys[key]=(+rqDraft.qtys[key]||0)+qty;
+      matched++;
+      return;
+    }
+    // Try warehouse (SKU or desc contains model)
+    const whHit=wh.find(w=>(w.sku||'').toLowerCase()===lc);
+    if(whHit){
+      const key=rqKey('warehouse',String(whHit.sku));
+      rqDraft.qtys[key]=(+rqDraft.qtys[key]||0)+qty;
+      matched++;
+      return;
+    }
+    unmatched.push(model);
+  });
+
+  rqSaveDraft();
+  const total=Object.keys(counts).length;
+  if(total===0){ alert('אין ציוד מוגדר בתיק זה (מצלמות / עורקים / מתגים)'); return; }
+  setView('requisition');
+  // Brief feedback message after navigation
+  setTimeout(()=>{
+    const msg=unmatched.length===0
+      ? `✅ ${matched} פריטים נוספו לדרישת רכש`
+      : `✅ ${matched} פריטים נוספו | ⚠ ${unmatched.length} לא נמצאו במחירון/מחסן: ${unmatched.slice(0,4).join(', ')}${unmatched.length>4?'...':''}`;
+    const t=document.createElement('div');
+    t.style.cssText='position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:99999;background:#0F766E;color:#fff;padding:12px 22px;border-radius:10px;font-size:.85rem;font-weight:700;box-shadow:0 4px 20px rgba(0,0,0,.25);max-width:500px;text-align:center;direction:rtl';
+    t.textContent=msg;
+    document.body.appendChild(t);
+    setTimeout(()=>t.remove(),4500);
+  },300);
+}
+
 function dpOpenPreview(){
   if(!_currentDocPack) return;
   const d=_currentDocPack.data||{};
@@ -7117,6 +7191,7 @@ function renderDocPackForm(){
       </div>
       <span id="dp-save-status" class="dp-status"></span>
       <span style="font-size:.72rem;color:#718096">📊 ${quotaHuman(quota.used)} / ${(quota.max/1024/1024/1024).toFixed(1)}GB ${quotaPct>=90?'⚠':''}</span>
+      <button class="dp-btn-req" onclick="dpExportToReq()">📝 דרישת רכש</button>
       <button class="dp-btn-preview" onclick="dpOpenPreview()">👁 תצוגה מקדימה</button>
       <button class="dp-btn-export" id="dp-export-btn" onclick="dpExportWord()">⬇ ייצוא Word</button>
       <button class="dp-btn-share dp-admin-only" onclick="dpOpenShareModal()" style="background:#fbbf24;color:#0F4C5C;border:none;padding:8px 14px;border-radius:7px;font-size:.85rem;font-weight:700;cursor:pointer">🔗 קישור שיתוף</button>
@@ -7839,7 +7914,7 @@ let rqDraft = (function(){
   return { id:null, req_number:null, supplier:'', requester:'', notes:'',
            show_prices:true, status:'draft', qtys:{} };
 })();
-let rqSourceFilter='all'; // 'all' | 'warehouse' | 'pricelist'
+let rqSourceFilter='all'; // 'all' | 'warehouse' | 'pricelist' | 'catalog'
 let rqHistory=[];
 let _rqEsc=(s)=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -7937,6 +8012,21 @@ function rqAllRows(){
       });
     }
   }catch{}
+  // Catalog items
+  for(const c of (catalogItems||[])){
+    if(!c||(!(c.sku)&&!(c.name))) continue;
+    rows.push({
+      source:'catalog',
+      sku:String(c.sku||c.name),
+      desc:String(c.name||c.desc||''),
+      unit:'יח',
+      qtyOnHand:null,
+      price:+c.cost||0,
+      cur:'ILS',
+      mfr:String(c.mfr||''),
+      key:rqKey('catalog', String(c.sku||c.name)),
+    });
+  }
   return rows;
 }
 
@@ -7945,6 +8035,8 @@ function rqSetSource(s){
   document.getElementById('rq-chip-all').classList.toggle('active',s==='all');
   document.getElementById('rq-chip-warehouse').classList.toggle('active',s==='warehouse');
   document.getElementById('rq-chip-pricelist').classList.toggle('active',s==='pricelist');
+  const catChip=document.getElementById('rq-chip-catalog');
+  if(catChip) catChip.classList.toggle('active',s==='catalog');
   rqRender();
 }
 
@@ -8068,9 +8160,12 @@ function rqRender(){
       const sid=_rqSafeId(r.key);
       const qty=rqQty(r.key);
       const isWh=r.source==='warehouse';
+      const isCat=r.source==='catalog';
       const badge=isWh
         ?'<span class="rq-src-badge rq-src-warehouse">מחסן</span>'
-        :'<span class="rq-src-badge rq-src-pricelist">מחירון</span>';
+        :isCat
+          ?'<span class="rq-src-badge rq-src-catalog">קטלוג</span>'
+          :'<span class="rq-src-badge rq-src-pricelist">מחירון</span>';
       let priceCell='<span style="color:#cbd5e0">—</span>';
       if(r.price>0){
         const ils=_rqRowPriceIls(r);
@@ -8310,7 +8405,7 @@ function rqOpenPreview(){
   const colspan = showPrices?6:4;
 
   const rowsHtml = items.map(it=>{
-    const srcLbl = it.source==='warehouse'?'מחסן':'מחירון';
+    const srcLbl = it.source==='warehouse'?'מחסן':it.source==='catalog'?'קטלוג':'מחירון';
     const priceTxt = (()=>{
       if(!it.price) return '—';
       const sym = it.cur==='USD'?'$':(it.cur==='EUR'?'€':'₪');
