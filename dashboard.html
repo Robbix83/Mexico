@@ -1107,10 +1107,23 @@ tr:hover .pl-edit-btn{opacity:.65}
 .rq-qty-wrap{display:flex;gap:2px;align-items:center;justify-content:center}
 .rq-qty-btn{width:24px;height:24px;border:1px solid var(--border);background:#f8fafc;border-radius:5px;cursor:pointer;font-weight:700;color:#475569}
 .rq-qty-btn:hover{background:#e2e8f0}
+.rq-row-del{width:20px;height:20px;border:none;background:none;cursor:pointer;color:#cbd5e0;font-size:.9rem;padding:0;line-height:1;border-radius:4px;transition:color .12s,background .12s;margin-right:4px}
+.rq-row-del:hover{color:#dc2626;background:#fee2e2}
 .rq-qty-inp{width:46px;height:24px;border:1px solid var(--border);border-radius:5px;text-align:center;font-size:.8rem}
 .rq-qty-inp.qty-active{background:#fef3c7;font-weight:700;border-color:#f59e0b}
 .rq-table-wrap{max-height:520px;overflow-y:auto;border:1px solid var(--border);border-radius:8px}
 .rq-actions{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:10px}
+.rq-sticky-bar{
+  display:none;position:fixed;bottom:0;left:0;right:0;z-index:8000;
+  padding:10px 24px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;
+  background:linear-gradient(135deg,#F0FDFA,#E0F2FE);
+  border-top:2px solid #CCFBF1;box-shadow:0 -4px 20px rgba(0,0,0,.10)
+}
+.rq-sticky-bar.show{display:flex}
+.rq-sticky-bar-info{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.rq-sticky-stat{font-size:.8rem;font-weight:700;color:#0F4C5C}
+.rq-sticky-stat b{font-size:.88rem;color:#0D9488}
+.rq-sticky-actions{display:flex;gap:8px;align-items:center}
 .rq-btn{padding:8px 16px;border-radius:7px;border:1px solid transparent;font-size:.85rem;font-weight:700;cursor:pointer}
 .rq-btn-primary{background:#1d4ed8;color:#fff}
 .rq-btn-primary:hover{background:#1e40af}
@@ -1140,9 +1153,10 @@ tr:hover .pl-edit-btn{opacity:.65}
 .rq-prev-title .sub{font-size:10pt;color:#607080;margin-top:2px}
 .rq-prev-meta{font-size:10pt;color:#374151;text-align:right;min-width:140px;line-height:1.6}
 .rq-prev-meta b{color:#0F4C5C}
-.rq-prev-info{width:100%;border-collapse:collapse;margin-bottom:14px;font-size:10pt}
-.rq-prev-info td{padding:6px 9px;border:1px solid #c8d5e8}
-.rq-prev-info td.l{background:#e8eef7;font-weight:700;width:120px;color:#0F4C5C}
+.rq-prev-info-block{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;background:#F0FDFA;border:1px solid #CCFBF1;border-radius:8px;padding:10px 14px}
+.rq-prev-info-item{display:flex;gap:8px;align-items:baseline;font-size:10pt}
+.rq-prev-info-lbl{font-weight:700;color:#0F4C5C;white-space:nowrap;min-width:80px;font-size:9pt}
+.rq-prev-info-val{color:#374151}
 .rq-prev-items{width:100%;border-collapse:collapse;font-size:9.5pt;margin-bottom:10px}
 .rq-prev-items th{background:#0F4C5C;color:#fff;padding:6px 8px;font-size:9pt;text-align:center}
 .rq-prev-items td{border:1px solid #dde4ef;padding:5px 8px;text-align:center}
@@ -1618,6 +1632,7 @@ tr:hover .pl-edit-btn{opacity:.65}
             </select>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="rq-btn rq-btn-ghost" onclick="rqClearQtys()" title="אפס כמויות — שמור על פרטי הדרישה">✖ איפוס כמויות</button>
             <button class="rq-btn rq-btn-ghost" onclick="rqNewDraft()">📄 דרישה חדשה</button>
             <button class="rq-btn rq-btn-secondary" onclick="rqOpenPreview()">👁 תצוגה מקדימה</button>
             <button class="rq-btn rq-btn-primary" onclick="rqSave()">💾 שמור</button>
@@ -1666,7 +1681,7 @@ tr:hover .pl-edit-btn{opacity:.65}
       </div>
 
       <!-- History -->
-      <div class="rq-card">
+      <div class="rq-card" style="margin-bottom:70px">
         <h3>היסטוריית דרישות
           <button class="rq-btn rq-btn-ghost" style="float:left;font-size:.75rem;padding:4px 10px" onclick="rqLoadHistory().then(rqRenderHistory)">🔄 רענן</button>
         </h3>
@@ -1674,6 +1689,19 @@ tr:hover .pl-edit-btn{opacity:.65}
       </div>
     </div>
   </section>
+
+  <!-- ══ REQUISITION STICKY BOTTOM BAR ══ -->
+  <div class="rq-sticky-bar" id="rq-sticky-bar">
+    <div class="rq-sticky-bar-info">
+      <span class="rq-sticky-stat" id="rq-sticky-count">0 פריטים</span>
+      <span class="rq-sticky-stat" id="rq-sticky-total"></span>
+      <span class="rq-sticky-stat" id="rq-sticky-status"></span>
+    </div>
+    <div class="rq-sticky-actions">
+      <button class="rq-btn rq-btn-ghost" onclick="rqOpenPreview()">👁 תצוגה מקדימה</button>
+      <button class="rq-btn rq-btn-primary" onclick="rqSave()">💾 שמור</button>
+    </div>
+  </div>
 
   <!-- ══ WAREHOUSE IMPORT MODAL ══ -->
   <div id="wh-import-overlay" class="pl-import-overlay" onclick="if(event.target===this)closeWhImport()">
@@ -2806,12 +2834,19 @@ function setView(v){
   else if(v==='catalog'){renderCatalog();renderCatalogCatPills();}
   else if(v==='warehouse'){renderWarehouse();ensureWarehouseLoaded().then(()=>renderWarehouse());}
   else if(v==='docpack'){renderDocPack();ensureDocPacksLoaded().then(()=>renderDocPack());}
-  else if(v==='pricelist') renderPriceList();
+  else if(v==='pricelist'){
+    renderPriceList(); _updatePlCartBar();
+    const rqBar=document.getElementById('rq-sticky-bar'); if(rqBar) rqBar.classList.remove('show');
+  }
   else if(v==='requisition'){
+    _updatePlCartBar(); // hide pricelist cart bar
     rqRender();
     Promise.all([ensureWarehouseLoaded(), rqLoadHistory()]).then(()=>rqRender());
   }
-  else renderList();
+  else {
+    renderList(); _updatePlCartBar();
+    const rqBar=document.getElementById('rq-sticky-bar'); if(rqBar) rqBar.classList.remove('show');
+  }
 }
 
 function filterPri(p){
@@ -5222,6 +5257,8 @@ function _updatePlSubCell(key){
 function _updatePlCartBar(){
   const bar=document.getElementById('pl-cart-bar');
   if(!bar) return;
+  // Only show on pricelist view
+  if(currentView !== 'pricelist'){ bar.classList.remove('show'); return; }
   let totalUnits=0,totalFinal=0,totalList=0;
   getAllPlData().forEach(p=>{
     const key=_plKey(p.mfr,p.model);
@@ -8096,7 +8133,6 @@ function _rqUpdateRowTotal(key){
 
 function _rqUpdateStats(){
   const el=document.getElementById('rq-stats');
-  if(!el) return;
   let cnt=0, totalIls=0;
   const rows=rqAllRows();
   const byKey=new Map(rows.map(r=>[r.key,r]));
@@ -8106,9 +8142,21 @@ function _rqUpdateStats(){
     const r=byKey.get(k);
     if(r && r.price) totalIls += _rqRowPriceIls(r)*q;
   }
-  el.textContent = cnt
+  const statsText = cnt
     ? `${cnt} פריטים · סה"כ ₪${Math.round(totalIls).toLocaleString('he-IL')} (לפני מע"מ)`
     : '';
+  if(el) el.textContent = statsText;
+  // Update sticky bottom bar
+  const bar=document.getElementById('rq-sticky-bar');
+  if(!bar) return;
+  if(cnt===0){ bar.classList.remove('show'); return; }
+  bar.classList.add('show');
+  const countEl=document.getElementById('rq-sticky-count');
+  const totalEl=document.getElementById('rq-sticky-total');
+  const statusEl=document.getElementById('rq-sticky-status');
+  if(countEl) countEl.innerHTML=`🛒 <b>${cnt}</b> פריטים`;
+  if(totalEl) totalEl.innerHTML=totalIls>0?`סה"כ: <b>₪${Math.round(totalIls).toLocaleString('he-IL')}</b> <span style="font-size:.72rem;font-weight:500;color:#0F4C5C">(לפני מע"מ)</span>`:'';
+  if(statusEl) statusEl.innerHTML=rqDraft.req_number?`<span style="color:#0F4C5C">דרישה ${rqDraft.req_number}</span>`:'<span style="color:#64748b">טיוטה — לא נשמרה</span>';
 }
 
 function rqRender(){
@@ -8198,7 +8246,10 @@ function rqRender(){
             <button class="rq-qty-btn" onclick="rqChangeQty('${r.key.replace(/'/g,"\\'")}',1)">+</button>
           </div>
         </td>
-        <td id="rq-sub-${sid}" style="text-align:left">${subInit}</td>
+        <td id="rq-sub-${sid}" style="text-align:left;white-space:nowrap">
+          ${subInit}
+          ${qty>0?`<button class="rq-row-del" onclick="rqSetQty('${r.key.replace(/'/g,"\\'")}',0);rqRender()" title="הסר פריט">✕</button>`:''}
+        </td>
       </tr>`;
     }).join('');
     if(rows.length>MAX_ROWS){
@@ -8282,6 +8333,15 @@ async function rqLoadInto(id){
     rqSaveDraft();
     rqRender();
   }catch(e){ _toast('שגיאה בטעינה','error'); }
+}
+
+async function rqClearQtys(){
+  if(!Object.keys(rqDraft.qtys).length) return;
+  if(!await _confirm('לאפס את כל הכמויות? פרטי הדרישה (ספק, מזמין, הערות) יישמרו.',
+      {title:'איפוס כמויות',ok:'איפוס',type:'warn'})) return;
+  rqDraft.qtys={};
+  rqSaveDraft();
+  rqRender();
 }
 
 async function rqNewDraft(){
@@ -8464,14 +8524,11 @@ function rqOpenPreview(){
         <div style="margin-top:4px"><b>סטטוס:</b><br>${esc(statusLbl)}</div>
       </div>
     </div>
-    <table class="rq-prev-info">
-      <tr><td class="l">ספק / יצרן</td><td>${esc(rqDraft.supplier||'—')}</td>
-          <td class="l">מזמין</td><td>${esc(rqDraft.requester||'—')}</td>
-          <td class="l" style="white-space:nowrap">הערות</td>
-          <td style="max-width:180px;overflow:hidden;font-size:${rqDraft.notes&&rqDraft.notes.length>60?'8.5pt':'10pt'};line-height:1.35;max-height:38px">${esc((rqDraft.notes||'').slice(0,120)+(rqDraft.notes&&rqDraft.notes.length>120?'…':''))||'—'}</td>
-      </tr>
-    </table>
-    ${rqDraft.notes&&rqDraft.notes.length>60?`<div style="font-size:8.5pt;color:#64748b;margin-bottom:8px;white-space:pre-wrap;line-height:1.5"><b>הערות מלאות:</b> ${esc(rqDraft.notes)}</div>`:''}
+    <div class="rq-prev-info-block">
+      <div class="rq-prev-info-item"><span class="rq-prev-info-lbl">ספק / יצרן</span><span class="rq-prev-info-val">${esc(rqDraft.supplier)||'—'}</span></div>
+      <div class="rq-prev-info-item"><span class="rq-prev-info-lbl">מזמין</span><span class="rq-prev-info-val">${esc(rqDraft.requester)||'—'}</span></div>
+      ${rqDraft.notes?`<div class="rq-prev-info-item" style="grid-column:1/-1"><span class="rq-prev-info-lbl">הערות</span><span class="rq-prev-info-val">${esc(rqDraft.notes)}</span></div>`:''}
+    </div>
     <table class="rq-prev-items">
       <thead><tr>${colHeads}</tr></thead>
       <tbody>${rowsHtml || `<tr><td colspan="${colspan}" style="padding:12px;color:#94a3b8">אין פריטים</td></tr>`}</tbody>
