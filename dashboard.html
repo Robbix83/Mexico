@@ -2391,6 +2391,23 @@ tr:hover .pl-row-ds-btn{opacity:.6}
     </div>
   </div>
 
+  <!-- ══ BOQ ADD CITY DIALOG ══ -->
+  <div id="boq-add-city-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9200;align-items:center;justify-content:center;direction:rtl">
+    <div style="background:#fff;border-radius:14px;width:min(92vw,340px);padding:24px 22px 20px;box-shadow:0 10px 42px rgba(0,0,0,.28)">
+      <div style="font-size:.95rem;font-weight:700;margin-bottom:4px;color:#1e3a5f">🏙 הוסף עיר / קבוצה</div>
+      <div style="font-size:.75rem;color:#718096;margin-bottom:10px">שם יוצג כטאב סינון בכתבי הכמויות</div>
+      <input id="boq-add-city-input" type="text" placeholder="לדוגמה: נתניה" maxlength="60"
+        style="width:100%;padding:9px 12px;border:1.5px solid #cbd5e0;border-radius:8px;font-size:.9rem;box-sizing:border-box;direction:rtl;outline:none;transition:border-color .15s"
+        onfocus="this.style.borderColor='#2563eb'" onblur="this.style.borderColor='#cbd5e0'"/>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+        <button id="boq-add-city-cancel"
+          style="padding:8px 18px;border:1px solid #e2e8f0;background:#f7f7f8;border-radius:8px;cursor:pointer;font-size:.85rem;color:#4a5568">ביטול</button>
+        <button id="boq-add-city-ok"
+          style="padding:8px 20px;border:none;background:#1e3a5f;color:#fff;border-radius:8px;cursor:pointer;font-size:.85rem;font-weight:600">✚ הוסף</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ══ BOQ COST SUMMARY MODAL ══ -->
   <div id="boq-summary-overlay" class="pl-import-overlay" onclick="if(event.target===this)boqCloseCostSummary()" style="display:none">
     <div style="background:#fff;border-radius:14px;width:min(96vw,720px);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 48px rgba(0,0,0,.22);direction:rtl">
@@ -11123,15 +11140,27 @@ function boqSetCityFilter(city){
 }
 
 function boqAddCityTab(){
-  const name = prompt('שם העיר / קבוצה:');
-  if(!name || !name.trim()) return;
-  const trimmed = name.trim();
-  if(!_boqCustomCityTabs.includes(trimmed)){
-    _boqCustomCityTabs.push(trimmed);
-    localStorage.setItem('boqCustomCities', JSON.stringify(_boqCustomCityTabs));
+  const overlay  = document.getElementById('boq-add-city-overlay');
+  const input    = document.getElementById('boq-add-city-input');
+  const okBtn    = document.getElementById('boq-add-city-ok');
+  const cancelBtn= document.getElementById('boq-add-city-cancel');
+  input.value = '';
+  overlay.style.display = 'flex';
+  setTimeout(()=>input.focus(), 50);
+  function done(val){
+    overlay.style.display = 'none';
+    if(!val) return;
+    const trimmed = val.trim();
+    if(!_boqCustomCityTabs.includes(trimmed)){
+      _boqCustomCityTabs.push(trimmed);
+      localStorage.setItem('boqCustomCities', JSON.stringify(_boqCustomCityTabs));
+    }
+    _boqCityFilter = trimmed;
+    renderBoqProjects();
   }
-  _boqCityFilter = trimmed;
-  renderBoqProjects();
+  okBtn.onclick     = ()=>{ const v=input.value.trim(); if(!v) return input.focus(); done(v); };
+  cancelBtn.onclick = ()=>done(null);
+  input.onkeydown   = e=>{ if(e.key==='Enter'){ const v=input.value.trim(); if(!v) return; done(v); } if(e.key==='Escape') done(null); };
 }
 
 function boqRemoveCityTab(city, e){
