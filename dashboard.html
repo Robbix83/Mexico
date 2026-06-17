@@ -11263,8 +11263,6 @@ function renderBoqProjects(){
       ? (hasPdf
           ? `<a href="/api/orders/${ord.id}/pdf" target="_blank" rel="noopener"
                onclick="event.stopPropagation()"
-               onmouseenter="showOrderPdfPreview(event,'/api/orders/${ord.id}/pdf')"
-               onmouseleave="hideFilePreview()"
                class="boq-proj-desc boq-proj-desc-link" title="פתח PDF הזמנה">📎 ${_esc(ordDesc)}</a>`
           : `<span class="boq-proj-desc">📎 ${_esc(ordDesc)}</span>`)
       : '';
