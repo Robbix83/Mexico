@@ -1544,7 +1544,8 @@ tr:hover .pl-row-ds-btn{opacity:.6}
       <div class="search-wrap">
         <span class="search-ico">🔍</span>
         <input id="search-input" class="search-input" type="search" placeholder="חיפוש משימות..."
-               name="task-search-q" oninput="setSearch(this.value)"
+               name="task-search-q" oninput="_debouncedSetSearch(this.value)"
+               onkeydown="if(event.key==='Escape'){this.value='';setSearch('');}"
                autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
                data-lpignore="true" data-1p-ignore data-form-type="other"
                readonly onfocus="this.removeAttribute('readonly')"/>
@@ -1681,7 +1682,8 @@ tr:hover .pl-row-ds-btn{opacity:.6}
       <div class="catalog-search-wrap">
         <span class="catalog-search-ico">🔍</span>
         <input class="catalog-search" id="wh-search" type="search"
-          placeholder="חיפוש לפי מק&quot;ט או תיאור..." oninput="renderWarehouse()" autocomplete="off"/>
+          placeholder="חיפוש לפי מק&quot;ט או תיאור..." oninput="_debouncedRenderWh()"
+          onkeydown="if(event.key==='Escape'){this.value='';renderWarehouse();}" autocomplete="off"/>
       </div>
       <span id="wh-stats" style="font-size:.8rem;color:#718096"></span>
     </div>
@@ -1824,7 +1826,8 @@ tr:hover .pl-row-ds-btn{opacity:.6}
       </div>
       <div class="pl-search-wrap">
         <input type="search" id="pl-search-inp" placeholder="חיפוש מוצר, דגם..."
-               oninput="renderPriceList();_plSearchAudit(this.value)" autocomplete="off"/>
+               oninput="_debouncedRenderPl()"
+               onkeydown="if(event.key==='Escape'){this.value='';renderPriceList();_plSearchAudit('');}" autocomplete="off"/>
       </div>
     </div>
     <div class="pl-summary" id="pl-summary"></div>
@@ -1915,7 +1918,9 @@ tr:hover .pl-row-ds-btn{opacity:.6}
           <span class="rq-chip" id="rq-chip-warehouse" onclick="rqSetSource('warehouse')">רק מחסן</span>
           <span class="rq-chip" id="rq-chip-pricelist" onclick="rqSetSource('pricelist')">רק מחירון</span>
           <span class="rq-chip" id="rq-chip-catalog" onclick="rqSetSource('catalog')">רק קטלוג</span>
-          <input class="rq-search" id="rq-search" type="search" placeholder='חיפוש מק"ט / תיאור / יצרן...' oninput="rqRender()"/>
+          <input class="rq-search" id="rq-search" type="search" placeholder='חיפוש מק"ט / תיאור / יצרן...'
+            oninput="_debouncedRqRender()"
+            onkeydown="if(event.key==='Escape'){this.value='';rqRender();}"/>
           <span id="rq-stats" class="rq-meta"></span>
         </div>
         <div class="rq-table-wrap">
@@ -2053,7 +2058,15 @@ tr:hover .pl-row-ds-btn{opacity:.6}
           <button class="btn-add" onclick="boqOpenNewProject()">+ פרויקט חדש</button>
         </div>
       </div>
-      <input class="boq-list-search" id="boq-list-search" type="text" placeholder="🔍 חיפוש פרויקט..." oninput="renderBoqProjects()" style="margin-bottom:12px">
+      <div style="position:relative;margin-bottom:12px">
+        <input class="boq-list-search" id="boq-list-search" type="text" placeholder="🔍 חיפוש פרויקט..."
+          oninput="_debouncedBoqSearch();document.getElementById('boq-search-clr').style.display=this.value?'flex':'none'"
+          onkeydown="if(event.key==='Escape'){this.value='';renderBoqProjects();document.getElementById('boq-search-clr').style.display='none'}"
+          style="width:100%;box-sizing:border-box;padding-left:28px">
+        <button id="boq-search-clr"
+          onclick="document.getElementById('boq-list-search').value='';renderBoqProjects();this.style.display='none'"
+          style="display:none;position:absolute;left:8px;top:50%;transform:translateY(-50%);border:none;background:none;cursor:pointer;color:#94a3b8;font-size:.85rem;padding:0;line-height:1;align-items:center">✕</button>
+      </div>
       <div id="boq-city-tabs" style="display:none"></div>
       <div id="boq-projects-grid" style="display:block"></div>
     </div>
@@ -3674,6 +3687,16 @@ function fmtDate(iso){
 }
 let _renderCatalogTimer=null;
 function _debouncedRenderCatalog(){clearTimeout(_renderCatalogTimer);_renderCatalogTimer=setTimeout(renderCatalog,180);}
+let _listSearchTimer=null;
+function _debouncedSetSearch(v){clearTimeout(_listSearchTimer);_listSearchTimer=setTimeout(()=>setSearch(v),180);}
+let _whSearchTimer=null;
+function _debouncedRenderWh(){clearTimeout(_whSearchTimer);_whSearchTimer=setTimeout(renderWarehouse,180);}
+let _plSearchTimer=null;
+function _debouncedRenderPl(){clearTimeout(_plSearchTimer);_plSearchTimer=setTimeout(()=>{renderPriceList();_plSearchAudit(document.getElementById('pl-search-inp').value);},180);}
+let _rqSearchTimer=null;
+function _debouncedRqRender(){clearTimeout(_rqSearchTimer);_rqSearchTimer=setTimeout(rqRender,200);}
+let _boqSearchTimer=null;
+function _debouncedBoqSearch(){clearTimeout(_boqSearchTimer);_boqSearchTimer=setTimeout(renderBoqProjects,180);}
 function getCat(name){return categories.find(c=>c.name===name)||{name,bg:'#e2e8f0',tx:'#4a5568',dot:'#a0aec0'}}
 function catBadge(name){const c=getCat(name);return `<span class="cat-badge" style="background:${c.bg};color:${c.tx}">${_esc(name)}</span>`}
 function catSelectOpts(cur){return categories.map(c=>`<option value="${_esc(c.name)}"${c.name===cur?' selected':''} style="background:${c.bg};color:${c.tx}">${_esc(c.name)}</option>`).join('')}
@@ -6237,14 +6260,18 @@ async function _dsfSyncCatalog(){
       return'☀️';
     }
     async function fetchWeather(){
+      const ac=new AbortController();
+      const t=setTimeout(()=>ac.abort(),8000);
       try{
-        const r=await fetch('/api/weather');
+        const r=await fetch('/api/weather',{signal:ac.signal});
+        clearTimeout(t);
         if(!r.ok) throw new Error('err');
         const d=await r.json();
         const cw=d.current_weather;
         const temp=Math.round(cw.temperature);
         if(el) el.innerHTML=wxIcon(cw.weathercode)+' <strong>'+temp+'°</strong>';
       }catch(_){
+        clearTimeout(t);
         if(el) el.textContent='—°';
       }
     }
@@ -12399,6 +12426,13 @@ function boqEditProjectMeta(id){
           maxlength="10" style="flex:1;padding:8px 10px;border:1.5px solid #e2e8f0;border-radius:0 8px 8px 0;font-size:.9rem;font-family:monospace;box-sizing:border-box"
           placeholder="4 ספרות (למשל 0042)"/>
       </div>
+      <label style="display:block;font-size:.8rem;font-weight:600;color:#64748b;margin-bottom:5px">סטטוס</label>
+      <select id="boq-edit-status"
+        style="width:100%;padding:8px 10px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:.88rem;font-family:inherit;background:#fff;margin-bottom:20px;cursor:pointer">
+        <option value="draft"  ${(p.status||'draft')==='draft'  ?'selected':''}>✏️ טיוטה</option>
+        <option value="active" ${p.status==='active' ?'selected':''}>✅ פעיל</option>
+        <option value="locked" ${p.status==='locked' ?'selected':''}>🔒 נעול</option>
+      </select>
       <div style="display:flex;gap:8px;justify-content:flex-end">
         <button id="boq-edit-cancel" style="border:1px solid #e2e8f0;background:#f8fafc;padding:7px 18px;border-radius:8px;cursor:pointer;font-size:.84rem">ביטול</button>
         <button id="boq-edit-save"   style="border:none;background:#1d4ed8;color:#fff;padding:7px 20px;border-radius:8px;cursor:pointer;font-size:.84rem;font-weight:700">שמור</button>
@@ -12419,6 +12453,7 @@ function boqEditProjectMeta(id){
     if(!newName){ nameInput.focus(); nameInput.style.borderColor='#dc2626'; return; }
     const suffix = numInput.value.trim();
     const projectNumber = suffix ? '430' + suffix : null;
+    const newStatus = document.getElementById('boq-edit-status').value;
     const btn = document.getElementById('boq-edit-save');
     btn.disabled=true; btn.textContent='שומר...';
     try {
@@ -12426,10 +12461,10 @@ function boqEditProjectMeta(id){
         method:'PUT', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({ name: newName, project_number: projectNumber,
           description: p.description||null, site: p.site||null,
-          status: p.status||'draft', currency: p.currency||'ILS', notes: p.notes||null }),
+          status: newStatus, currency: p.currency||'ILS', notes: p.notes||null }),
       });
       if(!r.ok) throw new Error(await r.text());
-      p.name = newName; p.project_number = projectNumber;
+      p.name = newName; p.project_number = projectNumber; p.status = newStatus;
       close(); renderBoqProjects();
       _toast('פרטי הפרויקט עודכנו','success');
     } catch(e){ _toast('שגיאה: '+e.message,'error'); btn.disabled=false; btn.textContent='שמור'; }
