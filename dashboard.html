@@ -1198,6 +1198,26 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 .boq-no-city-group{margin-bottom:5px;border-radius:12px;overflow:hidden;border:1.5px dashed #fde68a}
 .boq-no-city-hdr{display:flex;align-items:center;gap:7px;padding:8px 15px;background:#fffbeb;font-weight:700;font-size:.83rem;color:#92400e}
 .boq-list-empty{color:#94a3b8;text-align:center;padding:48px 20px;font-size:.9rem;line-height:1.6}
+/* ── Orders city tree ─────────────────────────────────────── */
+.ord-city-group{margin-bottom:3px}
+.ord-city-row{display:flex;align-items:center;gap:5px;padding:7px 9px;border-radius:8px;background:#fef3f2;cursor:pointer;transition:background .13s;border-right:2.5px solid transparent}
+.ord-city-row:hover{background:#fee2e2}
+.ord-city-row.active{background:#fee2e2;border-right-color:#CC1A1A}
+.ord-city-row:hover .ord-row-acts,.ord-proj-row:hover .ord-row-acts{opacity:1}
+.ord-city-row .ord-row-acts,.ord-proj-row .ord-row-acts{opacity:0;transition:opacity .13s}
+.ord-city-name{font-size:.79rem;font-weight:800;color:#991b1b;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ord-city-plus{border:none;background:none;color:#CC1A1A;cursor:pointer;font-size:.76rem;font-weight:800;padding:1px 5px;border-radius:5px;flex-shrink:0;transition:background .1s;line-height:1}
+.ord-city-plus:hover{background:#fecaca}
+.ord-proj-row{display:flex;align-items:center;gap:5px;padding:6px 8px 6px 16px;border-radius:6px;cursor:pointer;transition:background .12s;border-right:2px solid transparent}
+.ord-proj-row:hover{background:#f8fafc}
+.ord-proj-row.active{background:#dbeafe;border-right-color:#3b82f6}
+.ord-proj-name{font-size:.75rem;color:#374151;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ord-proj-row.active .ord-proj-name{font-weight:700;color:#1e3a5f}
+.ord-proj-client{font-size:.65rem;color:#94a3b8;padding:0 8px 3px 16px;margin-top:-2px}
+.ord-row-acts{display:flex;gap:1px;flex-shrink:0}
+.ord-row-acts button{border:none;background:none;cursor:pointer;font-size:.65rem;padding:2px 3px;border-radius:4px;color:#cbd5e1;transition:all .1s;line-height:1}
+.ord-row-acts button:hover{background:#f1f5f9;color:#64748b}
+.ord-row-acts button.del:hover{background:#fee2e2;color:#ef4444}
 /* ── Billing table ────────────────────────────────────────── */
 .billing-exec-input{width:68px;padding:4px 6px;border:1.5px solid #cbd5e1;border-radius:7px;font-size:.83rem;text-align:center;background:#f8fafc;transition:border-color .15s}
 .billing-exec-input:focus{border-color:#3b82f6;outline:none;background:#fff;box-shadow:0 0 0 2px #bfdbfe44}
@@ -2556,15 +2576,15 @@ tr:hover .pl-row-ds-btn{opacity:.6}
     </div>
 
     <!-- Main layout -->
-    <div style="display:grid;grid-template-columns:200px 1fr;gap:12px;align-items:start">
+    <div style="display:grid;grid-template-columns:220px 1fr;gap:12px;align-items:start">
 
       <!-- Left panel: cities + projects tree -->
-      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden">
-        <div style="padding:12px 14px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between">
-          <span style="font-size:.82rem;font-weight:700;color:#1e3a5f">ערים ופרויקטים</span>
-          <button onclick="ordOpenCityModal()" style="border:none;background:#fff0f0;color:#CC1A1A;border-radius:7px;padding:3px 9px;font-size:.72rem;font-weight:600;cursor:pointer">+ עיר</button>
+      <div style="background:#fff;border:1.5px solid #fde8e8;border-radius:13px;overflow:hidden;box-shadow:0 1px 6px rgba(204,26,26,.06)">
+        <div style="padding:10px 12px;border-bottom:1px solid #fef2f2;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#fff5f5,#fff)">
+          <span style="font-size:.8rem;font-weight:800;color:#1e3a5f">ערים ופרויקטים</span>
+          <button onclick="ordOpenCityModal()" style="border:1px solid #fca5a5;background:#fff;color:#CC1A1A;border-radius:7px;padding:3px 9px;font-size:.71rem;font-weight:700;cursor:pointer;transition:background .12s" onmouseover="this.style.background='#fee2e2'" onmouseout="this.style.background='#fff'">+ עיר</button>
         </div>
-        <div id="ord-city-tree" style="padding:8px;max-height:calc(100vh - 300px);overflow-y:auto">
+        <div id="ord-city-tree" style="padding:7px;max-height:calc(100vh - 290px);overflow-y:auto">
           <div style="text-align:center;color:#a0aec0;font-size:.78rem;padding:20px">טוען...</div>
         </div>
       </div>
@@ -13290,44 +13310,37 @@ async function ordReload() {
 function ordRenderCityTree() {
   const el = document.getElementById('ord-city-tree');
   if (!_ordCities.length) {
-    el.innerHTML = `<div style="text-align:center;color:#a0aec0;font-size:.78rem;padding:20px">אין ערים עדיין<br><br>
-      <button onclick="ordOpenCityModal()" style="border:none;background:#fff0f0;color:#CC1A1A;border-radius:7px;padding:5px 12px;font-size:.75rem;font-weight:600;cursor:pointer">+ הוסף עיר</button></div>`;
+    el.innerHTML = `<div style="text-align:center;color:#a0aec0;font-size:.78rem;padding:20px;line-height:1.7">אין ערים עדיין<br>
+      <button onclick="ordOpenCityModal()" style="border:1px solid #fca5a5;background:#fff;color:#CC1A1A;border-radius:7px;padding:4px 12px;font-size:.75rem;font-weight:700;cursor:pointer;margin-top:8px">+ הוסף עיר</button></div>`;
     return;
   }
   el.innerHTML = _ordCities.map(city => {
     const isCityActive = _ordCurrentCityView && _ordCurrentCityId === city.id;
-    return `
-    <div style="margin-bottom:6px">
-      <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:7px;
-          background:${isCityActive?'#ffe4e4':'#fff0f0'};cursor:pointer;transition:background .15s"
-          onclick="ordSelectCity(${city.id})"
-          onmouseover="this.style.background='#ffd6d6'" onmouseout="this.style.background='${isCityActive?'#ffe4e4':'#fff0f0'}'">
-        <span style="font-size:.82rem;font-weight:700;color:#CC1A1A">🏙 ${city.name}</span>
-        <div style="display:flex;gap:4px" onclick="event.stopPropagation()">
-          <button onclick="ordRenameCity(${city.id},'${city.name.replace(/'/g,"\\\'")}')" title="שנה שם עיר"
-            style="border:none;background:transparent;color:#94a3b8;cursor:pointer;font-size:.75rem;padding:2px 4px">✏️</button>
-          <button onclick="ordOpenProjModal(${city.id})" title="הוסף פרויקט"
-            style="border:none;background:transparent;color:#CC1A1A;cursor:pointer;font-size:.72rem;padding:2px 5px;font-weight:600">+ פרויקט</button>
-          <button onclick="ordDeleteCity(${city.id},'${city.name.replace(/'/g,"\\\'")}')" title="מחק עיר"
-            style="border:none;background:transparent;color:#fca5a5;cursor:pointer;font-size:.78rem;padding:2px 4px">🗑</button>
+    const cEsc = city.name.replace(/'/g,"\\'");
+    const projs = (city.projects||[]).map(p => {
+      const isActive = _ordCurrentProjId === p.id && !_ordCurrentCityView;
+      const pEsc = p.name.replace(/'/g,"\\'");
+      return `<div class="ord-proj-row${isActive?' active':''}" onclick="ordSelectProject(${p.id})">
+        <span style="font-size:.72rem;opacity:.5;flex-shrink:0">📁</span>
+        <span class="ord-proj-name">${p.name}</span>
+        <div class="ord-row-acts">
+          <button onclick="event.stopPropagation();ordOpenProjModal(${city.id},${p.id})" title="ערוך">✏️</button>
+          <button class="del" onclick="event.stopPropagation();ordDeleteProject(${p.id},'${pEsc}')" title="מחק">🗑</button>
         </div>
       </div>
-      ${(city.projects||[]).map(p => `
-        <div onclick="ordSelectProject(${p.id})" class="ord-proj-item"
-          style="padding:5px 8px 5px 14px;margin-top:2px;border-radius:6px;cursor:pointer;font-size:.78rem;
-            ${_ordCurrentProjId===p.id && !_ordCurrentCityView ?'background:#dbeafe;font-weight:600;color:#1e3a5f':'color:#374151'}">
-          <div style="display:flex;align-items:center;justify-content:space-between">
-            <span>📁 ${p.name}</span>
-            <div style="display:flex;gap:2px" onclick="event.stopPropagation()">
-              <button onclick="ordOpenProjModal(${city.id},${p.id})" title="עריכה"
-                style="border:none;background:transparent;color:#94a3b8;cursor:pointer;font-size:.7rem;padding:1px 3px">✏️</button>
-              <button onclick="ordDeleteProject(${p.id},'${p.name.replace(/'/g,"\\\'")}')" title="מחק"
-                style="border:none;background:transparent;color:#fca5a5;cursor:pointer;font-size:.7rem;padding:1px 3px">🗑</button>
-            </div>
-          </div>
-          ${p.client?`<div style="font-size:.68rem;color:#718096;margin-top:1px">${p.client}</div>`:''}
+      ${p.client?`<div class="ord-proj-client">${p.client}</div>`:''}`;
+    }).join('');
+    return `<div class="ord-city-group">
+      <div class="ord-city-row${isCityActive?' active':''}" onclick="ordSelectCity(${city.id})">
+        <span style="font-size:.8rem;flex-shrink:0">🏙</span>
+        <span class="ord-city-name">${city.name}</span>
+        <button class="ord-city-plus" onclick="event.stopPropagation();ordOpenProjModal(${city.id})" title="+ פרויקט">+</button>
+        <div class="ord-row-acts">
+          <button onclick="event.stopPropagation();ordRenameCity(${city.id},'${cEsc}')" title="שנה שם">✏️</button>
+          <button class="del" onclick="event.stopPropagation();ordDeleteCity(${city.id},'${cEsc}')" title="מחק">🗑</button>
         </div>
-      `).join('')}
+      </div>
+      ${projs}
     </div>`;
   }).join('');
 }
