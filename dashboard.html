@@ -11270,11 +11270,14 @@ function renderBoqProjects(){
     return `<div class="boq-proj-row" onclick="boqOpenProject(${p.id})">
       <span class="boq-proj-icon">📁</span>
       <div class="boq-proj-main">
-        <span class="boq-proj-name">${_esc(p.name)}</span>
+        <div style="display:flex;align-items:center;gap:6px;min-width:0">
+          <span class="boq-proj-name">${_esc(p.name)}</span>
+          ${p.project_number?`<span class="boq-proj-num">${_esc(p.project_number)}</span>`:''}
+        </div>
         ${ordLine}
       </div>
-      ${p.project_number?`<span class="boq-proj-num">${_esc(p.project_number)}</span>`:''}
-      <span class="boq-status-chip" style="color:${sm.color};background:${sm.bg};border:1px solid ${sm.border}">${sm.label}</span>
+      <span class="boq-status-chip" onclick="event.stopPropagation();boqCycleStatus(${p.id})"
+        style="color:${sm.color};background:${sm.bg};border:1px solid ${sm.border};cursor:pointer" title="לחץ לשינוי סטטוס">${sm.label}</span>
       <div class="boq-proj-acts">
         <button onclick="event.stopPropagation();boqEditProjectMeta(${p.id})" title="ערוך">✏️</button>
         <button class="del" onclick="event.stopPropagation();boqDeleteProject(${p.id},'${nameEsc}')" title="מחק">🗑</button>
@@ -12352,6 +12355,24 @@ function boqInlineEditPrice(itemId, td, currentVal){
     if(e.key==='Escape'){ cancel(); }
   });
   input.addEventListener('blur', commit);
+}
+
+async function boqCycleStatus(id){
+  const p = _boqProjects.find(x=>x.id===id);
+  if(!p) return;
+  const cycle = {draft:'active', active:'locked', locked:'draft'};
+  const newStatus = cycle[p.status] || 'active';
+  p.status = newStatus;
+  renderBoqProjects();
+  try {
+    const r = await fetch(`/api/boq/projects/${id}`, {
+      method:'PUT', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ name:p.name, project_number:p.project_number||null,
+        description:p.description||null, site:p.site||null,
+        status:newStatus, currency:p.currency||'ILS', notes:p.notes||null })
+    });
+    if(!r.ok) throw new Error(await r.text());
+  } catch(e){ _toast('שגיאה: '+e.message,'error'); p.status = cycle[newStatus]||'draft'; renderBoqProjects(); }
 }
 
 function boqEditProjectMeta(id){
