@@ -4765,6 +4765,18 @@ function showFilePreviewAt(e,taskId,idx){
   tt.style.right='auto';
 }
 function showFilePreview(e,idx){showFilePreviewAt(e,panelFilesTaskId,idx);}
+function showOrderPdfPreview(e,pdfUrl){
+  const tt=document.getElementById('file-preview-tt');
+  if(!tt) return;
+  tt.innerHTML=`<iframe src="${pdfUrl}" style="width:280px;height:370px;border:none;border-radius:6px;display:block"></iframe>`;
+  tt.style.display='block';
+  const ttH=tt.offsetHeight||380, ttW=tt.offsetWidth||295;
+  const r=e.currentTarget.getBoundingClientRect();
+  const spaceBelow=window.innerHeight-r.bottom;
+  const top=spaceBelow>ttH+20?r.bottom+8:r.top-ttH-8;
+  const left=Math.max(8,Math.min(r.left+r.width/2-ttW/2,window.innerWidth-ttW-8));
+  tt.style.top=top+'px'; tt.style.left=left+'px'; tt.style.right='auto';
+}
 let _filePrevActive=null; // {taskId,idx}
 function toggleFilePreview(e,taskId,idx){
   e.stopPropagation();
@@ -11251,6 +11263,8 @@ function renderBoqProjects(){
       ? (hasPdf
           ? `<a href="/api/orders/${ord.id}/pdf" target="_blank" rel="noopener"
                onclick="event.stopPropagation()"
+               onmouseenter="showOrderPdfPreview(event,'/api/orders/${ord.id}/pdf')"
+               onmouseleave="hideFilePreview()"
                class="boq-proj-desc boq-proj-desc-link" title="פתח PDF הזמנה">📎 ${_esc(ordDesc)}</a>`
           : `<span class="boq-proj-desc">📎 ${_esc(ordDesc)}</span>`)
       : '';
