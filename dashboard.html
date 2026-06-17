@@ -1168,6 +1168,36 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 .boq-stab{background:none;border:none;border-bottom:3px solid transparent;padding:7px 18px;font-size:.82rem;font-weight:600;color:#64748b;cursor:pointer;transition:.15s;margin-bottom:-2px}
 .boq-stab:hover{color:#1e3a5f}
 .boq-stab.active{color:#1e3a5f;border-bottom-color:#1e3a5f}
+/* ── BOQ grouped project list ─────────────────────────────── */
+.boq-list-search{width:100%;padding:9px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:.88rem;direction:rtl;outline:none;transition:border-color .15s,box-shadow .15s;background:#fff;box-sizing:border-box}
+.boq-list-search:focus{border-color:#3b82f6;box-shadow:0 0 0 3px #bfdbfe44}
+.boq-city-group{margin-bottom:5px;border-radius:12px;overflow:hidden;border:1.5px solid #e8effa}
+.boq-city-hdr{display:flex;align-items:center;gap:8px;padding:10px 15px;background:linear-gradient(135deg,#eff6ff,#f0f9ff);cursor:pointer;user-select:none;transition:background .15s}
+.boq-city-hdr:hover{background:linear-gradient(135deg,#dbeafe,#e0f2fe)}
+.boq-city-chevron{font-size:.62rem;color:#3b82f6;transition:transform .2s;flex-shrink:0;display:inline-block}
+.boq-city-chevron.collapsed{transform:rotate(-90deg)}
+.boq-city-hdr-name{font-weight:800;font-size:.9rem;color:#1e3a5f;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.boq-city-count{font-size:.7rem;font-weight:700;background:#dbeafe;color:#1d4ed8;border-radius:10px;padding:2px 8px;flex-shrink:0}
+.boq-city-add-btn{border:1px solid #93c5fd;background:#fff;color:#2563eb;border-radius:7px;padding:3px 10px;font-size:.75rem;font-weight:700;cursor:pointer;transition:all .13s;flex-shrink:0;white-space:nowrap}
+.boq-city-add-btn:hover{background:#dbeafe;border-color:#3b82f6}
+.boq-city-rem-btn{border:none;background:none;color:#cbd5e1;font-size:.78rem;cursor:pointer;padding:2px 5px;border-radius:5px;transition:all .12s;flex-shrink:0}
+.boq-city-rem-btn:hover{color:#ef4444;background:#fee2e2}
+.boq-city-projects{background:#fff}
+.boq-proj-row{display:flex;align-items:center;gap:8px;padding:9px 14px 9px 28px;border-top:1px solid #f1f5f9;cursor:pointer;transition:background .12s;position:relative}
+.boq-proj-row:hover{background:#f8fafc}
+.boq-proj-row:hover .boq-proj-acts{opacity:1}
+.boq-proj-icon{font-size:.88rem;flex-shrink:0;opacity:.6}
+.boq-proj-name{font-weight:600;font-size:.86rem;color:#1e3a5f;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.boq-proj-num{font-size:.7rem;color:#94a3b8;flex-shrink:0;white-space:nowrap}
+.boq-proj-ord{font-size:.7rem;color:#3b82f6;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
+.boq-status-chip{font-size:.65rem;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap;flex-shrink:0}
+.boq-proj-acts{opacity:0;transition:opacity .15s;display:flex;gap:3px;flex-shrink:0}
+.boq-proj-acts button{border:1px solid #e2e8f0;background:#f8fafc;cursor:pointer;border-radius:6px;padding:3px 8px;font-size:.68rem;color:#64748b;transition:all .12s;line-height:1}
+.boq-proj-acts button:hover{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8}
+.boq-proj-acts button.del:hover{background:#fee2e2;border-color:#fca5a5;color:#dc2626}
+.boq-no-city-group{margin-bottom:5px;border-radius:12px;overflow:hidden;border:1.5px dashed #fde68a}
+.boq-no-city-hdr{display:flex;align-items:center;gap:7px;padding:8px 15px;background:#fffbeb;font-weight:700;font-size:.83rem;color:#92400e}
+.boq-list-empty{color:#94a3b8;text-align:center;padding:48px 20px;font-size:.9rem;line-height:1.6}
 /* ── Billing table ────────────────────────────────────────── */
 .billing-exec-input{width:68px;padding:4px 6px;border:1.5px solid #cbd5e1;border-radius:7px;font-size:.83rem;text-align:center;background:#f8fafc;transition:border-color .15s}
 .billing-exec-input:focus{border-color:#3b82f6;outline:none;background:#fff;box-shadow:0 0 0 2px #bfdbfe44}
@@ -1991,15 +2021,19 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 
     <!-- Project list panel -->
     <div id="boq-list-panel">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px">
         <h2 style="margin:0;font-size:1.15rem;font-weight:700;color:#1e3a5f">
           כתבי כמויות
           <span id="boq-count-badge" style="font-size:.72rem;font-weight:500;background:#e8f0fe;color:#3b82f6;border-radius:10px;padding:1px 8px;margin-right:6px">0</span>
         </h2>
-        <button class="btn-add" onclick="boqOpenNewProject()">+ פרויקט חדש</button>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button onclick="boqAddCityTab()" style="border:1px dashed #93c5fd;background:#f0f8ff;color:#2563eb;border-radius:8px;padding:5px 12px;font-size:.8rem;font-weight:600;cursor:pointer;transition:all .14s" onmouseover="this.style.background='#dbeafe'" onmouseout="this.style.background='#f0f8ff'">+ עיר</button>
+          <button class="btn-add" onclick="boqOpenNewProject()">+ פרויקט חדש</button>
+        </div>
       </div>
-      <div id="boq-city-tabs" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;align-items:center"></div>
-      <div id="boq-projects-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px"></div>
+      <input class="boq-list-search" id="boq-list-search" type="text" placeholder="🔍 חיפוש פרויקט..." oninput="renderBoqProjects()" style="margin-bottom:12px">
+      <div id="boq-city-tabs" style="display:none"></div>
+      <div id="boq-projects-grid" style="display:block"></div>
     </div>
 
     <!-- Editor panel (shown when project selected) -->
@@ -11059,6 +11093,7 @@ let _boqCurrentSubTab    = 'items';
 // City filter tabs
 let _boqCityFilter       = null;  // null = all
 let _boqCustomCityTabs   = JSON.parse(localStorage.getItem('boqCustomCities')||'[]');
+let _boqCollapsed        = new Set();
 
 function _boqUpdateOrderAmountInfo(){
   const el = document.getElementById('boq-order-amount-info');
@@ -11172,94 +11207,114 @@ function boqRemoveCityTab(city, e){
 }
 
 function renderBoqProjects(){
-  const grid = document.getElementById('boq-projects-grid');
-  const tabBar = document.getElementById('boq-city-tabs');
+  const grid   = document.getElementById('boq-projects-grid');
+  const search = (document.getElementById('boq-list-search')||{}).value||'';
+  const q      = search.trim().toLowerCase();
 
-  // Build city tab list: auto from projects + manual custom tabs
-  const autoCities = [...new Set(_boqProjects.map(p=>p.site).filter(Boolean))];
-  const allCities  = [...new Set([...autoCities, ..._boqCustomCityTabs])].sort((a,b)=>a.localeCompare(b,'he'));
+  const smeta = s => ({
+    draft:{label:'טיוטה',color:'#64748b',bg:'#f1f5f9',border:'#cbd5e1'},
+    active:{label:'פעיל', color:'#1d4ed8',bg:'#eff6ff',border:'#93c5fd'},
+    locked:{label:'נעול', color:'#6d28d9',bg:'#f5f3ff',border:'#c4b5fd'},
+  }[s]||{label:s||'',color:'#64748b',bg:'#f1f5f9',border:'#cbd5e1'});
 
-  if(tabBar){
-    const tabBtn = (label, city, active) => {
-      const isCustom = _boqCustomCityTabs.includes(city);
-      return `<button onclick="boqSetCityFilter(${city===null?'null':`'${city.replace(/'/g,"\\'")}'`})"
-        style="border:${active?'1.5px solid #1d4ed8':'1px solid #e2e8f0'};background:${active?'#1d4ed8':'#fff'};color:${active?'#fff':'#475569'};border-radius:20px;padding:5px 14px;cursor:pointer;font-size:.82rem;font-weight:${active?'700':'500'};transition:all .15s;display:flex;align-items:center;gap:5px">
-        ${_esc(label)}
-        ${(isCustom&&!active)?`<span onclick="boqRemoveCityTab('${city.replace(/'/g,"\\'")}',event)" style="opacity:.5;font-size:.7rem;margin-right:2px" title="הסר">✕</span>`:''}
-        ${(isCustom&&active)?`<span onclick="boqRemoveCityTab('${city.replace(/'/g,"\\'")}',event)" style="opacity:.7;font-size:.7rem;margin-right:2px" title="הסר">✕</span>`:''}
-      </button>`;
-    };
-    tabBar.innerHTML =
-      tabBtn('הכל', null, _boqCityFilter===null) +
-      allCities.map(c=>{
-        const count = _boqProjects.filter(p=>p.site===c).length;
-        return tabBtn(`${c} (${count})`, c, _boqCityFilter===c);
-      }).join('') +
-      `<button onclick="boqAddCityTab()" title="הוסף עיר / קבוצה"
-        style="border:1px dashed #cbd5e1;background:transparent;color:#94a3b8;border-radius:20px;padding:5px 12px;cursor:pointer;font-size:.82rem;transition:all .15s"
-        onmouseover="this.style.borderColor='#3b82f6';this.style.color='#3b82f6'" onmouseout="this.style.borderColor='#cbd5e1';this.style.color='#94a3b8'">+ הוסף</button>`;
-  }
-
-  const projects = _boqCityFilter
-    ? _boqProjects.filter(p=>p.site===_boqCityFilter)
-    : _boqProjects;
-
-  if(!projects.length){
-    grid.innerHTML=`<div style="color:#a0aec0;text-align:center;padding:40px;grid-column:1/-1">${_boqCityFilter?`אין פרויקטים ב${_boqCityFilter} עדיין`:'אין פרויקטים עדיין — לחץ על "+ פרויקט חדש" כדי להתחיל'}</div>`;
-    return;
-  }
-  grid.innerHTML = projects.map(p=>{
-    const statusMeta={
-      draft: {label:'טיוטה',  color:'#64748b', bg:'#f1f5f9', border:'#cbd5e1'},
-      active:{label:'פעיל',   color:'#1d4ed8', bg:'#eff6ff', border:'#93c5fd'},
-      locked:{label:'נעול',   color:'#6d28d9', bg:'#f5f3ff', border:'#c4b5fd'},
-    }[p.status]||{label:p.status,color:'#64748b',bg:'#f1f5f9',border:'#cbd5e1'};
-    const ordLine=(()=>{
-      if(!p.order_id) return '';
-      const ord=(_allOrdersCache||[]).find(o=>o.id===p.order_id);
-      if(!ord) return `<div style="margin-top:6px;font-size:.8rem;color:#94a3b8">🔗 הזמנה #${p.order_id}</div>`;
-      const num = _esc(ord.order_number||'');
-      const hasPdf = !!(ord.pdf_exists ?? ord.pdf_path);
-      const pdfUrl = `/api/orders/${ord.id}/pdf`;
-      const numEl = hasPdf
-        ? `<a href="${pdfUrl}" target="_blank" rel="noopener" class="ci-datasheet"
-            onclick="event.stopPropagation()"
-            style="font-size:.84rem;color:#1d4ed8;font-weight:700;text-decoration:underline;text-underline-offset:2px">📎 הזמנה ${num}</a>`
-        : `<span style="font-size:.84rem;color:#2563eb;font-weight:700">🔗 הזמנה ${num}</span>`;
-      const desc = ord.description ? `<div style="font-size:.74rem;color:#64748b;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px">${_esc(ord.description)}</div>` : '';
-      const entity = ord.ordering_entity ? `<div style="font-size:.74rem;color:#94a3b8">${_esc(ord.ordering_entity)}</div>` : '';
-      return `<div style="margin-top:7px;border-top:1px solid #e2e8f0;padding-top:7px">${numEl}${desc}${entity}</div>`;
-    })();
-    return `<div style="background:#fff;border:1.5px solid #e2e8f0;border-radius:14px;padding:0;cursor:pointer;transition:box-shadow .18s,border-color .18s;position:relative;overflow:hidden;display:flex;flex-direction:column"
-      onmouseover="this.style.boxShadow='0 6px 24px rgba(30,58,95,.12)';this.style.borderColor='#93c5fd'" onmouseout="this.style.boxShadow='';this.style.borderColor='#e2e8f0'"
-      onclick="boqOpenProject(${p.id})">
-      <div style="height:5px;background:${statusMeta.color};border-radius:14px 14px 0 0;opacity:.7"></div>
-      <div style="padding:16px 18px 14px;flex:1;display:flex;flex-direction:column;gap:0">
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px">
-          <div style="flex:1;min-width:0">
-            <div style="font-weight:700;font-size:1.05rem;color:#1e3a5f;line-height:1.3">${_esc(p.name)}</div>
-            ${p.project_number?`<div style="font-size:.8rem;color:#1e3a5f;margin-top:3px;font-weight:700;letter-spacing:.03em">מספר פרויקט: ${_esc(p.project_number)}</div>`:''}
-          </div>
-          <span style="font-size:.72rem;font-weight:700;color:${statusMeta.color};background:${statusMeta.bg};border:1px solid ${statusMeta.border};border-radius:8px;padding:3px 9px;flex-shrink:0;letter-spacing:.3px">${statusMeta.label}</span>
-        </div>
-        ${p.site?`<div style="display:flex;align-items:center;gap:4px;font-size:.84rem;color:#475569;margin-bottom:2px"><span>📍</span><span>${_esc(p.site)}</span></div>`:''}
-        ${ordLine}
-        <div style="margin-top:auto;padding-top:12px;display:flex;align-items:center;justify-content:space-between">
-          <span style="font-size:.78rem;color:#94a3b8">עודכן ${new Date(p.updated_at).toLocaleDateString('he-IL')}</span>
-          <div style="display:flex;gap:5px">
-            <button onclick="event.stopPropagation();boqEditProjectMeta(${p.id})"
-              style="border:1px solid #e2e8f0;background:#f8fafc;cursor:pointer;color:#475569;font-size:.76rem;padding:3px 9px;border-radius:7px;transition:background .15s"
-              onmouseover="this.style.background='#e8f0fe';this.style.borderColor='#93c5fd'" onmouseout="this.style.background='#f8fafc';this.style.borderColor='#e2e8f0'"
-              title="ערוך">✏️ ערוך</button>
-            <button onclick="event.stopPropagation();boqDeleteProject(${p.id},'${p.name.replace(/'/g,"\\'")}')"
-              style="border:1px solid #fee2e2;background:#fff5f5;cursor:pointer;color:#dc2626;font-size:.76rem;padding:3px 9px;border-radius:7px;transition:background .15s"
-              onmouseover="this.style.background='#fee2e2'" onmouseout="this.style.background='#fff5f5'"
-              title="מחק פרויקט">🗑 מחק</button>
-          </div>
-        </div>
+  const projRow = p => {
+    const sm  = smeta(p.status);
+    const ord = p.order_id ? (_allOrdersCache||[]).find(o=>o.id===p.order_id) : null;
+    const ordEl = ord
+      ? `<span class="boq-proj-ord" title="${_esc(ord.order_number||'')}">📎 ${_esc(ord.order_number||'')}</span>`
+      : '';
+    const nameEsc = p.name.replace(/'/g,"\\'");
+    return `<div class="boq-proj-row" onclick="boqOpenProject(${p.id})">
+      <span class="boq-proj-icon">📁</span>
+      <span class="boq-proj-name">${_esc(p.name)}</span>
+      ${p.project_number?`<span class="boq-proj-num">${_esc(p.project_number)}</span>`:''}
+      ${ordEl}
+      <span class="boq-status-chip" style="color:${sm.color};background:${sm.bg};border:1px solid ${sm.border}">${sm.label}</span>
+      <div class="boq-proj-acts">
+        <button onclick="event.stopPropagation();boqEditProjectMeta(${p.id})" title="ערוך">✏️</button>
+        <button class="del" onclick="event.stopPropagation();boqDeleteProject(${p.id},'${nameEsc}')" title="מחק">🗑</button>
       </div>
     </div>`;
-  }).join('');
+  };
+
+  // Filter by search query
+  const match = p => !q ||
+    p.name.toLowerCase().includes(q) ||
+    (p.project_number||'').toLowerCase().includes(q) ||
+    (p.site||'').toLowerCase().includes(q);
+
+  const allProjects = _boqProjects.filter(match);
+
+  if(!allProjects.length && !_boqCustomCityTabs.length){
+    grid.innerHTML = `<div class="boq-list-empty">${q ? `לא נמצאו פרויקטים עבור "${_esc(search)}"` : 'אין פרויקטים עדיין — לחץ על "+ פרויקט חדש" כדי להתחיל'}</div>`;
+    return;
+  }
+
+  // Group by city
+  const noCity  = allProjects.filter(p => !p.site);
+  const bySite  = {};
+  allProjects.filter(p => p.site).forEach(p => {
+    (bySite[p.site] = bySite[p.site]||[]).push(p);
+  });
+  // Include custom city tabs even with 0 projects (unless searching)
+  if(!q) _boqCustomCityTabs.forEach(c => { if(!bySite[c]) bySite[c] = []; });
+
+  const allSites = Object.keys(bySite).sort((a,b)=>a.localeCompare(b,'he'));
+
+  let html = '';
+
+  if(noCity.length){
+    html += `<div class="boq-no-city-group">
+      <div class="boq-no-city-hdr">📂 ללא עיר</div>
+      ${noCity.map(projRow).join('')}
+    </div>`;
+  }
+
+  allSites.forEach(site => {
+    const projs    = bySite[site];
+    const siteId   = 'cg_'+site.replace(/[^֐-׿a-zA-Z0-9]/g,'_');
+    const collapsed = _boqCollapsed.has(site) && !q;
+    const isCustom  = _boqCustomCityTabs.includes(site);
+    const siteEsc   = site.replace(/'/g,"\\'");
+    html += `<div class="boq-city-group" id="${siteId}">
+      <div class="boq-city-hdr" onclick="boqToggleCityGroup('${siteEsc}')">
+        <span class="boq-city-chevron${collapsed?' collapsed':''}" id="chev_${siteId}">▼</span>
+        <span class="boq-city-hdr-name">🏙 ${_esc(site)}</span>
+        ${projs.length?`<span class="boq-city-count">${projs.length}</span>`:''}
+        <button class="boq-city-add-btn" onclick="event.stopPropagation();boqOpenNewProjectForCity('${siteEsc}')" title="פרויקט חדש">+ פרויקט</button>
+        ${isCustom&&!projs.length?`<button class="boq-city-rem-btn" onclick="event.stopPropagation();boqRemoveCityTab('${siteEsc}',event)" title="הסר עיר">✕</button>`:''}
+      </div>
+      <div id="cp_${siteId}" style="${collapsed?'display:none':''}">
+        ${projs.map(projRow).join('')||`<div style="padding:10px 28px;font-size:.81rem;color:#94a3b8;border-top:1px solid #f1f5f9">אין פרויקטים עדיין</div>`}
+      </div>
+    </div>`;
+  });
+
+  grid.innerHTML = html;
+}
+
+function boqToggleCityGroup(site){
+  const siteId = 'cg_'+site.replace(/[^֐-׿a-zA-Z0-9]/g,'_');
+  const cp   = document.getElementById('cp_'+siteId);
+  const chev = document.getElementById('chev_'+siteId);
+  if(!cp) return;
+  if(_boqCollapsed.has(site)){
+    _boqCollapsed.delete(site);
+    cp.style.display = '';
+    if(chev) chev.classList.remove('collapsed');
+  } else {
+    _boqCollapsed.add(site);
+    cp.style.display = 'none';
+    if(chev) chev.classList.add('collapsed');
+  }
+}
+
+function boqOpenNewProjectForCity(site){
+  boqOpenNewProject();
+  setTimeout(()=>{
+    const f = document.getElementById('boq-new-site');
+    if(f){ f.value = site; }
+  }, 60);
 }
 
 async function boqOpenProject(id){
