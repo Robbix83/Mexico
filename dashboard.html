@@ -1190,8 +1190,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 .boq-proj-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .boq-proj-name{font-weight:600;font-size:.86rem;color:#1e3a5f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .boq-proj-desc{font-size:.68rem;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none;display:block}
-.boq-proj-desc-link{color:#2563eb;cursor:pointer}
-.boq-proj-desc-link:hover{text-decoration:underline;color:#1d4ed8}
+.boq-proj-ord-link.ci-datasheet{font-size:.68rem;padding:1px 7px;border-radius:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:inline-block;margin-top:2px}
 .boq-proj-num{font-size:.7rem;color:#94a3b8;flex-shrink:0;white-space:nowrap;align-self:flex-start}
 .boq-status-chip{font-size:.65rem;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap;flex-shrink:0}
 .boq-proj-acts{opacity:0;transition:opacity .15s;display:flex;gap:3px;flex-shrink:0}
@@ -11263,7 +11262,7 @@ function renderBoqProjects(){
       ? (hasPdf
           ? `<a href="/api/orders/${ord.id}/pdf" target="_blank" rel="noopener"
                onclick="event.stopPropagation()"
-               class="boq-proj-desc boq-proj-desc-link" title="פתח PDF הזמנה">📎 ${_esc(ordDesc)}</a>`
+               class="ci-datasheet boq-proj-ord-link">📎 ${_esc(ordDesc)}</a>`
           : `<span class="boq-proj-desc">📎 ${_esc(ordDesc)}</span>`)
       : '';
     const nameEsc = p.name.replace(/'/g,"\\'");
