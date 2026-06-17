@@ -1189,7 +1189,9 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 .boq-proj-icon{font-size:.88rem;flex-shrink:0;opacity:.6;align-self:flex-start;margin-top:2px}
 .boq-proj-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .boq-proj-name{font-weight:600;font-size:.86rem;color:#1e3a5f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.boq-proj-desc{font-size:.68rem;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.boq-proj-desc{font-size:.68rem;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none;display:block}
+.boq-proj-desc-link{color:#2563eb;cursor:pointer}
+.boq-proj-desc-link:hover{text-decoration:underline;color:#1d4ed8}
 .boq-proj-num{font-size:.7rem;color:#94a3b8;flex-shrink:0;white-space:nowrap;align-self:flex-start}
 .boq-status-chip{font-size:.65rem;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap;flex-shrink:0}
 .boq-proj-acts{opacity:0;transition:opacity .15s;display:flex;gap:3px;flex-shrink:0}
@@ -11241,15 +11243,23 @@ function renderBoqProjects(){
   const projRow = p => {
     const sm  = smeta(p.status);
     const ord = p.order_id ? (_allOrdersCache||[]).find(o=>o.id===p.order_id) : null;
+    const hasPdf = ord && !!(ord.pdf_exists ?? ord.pdf_path);
     const ordDesc = ord
       ? [ord.order_number, ord.description, ord.ordering_entity].filter(Boolean).join(' · ')
+      : '';
+    const ordLine = ord
+      ? (hasPdf
+          ? `<a href="/api/orders/${ord.id}/pdf" target="_blank" rel="noopener"
+               onclick="event.stopPropagation()"
+               class="boq-proj-desc boq-proj-desc-link" title="פתח PDF הזמנה">📎 ${_esc(ordDesc)}</a>`
+          : `<span class="boq-proj-desc">📎 ${_esc(ordDesc)}</span>`)
       : '';
     const nameEsc = p.name.replace(/'/g,"\\'");
     return `<div class="boq-proj-row" onclick="boqOpenProject(${p.id})">
       <span class="boq-proj-icon">📁</span>
       <div class="boq-proj-main">
         <span class="boq-proj-name">${_esc(p.name)}</span>
-        ${ordDesc?`<span class="boq-proj-desc">📎 ${_esc(ordDesc)}</span>`:''}
+        ${ordLine}
       </div>
       ${p.project_number?`<span class="boq-proj-num">${_esc(p.project_number)}</span>`:''}
       <span class="boq-status-chip" style="color:${sm.color};background:${sm.bg};border:1px solid ${sm.border}">${sm.label}</span>
