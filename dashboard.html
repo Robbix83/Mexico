@@ -1186,10 +1186,11 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 .boq-proj-row{display:flex;align-items:center;gap:8px;padding:9px 14px 9px 28px;border-top:1px solid #f1f5f9;cursor:pointer;transition:background .12s;position:relative}
 .boq-proj-row:hover{background:#f8fafc}
 .boq-proj-row:hover .boq-proj-acts{opacity:1}
-.boq-proj-icon{font-size:.88rem;flex-shrink:0;opacity:.6}
-.boq-proj-name{font-weight:600;font-size:.86rem;color:#1e3a5f;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.boq-proj-num{font-size:.7rem;color:#94a3b8;flex-shrink:0;white-space:nowrap}
-.boq-proj-ord{font-size:.7rem;color:#3b82f6;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
+.boq-proj-icon{font-size:.88rem;flex-shrink:0;opacity:.6;align-self:flex-start;margin-top:2px}
+.boq-proj-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.boq-proj-name{font-weight:600;font-size:.86rem;color:#1e3a5f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.boq-proj-desc{font-size:.68rem;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.boq-proj-num{font-size:.7rem;color:#94a3b8;flex-shrink:0;white-space:nowrap;align-self:flex-start}
 .boq-status-chip{font-size:.65rem;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap;flex-shrink:0}
 .boq-proj-acts{opacity:0;transition:opacity .15s;display:flex;gap:3px;flex-shrink:0}
 .boq-proj-acts button{border:1px solid #e2e8f0;background:#f8fafc;cursor:pointer;border-radius:6px;padding:3px 8px;font-size:.68rem;color:#64748b;transition:all .12s;line-height:1}
@@ -11240,15 +11241,17 @@ function renderBoqProjects(){
   const projRow = p => {
     const sm  = smeta(p.status);
     const ord = p.order_id ? (_allOrdersCache||[]).find(o=>o.id===p.order_id) : null;
-    const ordEl = ord
-      ? `<span class="boq-proj-ord" title="${_esc(ord.order_number||'')}">📎 ${_esc(ord.order_number||'')}</span>`
+    const ordDesc = ord
+      ? [ord.order_number, ord.description, ord.ordering_entity].filter(Boolean).join(' · ')
       : '';
     const nameEsc = p.name.replace(/'/g,"\\'");
     return `<div class="boq-proj-row" onclick="boqOpenProject(${p.id})">
       <span class="boq-proj-icon">📁</span>
-      <span class="boq-proj-name">${_esc(p.name)}</span>
+      <div class="boq-proj-main">
+        <span class="boq-proj-name">${_esc(p.name)}</span>
+        ${ordDesc?`<span class="boq-proj-desc">📎 ${_esc(ordDesc)}</span>`:''}
+      </div>
       ${p.project_number?`<span class="boq-proj-num">${_esc(p.project_number)}</span>`:''}
-      ${ordEl}
       <span class="boq-status-chip" style="color:${sm.color};background:${sm.bg};border:1px solid ${sm.border}">${sm.label}</span>
       <div class="boq-proj-acts">
         <button onclick="event.stopPropagation();boqEditProjectMeta(${p.id})" title="ערוך">✏️</button>
