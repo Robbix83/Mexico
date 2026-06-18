@@ -12629,6 +12629,8 @@ function boqOpenCostModal(itemId){
   document.getElementById('boq-cost-overlay').style.display='flex';
 }
 
+let _boqDraggedTmplId = null;
+
 function _boqRenderCostTmplBtns(){
   const btns = document.getElementById('boq-cost-tmpl-btns');
   const cityEl = document.getElementById('boq-cost-city-filter');
@@ -12647,7 +12649,10 @@ function _boqRenderCostTmplBtns(){
         cities.map(c=>{
           const active = _boqTmplCityFilter===c;
           const esc=c.replace(/'/g,"\\'");
-          return `<span style="display:inline-flex;align-items:center;border:1.5px solid ${active?'#2563eb':'#e2e8f0'};background:${active?'#2563eb':'#f8fafc'};border-radius:12px;overflow:hidden">
+          return `<span id="boq-city-drop-${c.replace(/\s+/g,'_')}"
+            style="display:inline-flex;align-items:center;border:1.5px solid ${active?'#2563eb':'#e2e8f0'};background:${active?'#2563eb':'#f8fafc'};border-radius:12px;overflow:hidden;transition:box-shadow .15s"
+            ondragover="event.preventDefault();this.style.boxShadow='0 0 0 2.5px #7c3aed'" ondragleave="this.style.boxShadow=''"
+            ondrop="_boqDropOnCity(event,'${esc}');this.style.boxShadow=''">
             <button onclick="_boqSetCityFilter('${esc}')"
               style="padding:3px 10px 3px 8px;border:none;background:transparent;color:${active?'#fff':'#4a5568'};font-size:.7rem;cursor:pointer;font-weight:${active?700:400}">${_esc(c)}</button>
             <button onclick="event.stopPropagation();_boqRemoveCityFromList('${esc}');_boqRenderCostTmplBtns()"
@@ -12665,27 +12670,88 @@ function _boqRenderCostTmplBtns(){
 
   if(!visible.length){
     btns.innerHTML='<span style="font-size:.72rem;color:#a0aec0">'+(
-      _boqTmplCityFilter ? 'אין תבניות לעיר זו' : 'אין תבניות — צור תבנית ראשונה ↑'
+      _boqTmplCityFilter ? 'אין תבניות לעיר זו — גרור תבנית לכאן' : 'אין תבניות — צור תבנית ראשונה ↑'
     )+'</span>';
     return;
   }
   btns.innerHTML = visible.map(t=>{
     const cityTag = t.city ? `<span style="font-size:.62rem;color:#6d28d9;background:#f5f3ff;border-radius:6px;padding:1px 5px;margin-left:1px">${_esc(t.city)}</span>` : '';
-    return `<span style="display:inline-flex;align-items:center;border:1px solid var(--border);background:#fff;border-radius:16px;overflow:hidden;font-size:.72rem">
+    return `<span draggable="true"
+      ondragstart="_boqDraggedTmplId=${t.id};event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain','${t.id}');this.style.opacity='.5'"
+      ondragend="this.style.opacity=''"
+      style="display:inline-flex;align-items:center;border:1px solid var(--border);background:#fff;border-radius:16px;overflow:hidden;font-size:.72rem;cursor:grab">
       <button onclick="boqCostApplyTemplate(${t.id})"
         style="padding:4px 6px 4px 10px;border:none;background:transparent;cursor:pointer;color:var(--text);display:flex;align-items:center;gap:4px"
         onmouseover="this.parentNode.style.background='#e8f0fe';this.parentNode.style.borderColor='#2563eb'"
         onmouseout="this.parentNode.style.background='#fff';this.parentNode.style.borderColor='var(--border)'">${cityTag}${_esc(t.name)}</button>
-      <button onclick="event.stopPropagation();boqEditTmplCity(${t.id})"
-        title="שייך לעיר"
-        style="padding:2px 5px;border:none;background:transparent;cursor:pointer;color:#a0aec0;font-size:.75rem;line-height:1"
-        onmouseover="this.style.color='#6d28d9'" onmouseout="this.style.color='#a0aec0'">🏙</button>
       <button onclick="event.stopPropagation();boqCostDeleteTemplate(${t.id},'${t.name.replace(/'/g,"\\'")}')"
         title="מחק תבנית"
         style="padding:2px 7px 2px 2px;border:none;background:transparent;cursor:pointer;color:#ccc;font-size:.75rem;line-height:1"
         onmouseover="this.style.color='#e53e3e'" onmouseout="this.style.color='#ccc'">✕</button>
     </span>`;
   }).join('');
+}
+
+function _boqDropOnCity(e, city){
+  e.preventDefault();
+  const tmplId = _boqDraggedTmplId;
+  _boqDraggedTmplId = null;
+  if(!tmplId) return;
+  const tmpl = _boqTemplates.find(t=>t.id===tmplId);
+  if(!tmpl) return;
+  if(tmpl.city && tmpl.city!==city){
+    _boqShowDropChoice(e.clientX, e.clientY, tmplId, city);
+  } else {
+    _boqAssignTmplCity(tmplId, city);
+  }
+}
+
+function _boqShowDropChoice(x, y, tmplId, city){
+  const existing=document.getElementById('boq-drop-choice'); if(existing) existing.remove();
+  const pop=document.createElement('div');
+  pop.id='boq-drop-choice';
+  const esc=city.replace(/'/g,"\\'");
+  pop.style.cssText=`position:fixed;left:${x}px;top:${y-10}px;background:#fff;border:1.5px solid #e2e8f0;border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.14);z-index:9999;padding:5px;display:flex;flex-direction:column;gap:2px;min-width:140px;direction:rtl`;
+  pop.innerHTML=`<div style="font-size:.66rem;color:#94a3b8;padding:2px 6px 4px;border-bottom:1px solid #f1f5f9;margin-bottom:2px">→ ${_esc(city)}</div>
+    <button onclick="_boqMoveToCity(${tmplId},'${esc}');document.getElementById('boq-drop-choice').remove()"
+      style="border:none;background:transparent;text-align:right;padding:5px 8px;font-size:.73rem;cursor:pointer;border-radius:6px;color:#1e3a5f;width:100%"
+      onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='transparent'">↗ העבר לעיר זו</button>
+    <button onclick="_boqDuplicateToCity(${tmplId},'${esc}');document.getElementById('boq-drop-choice').remove()"
+      style="border:none;background:transparent;text-align:right;padding:5px 8px;font-size:.73rem;cursor:pointer;border-radius:6px;color:#1e3a5f;width:100%"
+      onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='transparent'">⧉ שכפל לעיר זו</button>`;
+  document.body.appendChild(pop);
+  setTimeout(()=>{ document.addEventListener('click',function close(ev){ if(!pop.contains(ev.target)){pop.remove();document.removeEventListener('click',close);} }); },80);
+}
+
+async function _boqMoveToCity(tmplId, city){ await _boqAssignTmplCity(tmplId, city, false); }
+
+async function _boqAssignTmplCity(tmplId, city, silent){
+  const tmpl=_boqTemplates.find(t=>t.id===tmplId);
+  if(!tmpl) return;
+  try{
+    const r=await fetch('/api/boq/templates/'+tmplId,{method:'PUT',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:tmpl.name,city,keywords:tmpl.keywords||[],components:tmpl.components||[]})});
+    if(!r.ok) throw new Error((await r.json()).error);
+    tmpl.city=city;
+    _boqSaveCityToList(city);
+    _boqRenderCostTmplBtns();
+    if(!silent) _toast('תבנית "'+tmpl.name+'" הועברה לעיר '+city+' ✓','success');
+  } catch(e){ _toast('שגיאה: '+e.message,'error'); }
+}
+
+async function _boqDuplicateToCity(tmplId, city){
+  const tmpl=_boqTemplates.find(t=>t.id===tmplId);
+  if(!tmpl) return;
+  try{
+    const res=await fetch('/api/boq/templates',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:tmpl.name,city,keywords:tmpl.keywords||[],components:tmpl.components||[]})});
+    if(!res.ok) throw new Error((await res.json()).error);
+    _boqSaveCityToList(city);
+    const tRes=await fetch('/api/boq/templates');
+    if(tRes.ok) _boqTemplates=await tRes.json();
+    _boqRenderCostTmplBtns();
+    _toast('תבנית "'+tmpl.name+'" שוכפלה לעיר '+city+' ✓','success');
+  } catch(e){ _toast('שגיאה: '+e.message,'error'); }
 }
 
 function _boqSetCityFilter(city){
