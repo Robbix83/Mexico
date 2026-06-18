@@ -3857,7 +3857,7 @@ app.use((err, req, res, _next) => {
   if (!fs.existsSync(ANALYZE_DIR)) fs.mkdirSync(ANALYZE_DIR, { recursive: true });
 
   const analyzeUpload = multer({
-    dest: path.join(ANALYZE_DIR, '_staging'),
+    dest: ANALYZE_DIR,
     limits: { fileSize: 30 * 1024 * 1024 },
     fileFilter: (_req, file, cb) => {
       if (/\.(xlsx?|csv)$/i.test(file.originalname)) cb(null, true);
@@ -3866,7 +3866,12 @@ app.use((err, req, res, _next) => {
   });
 
   // POST /api/docanalyze — upload + analyze + return token
-  app.post('/api/docanalyze', requireAuth, analyzeUpload.single('file'), async (req, res) => {
+  app.post('/api/docanalyze', requireAuth, (req, res, next) => {
+    analyzeUpload.single('file')(req, res, (err) => {
+      if (err) return res.status(400).json({ error: err.message || 'שגיאה בהעלאה' });
+      next();
+    });
+  }, async (req, res) => {
     if (!req.file) return res.status(400).json({ error: 'לא הועלה קובץ' });
     const tmpPath = req.file.path;
     try {
