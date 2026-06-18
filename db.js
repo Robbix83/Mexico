@@ -422,6 +422,29 @@ try {
   `);
 } catch(e) {}
 
+// Migration: quote suppliers and project quotes
+try {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS quote_suppliers (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      name        TEXT    NOT NULL UNIQUE,
+      column_map  TEXT    NOT NULL DEFAULT '{}',
+      created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+      updated_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS project_quotes (
+      id            INTEGER PRIMARY KEY AUTOINCREMENT,
+      project_id    INTEGER NOT NULL REFERENCES boq_projects(id) ON DELETE CASCADE,
+      supplier_id   INTEGER REFERENCES quote_suppliers(id) ON DELETE SET NULL,
+      supplier_name TEXT,
+      filename      TEXT,
+      rows_json     TEXT    NOT NULL DEFAULT '[]',
+      created_at    TEXT    NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_project_quotes_project ON project_quotes(project_id);
+  `);
+} catch(e) {}
+
 // Migration: order_invoices — multiple invoices per order
 try {
   db.exec(`
@@ -785,6 +808,18 @@ const stmts = {
     (order_id, invoice_number, invoice_date, description, amount_pre_vat, amount_with_vat, file_path, original_name)
     VALUES (?,?,?,?,?,?,?,?)`),
   deleteOrderInvoice:  db.prepare('DELETE FROM order_invoices WHERE id = ?'),
+
+  // Quote suppliers + project quotes
+  listQuoteSuppliers:   db.prepare('SELECT * FROM quote_suppliers ORDER BY name ASC'),
+  getQuoteSupplier:     db.prepare('SELECT * FROM quote_suppliers WHERE id = ?'),
+  getQuoteSupplierByName: db.prepare('SELECT * FROM quote_suppliers WHERE name = ?'),
+  createQuoteSupplier:  db.prepare("INSERT INTO quote_suppliers (name, column_map) VALUES (?,?)"),
+  updateQuoteSupplier:  db.prepare("UPDATE quote_suppliers SET name=?, column_map=?, updated_at=datetime('now') WHERE id=?"),
+  deleteQuoteSupplier:  db.prepare('DELETE FROM quote_suppliers WHERE id = ?'),
+  listProjectQuotes:    db.prepare('SELECT * FROM project_quotes WHERE project_id = ? ORDER BY created_at DESC'),
+  getProjectQuote:      db.prepare('SELECT * FROM project_quotes WHERE id = ?'),
+  createProjectQuote:   db.prepare('INSERT INTO project_quotes (project_id, supplier_id, supplier_name, filename, rows_json) VALUES (?,?,?,?,?)'),
+  deleteProjectQuote:   db.prepare('DELETE FROM project_quotes WHERE id = ?'),
 };
 
 module.exports = {
@@ -1109,4 +1144,19 @@ module.exports = {
       amountPreVat!=null?amountPreVat:null, amountWithVat!=null?amountWithVat:null,
       filePath||null, originalName||null),
   deleteOrderInvoice: (id) => stmts.deleteOrderInvoice.run(id),
+
+  // Quote suppliers
+  listQuoteSuppliers:     ()         => stmts.listQuoteSuppliers.all(),
+  getQuoteSupplier:       (id)       => stmts.getQuoteSupplier.get(id),
+  getQuoteSupplierByName: (name)     => stmts.getQuoteSupplierByName.get(name),
+  createQuoteSupplier:    (name, columnMap) => stmts.createQuoteSupplier.run(name, JSON.stringify(columnMap || {})),
+  updateQuoteSupplier:    (id, name, columnMap) => stmts.updateQuoteSupplier.run(name, JSON.stringify(columnMap || {}), id),
+  deleteQuoteSupplier:    (id)       => stmts.deleteQuoteSupplier.run(id),
+
+  // Project quotes
+  listProjectQuotes:  (projectId) => stmts.listProjectQuotes.all(projectId),
+  getProjectQuote:    (id)        => stmts.getProjectQuote.get(id),
+  createProjectQuote: ({ projectId, supplierId, supplierName, filename, rows }) =>
+    stmts.createProjectQuote.run(projectId, supplierId || null, supplierName || null, filename || null, JSON.stringify(rows || [])),
+  deleteProjectQuote: (id) => stmts.deleteProjectQuote.run(id),
 };

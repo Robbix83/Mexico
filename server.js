@@ -3851,6 +3851,168 @@ app.use((err, req, res, _next) => {
   res.status(500).json({ error: 'Internal server error' });
 });
 
+// ── Quote Suppliers & Project Quotes ──────────────────────────────────────────
+{
+  const QUOTES_DIR = path.join(__dirname, 'data', 'quotes');
+  try { if (!fs.existsSync(QUOTES_DIR)) fs.mkdirSync(QUOTES_DIR, { recursive: true }); }
+  catch (e) { console.error('[quotes] failed to create dir:', e.message); }
+
+  const quotesUpload = multer({
+    dest: QUOTES_DIR,
+    limits: { fileSize: 30 * 1024 * 1024 },
+    fileFilter: (_req, file, cb) => {
+      if (/\.(xlsx?|csv)$/i.test(file.originalname)) cb(null, true);
+      else cb(new Error('קבצי Excel ו-CSV בלבד'));
+    },
+  });
+
+  // GET /api/boq/quotes/suppliers — list known suppliers + their mappings
+  app.get('/api/boq/quotes/suppliers', requireAuth, (req, res) => {
+    const rows = db.listQuoteSuppliers();
+    res.json(rows.map(r => ({ ...r, column_map: JSON.parse(r.column_map || '{}') })));
+  });
+
+  // POST /api/boq/quotes/suppliers — create or update supplier mapping
+  app.post('/api/boq/quotes/suppliers', requireAuth, (req, res) => {
+    const { name, column_map } = req.body;
+    if (!name || !name.trim()) return res.status(400).json({ error: 'שם ספק חסר' });
+    const existing = db.getQuoteSupplierByName(name.trim());
+    if (existing) {
+      db.updateQuoteSupplier(existing.id, name.trim(), column_map || {});
+      return res.json({ id: existing.id, name: name.trim(), column_map: column_map || {} });
+    }
+    const r = db.createQuoteSupplier(name.trim(), column_map || {});
+    res.json({ id: r.lastInsertRowid, name: name.trim(), column_map: column_map || {} });
+  });
+
+  // DELETE /api/boq/quotes/suppliers/:id
+  app.delete('/api/boq/quotes/suppliers/:id', requireAuth, (req, res) => {
+    db.deleteQuoteSupplier(parseInt(req.params.id));
+    res.json({ ok: true });
+  });
+
+  // POST /api/boq/quotes/parse-preview — upload Excel, return headers + first rows, no save
+  app.post('/api/boq/quotes/parse-preview', requireAuth, (req, res, next) => {
+    quotesUpload.single('file')(req, res, (err) => {
+      if (err) return res.status(400).json({ error: err.message || 'שגיאה בהעלאה' });
+      next();
+    });
+  }, async (req, res) => {
+    if (!req.file) return res.status(400).json({ error: 'קובץ חסר' });
+    try {
+      const ExcelJS = require('exceljs');
+      const wb = new ExcelJS.Workbook();
+      if (/\.csv$/i.test(req.file.originalname)) {
+        await wb.csv.readFile(req.file.path);
+      } else {
+        await wb.xlsx.readFile(req.file.path);
+      }
+      fs.unlink(req.file.path, () => {});
+      const ws = wb.worksheets[0];
+      if (!ws) return res.status(400).json({ error: 'הגיליון ריק' });
+      // Read up to 8 rows
+      const allRows = [];
+      ws.eachRow({ includeEmpty: false }, (row, rowNum) => {
+        if (rowNum > 10) return;
+        allRows.push(row.values.slice(1).map(v => (v == null ? '' : String(v && v.text != null ? v.text : v)).trim()));
+      });
+      if (!allRows.length) return res.status(400).json({ error: 'הגיליון ריק' });
+      // Try to detect header row (first non-empty row)
+      const headers = allRows[0];
+      const preview = allRows.slice(1, 6);
+      res.json({ headers, preview, rowCount: ws.rowCount, sheetName: ws.name });
+    } catch (e) {
+      if (req.file) fs.unlink(req.file.path, () => {});
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // GET /api/boq/projects/:id/quotes — list quotes for a project
+  app.get('/api/boq/projects/:id/quotes', requireAuth, (req, res) => {
+    const projectId = parseInt(req.params.id);
+    const rows = db.listProjectQuotes(projectId);
+    res.json(rows.map(r => ({ ...r, rows: JSON.parse(r.rows_json || '[]') })));
+  });
+
+  // POST /api/boq/projects/:id/quotes — upload + parse + save quote
+  app.post('/api/boq/projects/:id/quotes', requireSection('boq'), (req, res, next) => {
+    quotesUpload.single('file')(req, res, (err) => {
+      if (err) return res.status(400).json({ error: err.message || 'שגיאה בהעלאה' });
+      next();
+    });
+  }, async (req, res) => {
+    const projectId = parseInt(req.params.id);
+    if (!req.file) return res.status(400).json({ error: 'קובץ חסר' });
+    const { supplier_name, column_map: colMapRaw, save_supplier } = req.body;
+    if (!supplier_name || !supplier_name.trim()) return res.status(400).json({ error: 'שם ספק חסר' });
+    let colMap = {};
+    try { colMap = JSON.parse(colMapRaw || '{}'); } catch {}
+
+    try {
+      const ExcelJS = require('exceljs');
+      const wb = new ExcelJS.Workbook();
+      if (/\.csv$/i.test(req.file.originalname)) await wb.csv.readFile(req.file.path);
+      else await wb.xlsx.readFile(req.file.path);
+      fs.unlink(req.file.path, () => {});
+
+      const ws = wb.worksheets[0];
+      if (!ws) return res.status(400).json({ error: 'הגיליון ריק' });
+
+      const allRows = [];
+      ws.eachRow({ includeEmpty: false }, (row) => {
+        allRows.push(row.values.slice(1).map(v => (v == null ? '' : String(v && v.text != null ? v.text : v)).trim()));
+      });
+      // Skip header row, parse data rows using column mapping
+      const dataRows = allRows.slice(1);
+      const fields = ['name_col','sku_col','price_col','qty_col','unit_col','brand_col'];
+      const parsed = dataRows
+        .filter(r => r.some(c => c !== ''))
+        .map(r => {
+          const obj = {};
+          for (const f of fields) {
+            const idx = parseInt(colMap[f]);
+            obj[f.replace('_col','')] = (!isNaN(idx) && idx >= 0) ? (r[idx] || '') : '';
+          }
+          return obj;
+        })
+        .filter(r => r.name || r.sku || r.price);
+
+      // Save/update supplier mapping if requested
+      let supplierId = null;
+      if (save_supplier === '1' || save_supplier === true) {
+        const existing = db.getQuoteSupplierByName(supplier_name.trim());
+        if (existing) {
+          db.updateQuoteSupplier(existing.id, supplier_name.trim(), colMap);
+          supplierId = existing.id;
+        } else {
+          const r2 = db.createQuoteSupplier(supplier_name.trim(), colMap);
+          supplierId = r2.lastInsertRowid;
+        }
+      } else {
+        const existing = db.getQuoteSupplierByName(supplier_name.trim());
+        if (existing) supplierId = existing.id;
+      }
+
+      const r = db.createProjectQuote({
+        projectId, supplierId, supplierName: supplier_name.trim(),
+        filename: req.file.originalname, rows: parsed,
+      });
+      res.json({ id: r.lastInsertRowid, supplier_name: supplier_name.trim(), rowCount: parsed.length });
+    } catch (e) {
+      if (req.file) fs.unlink(req.file.path, () => {});
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // DELETE /api/boq/projects/:id/quotes/:qid
+  app.delete('/api/boq/projects/:id/quotes/:qid', requireSection('boq'), (req, res) => {
+    const q = db.getProjectQuote(parseInt(req.params.qid));
+    if (!q || q.project_id !== parseInt(req.params.id)) return res.status(404).json({ error: 'לא נמצא' });
+    db.deleteProjectQuote(q.id);
+    res.json({ ok: true });
+  });
+}
+
 // ── Document Analyser ─────────────────────────────────────────────────────────
 {
   const ANALYZE_DIR = path.join(__dirname, 'data', 'docanalyze');

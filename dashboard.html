@@ -2118,6 +2118,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
         <button class="boq-stab"        id="boq-stab-order"   onclick="setBoqSubTab('order')">🔗 הזמנה</button>
         <button class="boq-stab"        id="boq-stab-billing" onclick="setBoqSubTab('billing')">🧾 חשבון לתשלום</button>
         <button class="boq-stab"        id="boq-stab-billing2" onclick="setBoqSubTab('billing2')" style="display:none">🧾 חשבון 2</button>
+        <button class="boq-stab"        id="boq-stab-quotes"   onclick="setBoqSubTab('quotes')">💰 הצעות מחיר</button>
         <div id="boq-order-amount-info" style="flex:1;text-align:left;padding:0 14px 2px;font-size:.78rem;color:#475569;line-height:1.5"></div>
       </div>
 
@@ -2201,6 +2202,57 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 
       <div id="boq-subtab-billing2" style="display:none">
         <!-- rendered by renderBoqBilling2() -->
+      </div>
+
+      <!-- ── הצעות מחיר ── -->
+      <div id="boq-subtab-quotes" style="display:none;padding:0 2px">
+
+        <!-- Upload zone -->
+        <div id="bq-upload-zone" style="border:1.5px dashed #cbd5e1;border-radius:12px;padding:14px 18px;display:flex;align-items:center;gap:14px;cursor:pointer;background:#fafcff;margin-bottom:14px;max-width:520px"
+          onclick="document.getElementById('bq-file-input').click()">
+          <span style="font-size:1.6rem">📊</span>
+          <div>
+            <div style="font-weight:700;font-size:.82rem;color:#1e3a5f">גרור קובץ Excel / CSV או לחץ לבחירה</div>
+            <div style="font-size:.72rem;color:#94a3b8;margin-top:2px">xlsx, xls, csv — עד 30MB</div>
+          </div>
+          <input id="bq-file-input" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="bqHandleFile(this.files[0]);this.value=''">
+        </div>
+
+        <!-- Column mapping panel (hidden until file parsed) -->
+        <div id="bq-map-panel" style="display:none;border:1.5px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:14px;max-width:620px">
+          <div style="font-weight:700;font-size:.85rem;color:#1e3a5f;margin-bottom:12px">🗂 מיפוי עמודות</div>
+          <!-- Preview mini-table -->
+          <div id="bq-preview-wrap" style="overflow-x:auto;margin-bottom:14px;border:1px solid #e2e8f0;border-radius:8px"></div>
+          <!-- Mapping form -->
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;margin-bottom:12px" id="bq-col-form"></div>
+          <!-- Supplier + save -->
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+            <div style="display:flex;flex-direction:column;gap:3px">
+              <label style="font-size:.7rem;color:#64748b;font-weight:600">שם ספק</label>
+              <input id="bq-supplier-inp" type="text" list="bq-supplier-list" placeholder="הכנס שם ספק..."
+                style="border:1.5px solid #e2e8f0;border-radius:8px;padding:5px 10px;font-size:.78rem;outline:none;min-width:180px"
+                oninput="bqOnSupplierChange(this.value)">
+              <datalist id="bq-supplier-list"></datalist>
+            </div>
+            <label style="display:flex;align-items:center;gap:5px;font-size:.72rem;color:#475569;cursor:pointer;margin-top:14px">
+              <input id="bq-save-supplier" type="checkbox" checked style="cursor:pointer">
+              זכור מיפוי לספק זה
+            </label>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button onclick="bqConfirmImport()"
+              style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:7px 20px;font-size:.8rem;cursor:pointer;font-weight:600">
+              ✓ ייבא הצעה
+            </button>
+            <button onclick="bqCancelMap()"
+              style="background:#f1f5f9;color:#475569;border:1px solid #e2e8f0;border-radius:8px;padding:7px 14px;font-size:.8rem;cursor:pointer">
+              ביטול
+            </button>
+          </div>
+        </div>
+
+        <!-- Quotes list -->
+        <div id="bq-quotes-list" style="display:flex;flex-direction:column;gap:8px"></div>
       </div>
 
     </div>
@@ -11553,13 +11605,16 @@ function setBoqSubTab(tab){
   document.getElementById('boq-subtab-order').style.display    = tab==='order'    ? '' : 'none';
   document.getElementById('boq-subtab-billing').style.display  = tab==='billing'  ? '' : 'none';
   document.getElementById('boq-subtab-billing2').style.display = tab==='billing2' ? '' : 'none';
+  document.getElementById('boq-subtab-quotes').style.display   = tab==='quotes'   ? '' : 'none';
   document.getElementById('boq-stab-items').classList.toggle('active',    tab==='items');
   document.getElementById('boq-stab-budget').classList.toggle('active',   tab==='budget');
   document.getElementById('boq-stab-order').classList.toggle('active',    tab==='order');
   document.getElementById('boq-stab-billing').classList.toggle('active',  tab==='billing');
   document.getElementById('boq-stab-billing2').classList.toggle('active', tab==='billing2');
+  document.getElementById('boq-stab-quotes').classList.toggle('active',   tab==='quotes');
   if(tab==='items')  { renderBoqItemsRaw(); return; }
   if(tab==='budget') { renderBoqItems(); renderBoqSummary(); return; }
+  if(tab==='quotes') { renderBoqQuotes(); return; }
   // Ensure orders cache is loaded before rendering order/billing/billing2 tabs
   const _renderTab = () => {
     if(tab==='order')    renderBoqOrder();
@@ -13153,6 +13208,191 @@ function boqEditComp(compId){
 
 function boqCloseCompModal(){ document.getElementById('boq-comp-overlay').style.display='none'; }
 
+
+// ── Quote Suppliers & Project Quotes ─────────────────────────────────────────
+let _bqSuppliers = [];       // cached from /api/boq/quotes/suppliers
+let _bqQuotes    = [];       // quotes for current BOQ project
+let _bqPendingFile = null;   // { headers, preview, file } waiting for mapping confirm
+
+async function renderBoqQuotes(){
+  if(!_boqCurrentProjectId) return;
+  // Load suppliers cache
+  try{
+    const sr = await fetch('/api/boq/quotes/suppliers');
+    if(sr.ok) _bqSuppliers = await sr.json();
+  } catch{}
+  // Load quotes for this project
+  try{
+    const qr = await fetch('/api/boq/projects/'+_boqCurrentProjectId+'/quotes');
+    if(qr.ok) _bqQuotes = await qr.json();
+  } catch{}
+  // Populate supplier datalist
+  const dl = document.getElementById('bq-supplier-list');
+  if(dl) dl.innerHTML = _bqSuppliers.map(s=>`<option value="${_esc(s.name)}">`).join('');
+  _bqRenderQuotesList();
+}
+
+function _bqRenderQuotesList(){
+  const el = document.getElementById('bq-quotes-list');
+  if(!el) return;
+  if(!_bqQuotes.length){
+    el.innerHTML='<div style="color:#94a3b8;font-size:.78rem;padding:8px 2px">עדיין לא יובאו הצעות מחיר לפרויקט זה.</div>';
+    return;
+  }
+  el.innerHTML = _bqQuotes.map(q=>{
+    const rows = q.rows||[];
+    const date = (q.created_at||'').slice(0,10);
+    return `<div class="bq-quote-card" style="border:1.5px solid #e2e8f0;border-radius:10px;overflow:hidden">
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:#f8fafc;cursor:pointer"
+        onclick="this.parentNode.querySelector('.bq-quote-body').style.display=this.parentNode.querySelector('.bq-quote-body').style.display==='none'?'':'none';this.querySelector('.bq-chev').textContent=this.parentNode.querySelector('.bq-quote-body').style.display===''?'▲':'▼'">
+        <span style="font-size:1.1rem">💰</span>
+        <div style="flex:1">
+          <span style="font-weight:700;font-size:.82rem;color:#1e3a5f">${_esc(q.supplier_name||'ספק לא ידוע')}</span>
+          <span style="font-size:.72rem;color:#94a3b8;margin-right:8px">${_esc(q.filename||'')}</span>
+          <span style="font-size:.7rem;color:#64748b">${rows.length} שורות</span>
+          ${date?`<span style="font-size:.68rem;color:#cbd5e1;margin-right:6px">${date}</span>`:''}
+        </div>
+        <button onclick="event.stopPropagation();bqDeleteQuote(${q.id})"
+          style="border:none;background:transparent;color:#cbd5e1;cursor:pointer;font-size:.8rem;padding:2px 6px"
+          onmouseover="this.style.color='#e53e3e'" onmouseout="this.style.color='#cbd5e1'">✕</button>
+        <span class="bq-chev" style="font-size:.65rem;color:#94a3b8">▼</span>
+      </div>
+      <div class="bq-quote-body" style="display:none;overflow-x:auto">
+        ${_bqRenderQuoteTable(rows)}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function _bqRenderQuoteTable(rows){
+  if(!rows.length) return '<div style="padding:10px 14px;color:#a0aec0;font-size:.75rem">אין נתונים</div>';
+  const cols = [
+    {key:'name',  label:'שם מוצר'},
+    {key:'sku',   label:'מק"ט'},
+    {key:'brand', label:'יצרן'},
+    {key:'unit',  label:'יחידה'},
+    {key:'qty',   label:'כמות'},
+    {key:'price', label:'מחיר יחידה'},
+  ].filter(c => rows.some(r=>r[c.key]));
+  const th = cols.map(c=>`<th style="padding:6px 10px;text-align:right;font-size:.7rem;color:#475569;white-space:nowrap;background:#f8fafc;border-bottom:1.5px solid #e2e8f0">${c.label}</th>`).join('');
+  const trs = rows.map(r=>`<tr>${cols.map(c=>`<td style="padding:5px 10px;font-size:.75rem;border-bottom:1px solid #f1f5f9;white-space:nowrap">${_esc(r[c.key]||'')}</td>`).join('')}</tr>`).join('');
+  return `<table style="width:100%;border-collapse:collapse"><thead><tr>${th}</tr></thead><tbody>${trs}</tbody></table>`;
+}
+
+async function bqDeleteQuote(quoteId){
+  if(!await _confirm('למחוק הצעת מחיר זו?',{title:'מחיקת הצעה',ok:'מחק',type:'delete'})) return;
+  try{
+    const r = await fetch('/api/boq/projects/'+_boqCurrentProjectId+'/quotes/'+quoteId,{method:'DELETE'});
+    if(!r.ok) throw new Error((await r.json()).error);
+    _bqQuotes = _bqQuotes.filter(q=>q.id!==quoteId);
+    _bqRenderQuotesList();
+    _toast('הצעה נמחקה','success');
+  }catch(e){ _toast('שגיאה: '+e.message,'error'); }
+}
+
+async function bqHandleFile(file){
+  if(!file) return;
+  _bqPendingFile = null;
+  const zone = document.getElementById('bq-upload-zone');
+  if(zone) zone.innerHTML = '<span style="color:#64748b;font-size:.8rem">⏳ מעבד קובץ...</span>';
+  const fd = new FormData();
+  fd.append('file', file);
+  try{
+    const r = await fetch('/api/boq/quotes/parse-preview',{method:'POST',body:fd});
+    const text = await r.text();
+    let data; try{ data=JSON.parse(text); }catch{ throw new Error('שגיאת שרת'); }
+    if(!r.ok) throw new Error(data.error||'שגיאה');
+    _bqPendingFile = { headers: data.headers, preview: data.preview, file };
+    _bqShowMapPanel(data.headers, data.preview);
+  }catch(e){
+    _toast('שגיאה: '+e.message,'error');
+    _bqResetUploadZone();
+  }
+}
+
+const BQ_FIELDS = [
+  {key:'name_col',  label:'שם מוצר'},
+  {key:'sku_col',   label:'מק"ט'},
+  {key:'price_col', label:'מחיר יחידה'},
+  {key:'qty_col',   label:'כמות'},
+  {key:'unit_col',  label:'יחידת מידה'},
+  {key:'brand_col', label:'יצרן / מותג'},
+];
+
+function _bqShowMapPanel(headers, preview){
+  _bqResetUploadZone();
+  const panel = document.getElementById('bq-map-panel');
+  if(!panel) return;
+  // Preview mini-table
+  const pw = document.getElementById('bq-preview-wrap');
+  if(pw){
+    const cols = headers.map((h,i)=>`<th style="padding:4px 8px;font-size:.68rem;color:#475569;background:#f8fafc;border-bottom:1.5px solid #e2e8f0;white-space:nowrap;border-left:1px solid #e2e8f0">
+      <span style="font-size:.58rem;color:#94a3b8;display:block">${String.fromCharCode(65+i)}</span>${_esc(h||'(ריק)')}
+    </th>`).join('');
+    const trs = (preview||[]).slice(0,4).map(row=>`<tr>${headers.map((_,i)=>`<td style="padding:3px 8px;font-size:.72rem;border-bottom:1px solid #f1f5f9;border-left:1px solid #f1f5f9;white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis">${_esc((row[i]||'').substring(0,40))}</td>`).join('')}</tr>`).join('');
+    pw.innerHTML=`<table style="border-collapse:collapse;direction:rtl"><thead><tr>${cols}</tr></thead><tbody>${trs}</tbody></table>`;
+  }
+  // Build column options
+  const opts = `<option value="">— לא רלוונטי —</option>`+headers.map((h,i)=>`<option value="${i}">${String.fromCharCode(65+i)}: ${_esc(h||'(ריק)')}</option>`).join('');
+  const form = document.getElementById('bq-col-form');
+  if(form) form.innerHTML = BQ_FIELDS.map(f=>`
+    <div style="display:flex;flex-direction:column;gap:3px">
+      <label style="font-size:.68rem;font-weight:600;color:#64748b">${f.label}</label>
+      <select id="bq-map-${f.key}" style="border:1.5px solid #e2e8f0;border-radius:7px;padding:4px 8px;font-size:.75rem;outline:none">${opts}</select>
+    </div>`).join('');
+  panel.style.display='';
+}
+
+function bqOnSupplierChange(name){
+  const sup = _bqSuppliers.find(s=>s.name===name.trim());
+  if(!sup) return;
+  // Auto-fill mapping from saved supplier
+  for(const f of BQ_FIELDS){
+    const sel = document.getElementById('bq-map-'+f.key);
+    if(sel && sup.column_map && sup.column_map[f.key]!=null) sel.value = String(sup.column_map[f.key]);
+  }
+}
+
+async function bqConfirmImport(){
+  if(!_bqPendingFile) return;
+  const supplierName = (document.getElementById('bq-supplier-inp')||{}).value?.trim();
+  if(!supplierName){ _toast('הכנס שם ספק','info'); document.getElementById('bq-supplier-inp')?.focus(); return; }
+  const colMap = {};
+  for(const f of BQ_FIELDS){
+    const val = document.getElementById('bq-map-'+f.key)?.value;
+    if(val!=='') colMap[f.key] = parseInt(val);
+  }
+  const saveSupplier = document.getElementById('bq-save-supplier')?.checked ? '1':'0';
+  const fd = new FormData();
+  fd.append('file', _bqPendingFile.file);
+  fd.append('supplier_name', supplierName);
+  fd.append('column_map', JSON.stringify(colMap));
+  fd.append('save_supplier', saveSupplier);
+  try{
+    const r = await fetch('/api/boq/projects/'+_boqCurrentProjectId+'/quotes',{method:'POST',body:fd});
+    const text = await r.text();
+    let data; try{ data=JSON.parse(text); }catch{ throw new Error('שגיאת שרת'); }
+    if(!r.ok) throw new Error(data.error||'שגיאה');
+    _toast('יובאו '+data.rowCount+' שורות מ-'+supplierName+' ✓','success');
+    bqCancelMap();
+    renderBoqQuotes();
+  }catch(e){ _toast('שגיאה: '+e.message,'error'); }
+}
+
+function bqCancelMap(){
+  _bqPendingFile=null;
+  document.getElementById('bq-map-panel').style.display='none';
+  document.getElementById('bq-supplier-inp').value='';
+  _bqResetUploadZone();
+}
+
+function _bqResetUploadZone(){
+  const zone = document.getElementById('bq-upload-zone');
+  if(zone) zone.innerHTML=`<span style="font-size:1.6rem">📊</span>
+    <div><div style="font-weight:700;font-size:.82rem;color:#1e3a5f">גרור קובץ Excel / CSV או לחץ לבחירה</div>
+    <div style="font-size:.72rem;color:#94a3b8;margin-top:2px">xlsx, xls, csv — עד 30MB</div></div>
+    <input id="bq-file-input" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="bqHandleFile(this.files[0]);this.value=''">`;
+}
 
 // ── Template city filter ─────────────────────────────────────────────────────
 let _boqTmplCityFilter = null; // null = הכל, string = עיר ספציפית
