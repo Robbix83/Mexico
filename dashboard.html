@@ -238,6 +238,9 @@ section>h2{font-size:1.15rem;font-weight:800;margin-bottom:11px;color:var(--text
 .snav-sub.active{background:#fff0f0;color:#CC1A1A;font-weight:700}
 .snav-sub-icon{width:22px;height:22px;display:inline-flex;align-items:center;
   justify-content:center;font-size:.85rem;flex-shrink:0}
+.snav-proj-subs{overflow:hidden;max-height:0;transition:max-height .28s ease}
+.snav-proj-subs.open{max-height:200px}
+.snav-proj-chevron{font-size:.68rem;opacity:.55;transition:transform .22s;display:inline-block;margin-right:auto}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* stats */
@@ -1458,19 +1461,21 @@ tr:hover .pl-row-ds-btn{opacity:.6}
   </div>
   <nav class="sidebar-nav">
     <!-- Projects nav item + inline list/kanban toggle -->
-    <div class="snav-item snav-projects active" id="snav-list" onclick="setView('list')" style="flex-direction:column;align-items:stretch;height:auto;padding:10px 14px 8px;cursor:pointer">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:7px"><span class="snav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span> פרויקטים</div>
-      <div class="snav-view-tog" onclick="event.stopPropagation()">
-        <button class="svt svt-list active" id="svt-list" onclick="setView('list')">רשימה</button>
-        <button class="svt svt-kanban"      id="svt-kanban" onclick="setView('kanban')">קנבן</button>
+    <div class="snav-item snav-projects active" id="snav-list" style="flex-direction:column;align-items:stretch;height:auto;padding:8px 14px 8px;cursor:pointer" onclick="snavProjectsClick()">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="snav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>
+        <span style="flex:1">פרויקטים</span>
+        <span class="snav-proj-chevron" id="snav-proj-chevron" onclick="event.stopPropagation();snavToggleSubs()">▼</span>
       </div>
-      <div class="snav-sub-wrap" onclick="event.stopPropagation()">
-        <button class="snav-sub" id="snav-boq" onclick="setView('boq')">
-          <span class="snav-sub-icon">📋</span> כתבי כמויות
-        </button>
-        <button class="snav-sub" id="snav-orders" onclick="setView('orders')">
-          <span class="snav-sub-icon">📄</span> הזמנות נכנסות
-        </button>
+      <div class="snav-proj-subs" id="snav-proj-subs">
+        <div style="padding-top:6px;display:flex;flex-direction:column;gap:2px" onclick="event.stopPropagation()">
+          <button class="snav-sub" id="snav-boq" onclick="setView('boq')">
+            <span class="snav-sub-icon">📋</span> כתבי כמויות
+          </button>
+          <button class="snav-sub" id="snav-orders" onclick="setView('orders')">
+            <span class="snav-sub-icon">📄</span> הזמנות נכנסות
+          </button>
+        </div>
       </div>
     </div>
     <button class="snav-item"        id="snav-requisition" onclick="setView('requisition')"><span class="snav-icon"><svg viewBox="0 0 24 24"><path d="M8 2h8v4H8z"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M8 11h8M8 15h5"/></svg></span> דרישת רכש</button>
@@ -3990,13 +3995,8 @@ function setView(v){
     if(sb) sb.classList.toggle('active', k===v);
   });
   document.querySelectorAll('.vt-sites').forEach(b=>b.classList.toggle('active',v==='sites'));
-  // Sync sidebar inline view toggle — only update when inside projects section
-  if(v==='list'||v==='kanban'){
-    const svtL=document.getElementById('svt-list');
-    const svtK=document.getElementById('svt-kanban');
-    if(svtL) svtL.classList.toggle('active',v==='list');
-    if(svtK) svtK.classList.toggle('active',v==='kanban');
-  }
+  // Auto-expand the projects accordion when navigating into any projects sub-view
+  if(['list','kanban','sites','boq','orders'].includes(v)) _snavSetSubsOpen(true);
   // Update page title in header
   const titles={list:'פרויקטים — ניהול משימות',kanban:'קנבן',sites:'תצוגת אתרים',catalog:'מקטים בשימוש לאחרונה',warehouse:'מלאי מחסנים',docpack:'תיק תיעוד',pricelist:'מחירונים',requisition:'דרישת רכש',boq:'כתבי כמויות',orders:'הזמנות נכנסות',docanalyze:'ניתוח מסמכים'};
   const pt=document.getElementById('hdr-page-title');
@@ -11238,6 +11238,18 @@ let _boqCurrentSubTab    = 'items';
 let _boqCityFilter       = null;  // null = all
 let _boqCustomCityTabs   = JSON.parse(localStorage.getItem('boqCustomCities')||'[]');
 let _boqCollapsed        = new Set();
+
+// ── Sidebar projects accordion ────────────────────────────────────────────────
+let _snavSubsOpen = false;
+function _snavSetSubsOpen(open) {
+  _snavSubsOpen = open;
+  const subs    = document.getElementById('snav-proj-subs');
+  const chevron = document.getElementById('snav-proj-chevron');
+  if (subs)    subs.classList.toggle('open', open);
+  if (chevron) chevron.style.transform = open ? 'rotate(180deg)' : '';
+}
+function snavToggleSubs() { _snavSetSubsOpen(!_snavSubsOpen); }
+function snavProjectsClick() { setView('list'); }
 
 function _boqUpdateOrderAmountInfo(){
   const el = document.getElementById('boq-order-amount-info');
