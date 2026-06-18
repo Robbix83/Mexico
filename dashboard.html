@@ -13300,8 +13300,8 @@ async function bqHandleFile(file){
   try{
     const r = await fetch('/api/boq/quotes/parse-preview',{method:'POST',body:fd});
     const text = await r.text();
-    let data; try{ data=JSON.parse(text); }catch{ throw new Error('שגיאת שרת'); }
-    if(!r.ok) throw new Error(data.error||'שגיאה');
+    let data; try{ data=JSON.parse(text); }catch{ throw new Error(`שגיאת שרת (${r.status})`); }
+    if(!r.ok) throw new Error(data.error||`שגיאה ${r.status}`);
     _bqPendingFile = { headers: data.headers, preview: data.preview, file };
     _bqShowMapPanel(data.headers, data.preview);
   }catch(e){
@@ -13371,8 +13371,8 @@ async function bqConfirmImport(){
   try{
     const r = await fetch('/api/boq/projects/'+_boqCurrentProjectId+'/quotes',{method:'POST',body:fd});
     const text = await r.text();
-    let data; try{ data=JSON.parse(text); }catch{ throw new Error('שגיאת שרת'); }
-    if(!r.ok) throw new Error(data.error||'שגיאה');
+    let data; try{ data=JSON.parse(text); }catch{ throw new Error(`שגיאת שרת (${r.status})`); }
+    if(!r.ok) throw new Error(data.error||`שגיאה ${r.status}`);
     _toast('יובאו '+data.rowCount+' שורות מ-'+supplierName+' ✓','success');
     bqCancelMap();
     renderBoqQuotes();
