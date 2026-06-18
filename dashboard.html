@@ -13121,7 +13121,7 @@ function boqCostApplyTemplate(tmplId){
   const itemQty = item?.quantity || 1;
   _boqCostDraft.rows = (tmpl.components||[]).map(c=>({
     label:c.label, price:c.unitPrice||0, currency:c.currency||'ILS',
-    qty: _evalBoqCompQty(c.formula, itemQty, c.quantity)
+    qty: _evalBoqCompQty(c.formula, itemQty, itemQty)
   }));
   _boqRenderCostRows();
 }
