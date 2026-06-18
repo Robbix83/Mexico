@@ -1206,10 +1206,13 @@ tr:hover .pl-row-ds-btn{opacity:.6}
   max-height:160px;overflow-y:auto}
 
 /* ── BOQ table row styles ─────────────────────────────────── */
-.boq-item-row:hover:not(.boq-item-selected) { background:#f1f5f9 !important; }
-.boq-item-selected  { background:#dbeafe !important; border-right:3px solid #2563eb !important; }
-.boq-section-row    { background:#fff0f0 !important; border-right:3px solid #CC1A1A !important; }
-.boq-section-row:hover { background:#ffe4e4 !important; }
+.boq-item-row td{padding:8px 10px;font-size:.81rem;border-bottom:1px solid #f1f5f9;vertical-align:middle;background:#fff}
+.boq-item-row:nth-child(even) td{background:#fafbff}
+.boq-item-row:hover:not(.boq-item-selected) td{background:#eff6ff!important}
+.boq-item-selected{border-right:3px solid #2563eb!important}
+.boq-item-selected td{background:#dbeafe!important}
+.boq-section-row td{font-weight:700;background:#e8edf5;padding:7px 12px;font-size:.8rem;color:#1e3a5f;border-bottom:2px solid #c7d4e8;border-top:2px solid #c7d4e8;letter-spacing:.02em}
+.boq-section-row:hover td{background:#dde5f3!important}
 /* ── BOQ sub-tabs ─────────────────────────────────────────── */
 .boq-stab{background:none;border:none;border-bottom:3px solid transparent;padding:7px 18px;font-size:.82rem;font-weight:600;color:#64748b;cursor:pointer;transition:.15s;margin-bottom:-2px}
 .boq-stab:hover{color:#1e3a5f}
@@ -12220,8 +12223,8 @@ function renderBoqItemsRaw(){
   const cur = (_boqProjects.find(p=>p.id===_boqCurrentProjectId)||{}).currency||'₪';
   tbody.innerHTML = _boqItems.map(item=>{
     if(item.is_section){
-      return `<tr class="boq-section-row" style="background:#fee2e2">
-        <td colspan="6" style="padding:7px 10px;font-weight:700;color:#c53030;font-size:.82rem">
+      return `<tr class="boq-section-row">
+        <td colspan="6" style="padding:7px 10px;font-weight:700;font-size:.82rem">
           ${item.item_number?`<span style="font-size:.72rem;opacity:.65;margin-left:6px">${_esc(item.item_number)}</span>`:''}
           ${_esc(item.description||'')}
         </td>
@@ -12238,7 +12241,7 @@ function renderBoqItemsRaw(){
     const contractTotal = (item.contract_unit_price!=null && item.quantity!=null)
       ? `<span style="font-weight:600;color:#1e3a5f">${_boqFmt(item.contract_unit_price * item.quantity)}</span>`
       : '<span style="color:#cbd5e1">—</span>';
-    return `<tr style="border-bottom:1px solid #f1f5f9">
+    return `<tr class="boq-item-row">
       <td style="padding:6px 8px;color:#718096;font-size:.78rem;white-space:nowrap">${_esc(item.item_number||'')}</td>
       <td style="padding:6px 10px;max-width:340px">${_esc(item.description||'')}</td>
       <td style="padding:6px 6px;text-align:center;color:#64748b">${_esc(item.unit||'')}</td>
@@ -12302,7 +12305,7 @@ function renderBoqItems(){
     })();
     return `<tr class="${rowClass}" style="${bg};cursor:pointer" onclick="boqSelectItem(${item.id})">
       <td style="padding:6px 8px;color:#718096;font-size:.78rem;white-space:nowrap">${item.item_number||''}</td>
-      <td style="padding:6px 8px;font-weight:${item.is_section?700:400};color:${item.is_section?'#9b1515':'#1c1c1e'}">${item.description}${item.notes&&!item.is_section?`<div style="font-size:.7rem;color:#64748b;margin-top:2px;font-style:italic">${item.notes}</div>`:''}</td>
+      <td style="padding:6px 8px;font-weight:${item.is_section?700:400};color:${item.is_section?'#1e3a5f':'#1c1c1e'}">${item.description}${item.notes&&!item.is_section?`<div style="font-size:.7rem;color:#64748b;margin-top:2px;font-style:italic">${item.notes}</div>`:''}</td>
       <td style="padding:6px 8px;text-align:right;line-height:1.3">${mfrCell}</td>
       <td style="padding:6px 8px;text-align:right;white-space:nowrap">${qtyCell}</td>
       <td style="padding:3px 8px;text-align:right;font-size:.82rem;color:#1e3a5f" ondblclick="event.stopPropagation();boqInlineEditPrice(${item.id},this,${unitPriceRaw||0})">${unitPriceStr}</td>
