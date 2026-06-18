@@ -12867,13 +12867,15 @@ function boqCloseCostSummary(){
 // - Has formula  → evaluate with item_qty (e.g. "item_qty*65" for cable)
 function _evalBoqCompQty(formula, itemQty, defaultQty){
   const iqty = Math.max(1, parseFloat(itemQty)||1);
-  if(!formula) return Math.round(iqty); // no formula → quantity = item_qty
+  // No formula: use the component's own stored quantity (defaultQty).
+  // Use item_qty only when the formula explicitly references it.
+  if(!formula) return Math.max(1, parseFloat(defaultQty)||1);
   try {
     const expr = formula.replace(/item_qty/gi, String(iqty));
-    if(!/^[\d\s+\-*/().]+$/.test(expr)) return Math.round(iqty);
+    if(!/^[\d\s+\-*/().]+$/.test(expr)) return Math.max(1, parseFloat(defaultQty)||1);
     // eslint-disable-next-line no-new-func
     return Math.max(1, Math.round(Function('"use strict";return('+expr+')')()));
-  } catch { return Math.round(iqty); }
+  } catch { return Math.max(1, parseFloat(defaultQty)||1); }
 }
 
 function boqCostApplyTemplate(tmplId){
