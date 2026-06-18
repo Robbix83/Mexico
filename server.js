@@ -3854,7 +3854,8 @@ app.use((err, req, res, _next) => {
 // ── Document Analyser ─────────────────────────────────────────────────────────
 {
   const ANALYZE_DIR = path.join(__dirname, 'data', 'docanalyze');
-  if (!fs.existsSync(ANALYZE_DIR)) fs.mkdirSync(ANALYZE_DIR, { recursive: true });
+  try { if (!fs.existsSync(ANALYZE_DIR)) fs.mkdirSync(ANALYZE_DIR, { recursive: true }); }
+  catch (e) { console.error('[docanalyze] failed to create dir:', e.message); }
 
   const analyzeUpload = multer({
     dest: ANALYZE_DIR,
