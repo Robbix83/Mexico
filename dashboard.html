@@ -11937,13 +11937,7 @@ async function _togglePartialBilling(checked){
 
 function boqBillingReset(){
   _boqBillingItems = JSON.parse(JSON.stringify(_boqBillingItemsOriginal));
-  document.querySelectorAll('#boq-subtab-billing .billing-exec-input').forEach(inp=>{
-    const id = parseInt(inp.dataset.item);
-    const orig = _boqBillingItemsOriginal[id];
-    const v = orig?.executed_qty??null;
-    inp.value = v===null?'':v;
-    boqBillingItemChange(id, inp.value);
-  });
+  renderBoqBilling();
   _toast('הכמויות אופסו למצב הראשוני','info');
 }
 
