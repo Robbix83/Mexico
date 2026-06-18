@@ -2418,14 +2418,18 @@ tr:hover .pl-row-ds-btn{opacity:.6}
       </div>
       <!-- Template quick-apply -->
       <div style="padding:8px 14px;background:#f8fafc;border-bottom:1px solid var(--border);flex-shrink:0">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px">
-          <div style="font-size:.68rem;color:var(--muted);font-weight:600">תבניות מהירות:</div>
-          <button onclick="boqCostSaveAsTemplate()" title="שמור שורות נוכחיות כתבנית חדשה"
-            style="border:1px solid #c4b5fd;background:#f5f3ff;color:#6d28d9;border-radius:10px;padding:2px 9px;font-size:.68rem;cursor:pointer;font-weight:600">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap">
+          <span style="font-size:.68rem;color:var(--muted);font-weight:600;margin-left:4px">תבניות:</span>
+          <div id="boq-cost-city-filter" style="display:flex;flex-wrap:wrap;gap:4px;flex:1;min-width:0"></div>
+          <button onclick="boqCostAddCity()" title="הוסף עיר"
+            style="border:1px dashed #94a3b8;background:transparent;color:#64748b;border-radius:10px;padding:2px 8px;font-size:.67rem;cursor:pointer;white-space:nowrap;flex-shrink:0">
+            + עיר
+          </button>
+          <button id="boq-cost-save-tmpl-btn" onclick="boqCostSaveAsTemplate()" title="שמור שורות נוכחיות כתבנית חדשה"
+            style="border:1px solid #c4b5fd;background:#f5f3ff;color:#6d28d9;border-radius:10px;padding:2px 9px;font-size:.68rem;cursor:pointer;font-weight:600;white-space:nowrap;flex-shrink:0">
             ✚ שמור כתבנית
           </button>
         </div>
-        <div id="boq-cost-city-filter" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px"></div>
         <div id="boq-cost-tmpl-btns" style="display:flex;flex-wrap:wrap;gap:4px"></div>
       </div>
       <!-- Component rows — scrollable -->
@@ -12630,24 +12634,27 @@ function _boqRenderCostTmplBtns(){
   const cityEl = document.getElementById('boq-cost-city-filter');
   if(!btns) return;
 
-  // Collect distinct cities from templates that have one
-  const cities = [...new Set(_boqTemplates.map(t=>t.city).filter(Boolean))].sort();
+  const cities = _boqGetCityList();
 
-  // City filter — always visible
   if(cityEl){
-    cityEl.style.display = '';
-    if(cities.length){
+    if(!cities.length){
+      cityEl.innerHTML = '';
+    } else {
       const allActive = !_boqTmplCityFilter;
       cityEl.innerHTML =
         `<button onclick="_boqSetCityFilter(null)"
           style="padding:3px 10px;border:1.5px solid ${allActive?'#2563eb':'#e2e8f0'};background:${allActive?'#2563eb':'#f8fafc'};color:${allActive?'#fff':'#4a5568'};border-radius:12px;font-size:.7rem;cursor:pointer;font-weight:${allActive?700:400}">הכל</button>`+
         cities.map(c=>{
           const active = _boqTmplCityFilter===c;
-          return `<button onclick="_boqSetCityFilter('${c.replace(/'/g,"\\'")}')"
-            style="padding:3px 10px;border:1.5px solid ${active?'#2563eb':'#e2e8f0'};background:${active?'#2563eb':'#f8fafc'};color:${active?'#fff':'#4a5568'};border-radius:12px;font-size:.7rem;cursor:pointer;font-weight:${active?700:400}">${_esc(c)}</button>`;
+          const esc=c.replace(/'/g,"\\'");
+          return `<span style="display:inline-flex;align-items:center;border:1.5px solid ${active?'#2563eb':'#e2e8f0'};background:${active?'#2563eb':'#f8fafc'};border-radius:12px;overflow:hidden">
+            <button onclick="_boqSetCityFilter('${esc}')"
+              style="padding:3px 10px 3px 8px;border:none;background:transparent;color:${active?'#fff':'#4a5568'};font-size:.7rem;cursor:pointer;font-weight:${active?700:400}">${_esc(c)}</button>
+            <button onclick="event.stopPropagation();_boqRemoveCityFromList('${esc}');_boqRenderCostTmplBtns()"
+              title="הסר עיר"
+              style="padding:1px 6px 1px 4px;border:none;background:transparent;color:${active?'rgba(255,255,255,.7)':'#94a3b8'};font-size:.62rem;cursor:pointer;line-height:1">✕</button>
+          </span>`;
         }).join('');
-    } else {
-      cityEl.innerHTML = `<span style="font-size:.68rem;color:#94a3b8;font-style:italic">לחץ 🏙 על תבנית כדי לשייך אותה לעיר</span>`;
     }
   }
 
@@ -12755,9 +12762,8 @@ function _promptTemplateName(){
     const okBtn     = document.getElementById('boq-tmpl-name-ok');
     const cancelBtn = document.getElementById('boq-tmpl-name-cancel');
     input.value = '';
-    cityInput.value = '';
-    // Populate datalist from existing template cities
-    const existingCities = [...new Set((_boqTemplates||[]).map(t=>t.city).filter(Boolean))].sort();
+    cityInput.value = _boqTmplCityFilter || '';
+    const existingCities = _boqGetCityList();
     datalist.innerHTML = existingCities.map(c=>`<option value="${_esc(c)}">`).join('');
     overlay.style.display = 'flex';
     setTimeout(()=>input.focus(), 50);
@@ -12787,8 +12793,7 @@ async function boqCostSaveAsTemplate(){
       body: JSON.stringify({name:name.trim(), city: city||null, keywords:[], components})
     });
     if(!res.ok) throw new Error((await res.json()).error);
-    const newTmpl = await res.json();
-    // Reload templates
+    if(city) _boqSaveCityToList(city);
     const tRes = await fetch('/api/boq/templates');
     if(tRes.ok) _boqTemplates = await tRes.json();
     _boqRenderCostTmplBtns();
@@ -13085,6 +13090,50 @@ function boqCloseCompModal(){ document.getElementById('boq-comp-overlay').style.
 
 // ── Template city filter ─────────────────────────────────────────────────────
 let _boqTmplCityFilter = null; // null = הכל, string = עיר ספציפית
+
+function _boqGetCityList(){
+  try{
+    const stored = JSON.parse(localStorage.getItem('boq_cities')||'[]');
+    const fromTmpls = (_boqTemplates||[]).map(t=>t.city).filter(Boolean);
+    return [...new Set([...stored,...fromTmpls])].sort();
+  }catch{return [];}
+}
+function _boqSaveCityToList(city){
+  if(!city||!city.trim()) return;
+  const c=city.trim();
+  try{
+    const stored=JSON.parse(localStorage.getItem('boq_cities')||'[]');
+    if(!stored.includes(c)){ stored.push(c); localStorage.setItem('boq_cities',JSON.stringify(stored)); }
+  }catch{}
+}
+function _boqRemoveCityFromList(city){
+  try{
+    const stored=JSON.parse(localStorage.getItem('boq_cities')||'[]');
+    localStorage.setItem('boq_cities',JSON.stringify(stored.filter(c=>c!==city)));
+  }catch{}
+  if(_boqTmplCityFilter===city) _boqTmplCityFilter=null;
+}
+function boqCostAddCity(){
+  const cityEl=document.getElementById('boq-cost-city-filter');
+  if(!cityEl||document.getElementById('boq-city-add-wrap')) return;
+  const wrap=document.createElement('span');
+  wrap.id='boq-city-add-wrap';
+  wrap.style.cssText='display:inline-flex;align-items:center;gap:3px';
+  wrap.innerHTML=`<input id="boq-city-add-inp" type="text" placeholder="שם עיר..." autocomplete="off"
+    style="border:1.5px solid #2563eb;border-radius:10px;padding:2px 8px;font-size:.7rem;outline:none;width:80px;direction:rtl">
+    <button onclick="_boqConfirmAddCity()" style="border:1px solid #2563eb;background:#2563eb;color:#fff;border-radius:8px;padding:1px 7px;font-size:.7rem;cursor:pointer">✓</button>
+    <button onclick="_boqRenderCostTmplBtns()" style="border:1px solid #e2e8f0;background:#f8fafc;color:#64748b;border-radius:8px;padding:1px 7px;font-size:.7rem;cursor:pointer">✕</button>`;
+  cityEl.appendChild(wrap);
+  setTimeout(()=>{ const i=document.getElementById('boq-city-add-inp'); if(i){ i.focus(); i.onkeydown=e=>{if(e.key==='Enter')_boqConfirmAddCity();if(e.key==='Escape')_boqRenderCostTmplBtns();}; } },30);
+}
+function _boqConfirmAddCity(){
+  const inp=document.getElementById('boq-city-add-inp');
+  const name=inp?inp.value.trim():'';
+  if(!name){ inp&&inp.focus(); return; }
+  _boqSaveCityToList(name);
+  _boqTmplCityFilter=name;
+  _boqRenderCostTmplBtns();
+}
 
 // ── Template Editor Modal ────────────────────────────────────────────────────
 let _boqTmplEditing = null;   // { id, name, city, components:[{key,label,unitPrice,currency,quantity,formula}] }
