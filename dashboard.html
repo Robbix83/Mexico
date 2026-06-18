@@ -4453,19 +4453,19 @@ function renderKanban(){
       const age=daysInStatus(t);
       const ageChip=(age!=null&&age>=3&&t.status!=='notstarted')?`<span class="kchip kage${age>7?' kage-hot':''}" title="${age} ימים בעמודה זו">⏳ ${age} ימים</span>`:'';
       card.innerHTML=`
-        <div class="kname">${t.name}</div>
-        ${t.note?`<div class="knote">${t.note}</div>`:''}
+        <div class="kname">${_esc(t.name)}</div>
+        ${t.note?`<div class="knote">${_esc(t.note)}</div>`:''}
         ${(dueChip||ageChip)?`<div class="kchips">${dueChip}${ageChip}</div>`:''}
         <div class="kmeta">
           ${catSel}
           <select class="sel-pri ${PRI_CLS[t.pri]}" onchange="changePri(${t.id},this,true)"
                   style="font-size:.7rem;min-width:70px">${priOpts(t.pri)}</select>
-          ${kProj?`<span class="proj-badge" style="font-size:.67rem">${kProj.num} ${kProj.name}</span>`:''}
-          ${kCity?`<span class="city-badge" style="font-size:.67rem">🏙️ ${kCity.name}</span>`:''}
+          ${kProj?`<span class="proj-badge" style="font-size:.67rem">${_esc(kProj.num+' '+kProj.name)}</span>`:''}
+          ${kCity?`<span class="city-badge" style="font-size:.67rem">🏙️ ${_esc(kCity.name)}</span>`:''}
         </div>
         <div id="ksubs-${t.id}">
           ${kids.map(c=>`<div class="kcard-sub">
-            <div class="ksub-name">↳ ${c.name}</div>
+            <div class="ksub-name">↳ ${_esc(c.name)}</div>
             <div style="display:flex;gap:5px;margin-top:5px;align-items:center;flex-wrap:wrap">
               ${catBadge(c.cat)}
               <select class="sel-status ${ST_CLS[c.status]}" onchange="changeSt(${c.id},this,true)"
@@ -4974,7 +4974,7 @@ function openModal(preParentId,editTaskId){
   const sel=document.getElementById('f-parent');
   const tops=taskOrder.map(id=>tasks.find(t=>t.id===id)).filter(t=>t&&t.status!=='done');
   sel.innerHTML='<option value="">— משימה עצמאית —</option>'
-    +tops.filter(t=>!editTaskId||t.id!==editTaskId).map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+    +tops.filter(t=>!editTaskId||t.id!==editTaskId).map(t=>`<option value="${t.id}">${_esc(t.name)}</option>`).join('');
 
   if(editTaskId){
     const t=tasks.find(x=>x.id===editTaskId);
@@ -5422,7 +5422,7 @@ function renderCatalogCatPills(){
   if(!el) return;
   const allCats=['all',...catalogCats];
   el.innerHTML=allCats.map(c=>`<button class="cat-filter-pill${catalogCatFilter===c?' active':''}"
-    onclick="setCatalogCatFilter('${c}')">${c==='all'?'הכל':_esc(c)}</button>`).join('');
+    onclick="setCatalogCatFilter(${JSON.stringify(c)})">${c==='all'?'הכל':_esc(c)}</button>`).join('');
 }
 
 function setCatalogCatFilter(cat){
@@ -11947,8 +11947,10 @@ function boqBillingReset(){
 async function boqBillingSave(andApprove=false){
   if(!_boqCurrentProjectId) return;
   if(andApprove) _boqBillingStatus = 'approved';
+  const _inputMap = new Map();
+  document.querySelectorAll('#boq-subtab-billing .billing-exec-input').forEach(inp=>_inputMap.set(parseInt(inp.dataset.item),inp));
   const items = _boqItems.filter(i=>!i.is_section).map(i=>{
-    const inp = document.querySelector(`#boq-subtab-billing .billing-exec-input[data-item="${i.id}"]`);
+    const inp = _inputMap.get(i.id);
     const execQty = inp ? (inp.value===''?null:parseFloat(inp.value)) : (_boqBillingItems[i.id]?.executed_qty??null);
     return { item_id: i.id, executed_qty: isNaN(execQty)?null:execQty, billing_notes: _boqBillingItems[i.id]?.billing_notes||null };
   });
@@ -11978,9 +11980,7 @@ async function boqBillingSave(andApprove=false){
 function boqBillingExport(){
   if(!_boqCurrentProjectId) return;
   // Save current input values first, then export
-  boqBillingSave(false).then(()=>{
-    window.open(`/api/boq/projects/${_boqCurrentProjectId}/billing/export/xlsx`,'_blank');
-  }).catch(()=>{
+  boqBillingSave(false).finally(()=>{
     window.open(`/api/boq/projects/${_boqCurrentProjectId}/billing/export/xlsx`,'_blank');
   });
 }
@@ -12398,7 +12398,7 @@ function _renderBoqTemplateBar(itemId){
     <select id="boq-tmpl-sel-${itemId}" onchange="boqShowTemplatePreview(this.value,${itemId})"
       style="width:100%;padding:5px 8px;border:1.5px solid #e2e8f0;border-radius:6px;font-size:.8rem">
       <option value="">— בחר תבנית —</option>
-      ${_boqTemplates.map(t=>`<option value="${t.id}">${t.name}</option>`).join('')}
+      ${_boqTemplates.map(t=>`<option value="${t.id}">${_esc(t.name)}</option>`).join('')}
     </select>
     <div id="boq-tmpl-preview-${itemId}" style="margin-top:5px;display:none;background:#f1f5f9;border-radius:6px;padding:6px 8px;font-size:.72rem;color:#374151"></div>
     <div style="display:flex;gap:5px;margin-top:6px">

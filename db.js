@@ -288,7 +288,8 @@ db.exec(`
     created_at            TEXT    NOT NULL DEFAULT (datetime('now')),
     updated_at            TEXT    NOT NULL DEFAULT (datetime('now'))
   );
-  CREATE INDEX IF NOT EXISTS idx_orders_project ON orders(project_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_orders_project      ON orders(project_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_order_projects_city ON order_projects(city_id);
 `);
 
 // ── Migrations for Drop 2B (extra columns on doc_pack_files) ──
@@ -414,11 +415,13 @@ try {
     CREATE TABLE IF NOT EXISTS boq_billing_phase_items (
       id           INTEGER PRIMARY KEY AUTOINCREMENT,
       phase_id     INTEGER NOT NULL REFERENCES boq_billing_phases(id) ON DELETE CASCADE,
-      item_id      INTEGER NOT NULL,
+      item_id      INTEGER NOT NULL REFERENCES boq_items(id) ON DELETE CASCADE,
       executed_qty REAL,
       notes        TEXT,
       UNIQUE(phase_id, item_id)
     );
+    CREATE INDEX IF NOT EXISTS idx_boq_billing_phase_items_phase ON boq_billing_phase_items(phase_id);
+    CREATE INDEX IF NOT EXISTS idx_boq_billing_phase_items_item  ON boq_billing_phase_items(item_id);
   `);
 } catch(e) {}
 

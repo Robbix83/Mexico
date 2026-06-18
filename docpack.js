@@ -83,8 +83,10 @@ const DATASHEETS_FLAT = path.join(__dirname, 'datasheets'); // git-committed fla
 // Ensure uploads dir exists at module load
 if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
+const VALID_PACK_TYPES = new Set(['cctv']);
 function templatePath(type) {
-  return path.join(TEMPLATES_DIR, `${type || 'cctv'}.docx`);
+  const safe = VALID_PACK_TYPES.has(type) ? type : 'cctv';
+  return path.join(TEMPLATES_DIR, `${safe}.docx`);
 }
 
 function packDir(packId) {
@@ -94,7 +96,9 @@ function packDir(packId) {
 }
 
 function fileDiskPath(packId, filename) {
-  return path.join(packDir(packId), filename);
+  const base = path.basename(filename);
+  if (!base || base !== filename || base.includes('\0')) throw new Error('Invalid filename');
+  return path.join(packDir(packId), base);
 }
 
 // ── PDF page rendering ─────────────────────────────────────────────────────
@@ -129,10 +133,10 @@ function _cleanupRenderDir(dir) {
   try {
     if (!fs.existsSync(dir)) return;
     for (const f of fs.readdirSync(dir)) {
-      try { fs.unlinkSync(path.join(dir, f)); } catch {}
+      try { fs.unlinkSync(path.join(dir, f)); } catch (e) { console.warn('[docpack] cleanup unlink failed:', e.message); }
     }
     fs.rmdirSync(dir);
-  } catch {/* best effort */}
+  } catch (e) { console.warn('[docpack] cleanup dir failed:', dir, e.message); }
 }
 
 // ─── Datasheet index ───────────────────────────────────────────────────────
@@ -420,7 +424,7 @@ async function buildContext(pack, files, opts = {}) {
           if (ds && fs.existsSync(ds.absPath)) {
             src = ds.absPath;
             // Update the stored path so future exports find it immediately
-            try { db.updateDocPackFileExternalPath(f.id, ds.absPath); } catch {}
+            try { db.updateDocPackFileExternalPath(f.id, ds.absPath); } catch (e) { console.warn('[docpack] path update failed:', e.message); }
           }
         }
       }
