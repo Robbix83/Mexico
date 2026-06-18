@@ -820,6 +820,7 @@ const stmts = {
   getProjectQuote:      db.prepare('SELECT * FROM project_quotes WHERE id = ?'),
   createProjectQuote:   db.prepare('INSERT INTO project_quotes (project_id, supplier_id, supplier_name, filename, rows_json) VALUES (?,?,?,?,?)'),
   deleteProjectQuote:   db.prepare('DELETE FROM project_quotes WHERE id = ?'),
+  updateProjectQuoteName: db.prepare('UPDATE project_quotes SET supplier_name = ? WHERE id = ?'),
 };
 
 module.exports = {
@@ -1158,5 +1159,6 @@ module.exports = {
   getProjectQuote:    (id)        => stmts.getProjectQuote.get(id),
   createProjectQuote: ({ projectId, supplierId, supplierName, filename, rows }) =>
     stmts.createProjectQuote.run(projectId, supplierId || null, supplierName || null, filename || null, JSON.stringify(rows || [])),
-  deleteProjectQuote: (id) => stmts.deleteProjectQuote.run(id),
+  deleteProjectQuote:     (id)          => stmts.deleteProjectQuote.run(id),
+  updateProjectQuoteName: (id, name)    => stmts.updateProjectQuoteName.run(name, id),
 };

@@ -294,10 +294,17 @@ async function exportBudgetXlsx(project, items) {
     { header: 'הערות',     key: 'ntx',  width: 26 },
   ];
 
+  const THIN = { style: 'thin', color: { argb: 'FFD1D5DB' } };
+  const _brd = r => r.eachCell({ includeEmpty: true }, c => {
+    c.border = { top: THIN, left: THIN, bottom: THIN, right: THIN };
+  });
+
   const hRow = ws.getRow(1);
   hRow.font      = { bold: true, color: { argb: 'FFFFFFFF' } };
   hRow.fill      = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A5F' } };
-  hRow.alignment = { horizontal: 'center' };
+  hRow.alignment = { horizontal: 'center', vertical: 'middle', readingOrder: 'rtl' };
+  hRow.height    = 22;
+  _brd(hRow);
 
   let grandC = 0, grandT = 0;
 
@@ -306,7 +313,10 @@ async function exportBudgetXlsx(project, items) {
       const r = ws.addRow([item.item_number || '', item.description, '', '', '', '', '', '', '', '', '', '', '', '']);
       r.font = { bold: true };
       r.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE8F0FE' } };
+      r.alignment = { vertical: 'middle', readingOrder: 'rtl' };
+      _brd(r);
       ws.mergeCells(`B${r.number}:N${r.number}`);
+      ws.getCell(`B${r.number}`).alignment = { wrapText: true, vertical: 'middle', readingOrder: 'rtl' };
       continue;
     }
 
@@ -333,6 +343,11 @@ async function exportBudgetXlsx(project, items) {
       item.notes        || '',
     ]);
 
+    r.alignment = { vertical: 'top', readingOrder: 'rtl' };
+    r.getCell(2).alignment  = { wrapText: true, vertical: 'top', readingOrder: 'rtl' }; // desc
+    r.getCell(14).alignment = { wrapText: true, vertical: 'top', readingOrder: 'rtl' }; // notes
+    _brd(r);
+
     if (ct > 0) {
       if      (pct >= 20) r.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6F4EA' } };
       else if (pct <  0)  r.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFCE8E6' } };
@@ -344,6 +359,8 @@ async function exportBudgetXlsx(project, items) {
   const tot = ws.addRow(['', 'סה"כ פרויקט', '', '', '', Math.round(grandC), '', Math.round(grandT), Math.round(grandMg), +grandPct.toFixed(1), '', '', '', '']);
   tot.font = { bold: true, size: 12 };
   tot.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF3CD' } };
+  tot.alignment = { vertical: 'middle', readingOrder: 'rtl' };
+  _brd(tot);
 
   ['ct','tc','mg'].forEach(k => { ws.getColumn(k).numFmt = '#,##0'; });
   ws.getColumn('cup').numFmt = '#,##0.00';

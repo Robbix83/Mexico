@@ -812,7 +812,14 @@ async function exportXlsx(project, items, allComponents, rates) {
   const headerRow = ws.getRow(1);
   headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
   headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A5F' } };
-  headerRow.alignment = { horizontal: 'center' };
+  headerRow.alignment = { horizontal: 'center', vertical: 'middle', readingOrder: 'rtl' };
+  headerRow.height = 22;
+
+  const THIN = { style: 'thin', color: { argb: 'FFD1D5DB' } };
+  const _brd = r => r.eachCell({ includeEmpty: true }, c => {
+    c.border = { top: THIN, left: THIN, bottom: THIN, right: THIN };
+  });
+  _brd(headerRow);
 
   const USD = rates?.USD || 1;
   const EUR = rates?.EUR || 1;
@@ -824,7 +831,10 @@ async function exportXlsx(project, items, allComponents, rates) {
       const r = ws.addRow([item.item_number || '', item.description, '', '', '', '', '', '', '']);
       r.font = { bold: true };
       r.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE8F0FE' } };
+      r.alignment = { vertical: 'middle', readingOrder: 'rtl' };
+      _brd(r);
       ws.mergeCells(`B${r.number}:I${r.number}`);
+      ws.getCell(`B${r.number}`).alignment = { wrapText: true, vertical: 'middle', readingOrder: 'rtl' };
       continue;
     }
 
@@ -833,8 +843,11 @@ async function exportXlsx(project, items, allComponents, rates) {
       let ils = 0;
       if (item.is_rfq && item.rfq_price_ils != null) ils = item.rfq_price_ils;
       projectGrand += ils;
-      ws.addRow([item.item_number || '', item.description, item.unit || '', item.quantity,
+      const r = ws.addRow([item.item_number || '', item.description, item.unit || '', item.quantity,
         item.is_rfq ? 'RFQ' : '—', '', '', '', ils || '']);
+      r.alignment = { vertical: 'top', readingOrder: 'rtl' };
+      r.getCell(2).alignment = { wrapText: true, vertical: 'top', readingOrder: 'rtl' };
+      _brd(r);
       continue;
     }
 
@@ -855,6 +868,10 @@ async function exportXlsx(project, items, allComponents, rates) {
         c.quantity,
         Math.round(rowTotal),
       ]);
+      r.alignment = { vertical: 'top', readingOrder: 'rtl' };
+      if (firstComp) r.getCell(2).alignment = { wrapText: true, vertical: 'top', readingOrder: 'rtl' };
+      r.getCell(5).alignment = { wrapText: true, vertical: 'top', readingOrder: 'rtl' };
+      _brd(r);
       if (!firstComp) {
         r.getCell(1).value = null;
         r.getCell(2).value = null;
@@ -866,12 +883,16 @@ async function exportXlsx(project, items, allComponents, rates) {
     const stRow = ws.addRow(['', '', '', '', '', '', '', 'סה"כ סעיף:', Math.round(itemTotal)]);
     stRow.font = { italic: true };
     stRow.getCell(9).font = { bold: true };
+    stRow.alignment = { vertical: 'middle', readingOrder: 'rtl' };
+    _brd(stRow);
   }
 
   // Grand total
   const gtRow = ws.addRow(['', '', '', '', '', '', '', 'סה"כ פרויקט:', Math.round(projectGrand)]);
   gtRow.font = { bold: true, size: 12 };
   gtRow.getCell(9).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF3CD' } };
+  gtRow.alignment = { vertical: 'middle', readingOrder: 'rtl' };
+  _brd(gtRow);
 
   // Number format for price columns
   ws.getColumn('up').numFmt = '#,##0.00';

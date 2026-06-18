@@ -2799,19 +2799,30 @@ app.get('/api/boq/projects/:id/billing/export/xlsx', requireSection('boq'), asyn
     if (project.billing_date) setRow([`תאריך אישור: ${project.billing_date}`]);
     row++; // blank
 
+    const _BLN = { style: 'thin', color: { argb: 'FFD1D5DB' } };
+    const _brd = r => r.eachCell({ includeEmpty: true }, c => {
+      c.border = { top: _BLN, left: _BLN, bottom: _BLN, right: _BLN };
+    });
+
     const hdrs = ['מס׳ סעיף', 'תיאור', 'יח׳ מידה', 'כמות חוזה', 'כמות ביצוע', 'מחיר יחידה ₪', 'סכום לתשלום ₪', 'הערות'];
-    ws.getRow(row).values = ['', ...hdrs];
-    ws.getRow(row).font = { bold: true, color: { argb: 'FFFFFFFF' } };
-    ws.getRow(row).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A5F' } };
-    ws.getRow(row).alignment = { horizontal: 'center' };
+    const hdrRow = ws.getRow(row);
+    hdrRow.values = ['', ...hdrs];
+    hdrRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    hdrRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A5F' } };
+    hdrRow.alignment = { horizontal: 'center', vertical: 'middle', readingOrder: 'rtl' };
+    hdrRow.height = 22;
+    _brd(hdrRow);
     row++;
 
     let totalContract = 0, totalBilling = 0;
     for (const item of items) {
+      const r = ws.getRow(row);
       if (item.is_section) {
-        ws.getRow(row).values = ['', item.item_number || '', item.description, '', '', '', '', '', ''];
-        ws.getRow(row).font = { bold: true };
-        ws.getRow(row).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+        r.values = ['', item.item_number || '', item.description, '', '', '', '', '', ''];
+        r.font = { bold: true };
+        r.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+        r.alignment = { vertical: 'middle', readingOrder: 'rtl' };
+        r.getCell(3).alignment = { wrapText: true, vertical: 'middle', readingOrder: 'rtl' };
       } else {
         const contractQty = item.quantity || 0;
         const execQty = item.executed_qty != null ? item.executed_qty : contractQty;
@@ -2820,17 +2831,27 @@ app.get('/api/boq/projects/:id/billing/export/xlsx', requireSection('boq'), asyn
         const billingTotal = execQty * unitPrice;
         totalContract += contractTotal;
         totalBilling += billingTotal;
-        ws.getRow(row).values = ['', item.item_number || '', item.description || '', item.unit || '', contractQty, execQty, unitPrice, billingTotal, item.billing_item_notes || ''];
+        r.values = ['', item.item_number || '', item.description || '', item.unit || '', contractQty, execQty, unitPrice, billingTotal, item.billing_item_notes || ''];
+        r.alignment = { vertical: 'top', readingOrder: 'rtl' };
+        r.getCell(3).alignment = { wrapText: true, vertical: 'top', readingOrder: 'rtl' };
+        r.getCell(9).alignment = { wrapText: true, vertical: 'top', readingOrder: 'rtl' };
       }
+      _brd(r);
       row++;
     }
 
     row++;
-    ws.getRow(row).values = ['', '', 'סה"כ חוזה', '', '', '', '', totalContract, ''];
-    ws.getRow(row).font = { bold: true };
+    const tc1 = ws.getRow(row);
+    tc1.values = ['', '', 'סה"כ חוזה', '', '', '', '', totalContract, ''];
+    tc1.font = { bold: true };
+    tc1.alignment = { vertical: 'middle', readingOrder: 'rtl' };
+    _brd(tc1);
     row++;
-    ws.getRow(row).values = ['', '', 'סה"כ לתשלום', '', '', '', '', totalBilling, ''];
-    ws.getRow(row).font = { bold: true, color: { argb: 'FF1E3A5F' } };
+    const tc2 = ws.getRow(row);
+    tc2.values = ['', '', 'סה"כ לתשלום', '', '', '', '', totalBilling, ''];
+    tc2.font = { bold: true, color: { argb: 'FF1E3A5F' } };
+    tc2.alignment = { vertical: 'middle', readingOrder: 'rtl' };
+    _brd(tc2);
 
     ws.columns = [{ width: 2 }, { width: 10 }, { width: 38 }, { width: 9 }, { width: 11 }, { width: 11 }, { width: 13 }, { width: 14 }, { width: 22 }];
     [7, 8].forEach(c => { ws.getColumn(c).numFmt = '#,##0.00'; });
@@ -2920,18 +2941,29 @@ app.get('/api/boq/projects/:id/billing/phases/:phaseId/export/xlsx', requireSect
     if (phase.billing_date) setRow([`תאריך: ${phase.billing_date}`]);
     row++;
 
-    ws.getRow(row).values = ['', 'מס׳ סעיף', 'תיאור', 'יח׳ מידה', 'יתרה', 'כמות חשבון', 'מחיר יחידה ₪', 'סכום לתשלום ₪'];
-    ws.getRow(row).font = { bold: true, color: { argb: 'FFFFFFFF' } };
-    ws.getRow(row).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A5F' } };
-    ws.getRow(row).alignment = { horizontal: 'center' };
+    const _BLN2 = { style: 'thin', color: { argb: 'FFD1D5DB' } };
+    const _brd2 = r => r.eachCell({ includeEmpty: true }, c => {
+      c.border = { top: _BLN2, left: _BLN2, bottom: _BLN2, right: _BLN2 };
+    });
+
+    const phHdrRow = ws.getRow(row);
+    phHdrRow.values = ['', 'מס׳ סעיף', 'תיאור', 'יח׳ מידה', 'יתרה', 'כמות חשבון', 'מחיר יחידה ₪', 'סכום לתשלום ₪'];
+    phHdrRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    phHdrRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A5F' } };
+    phHdrRow.alignment = { horizontal: 'center', vertical: 'middle', readingOrder: 'rtl' };
+    phHdrRow.height = 22;
+    _brd2(phHdrRow);
     row++;
 
     let totalBilling = 0;
     for (const item of allItems) {
+      const r = ws.getRow(row);
       if (item.is_section) {
-        ws.getRow(row).values = ['', item.item_number || '', item.description || '', '', '', '', '', ''];
-        ws.getRow(row).font = { bold: true };
-        ws.getRow(row).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+        r.values = ['', item.item_number || '', item.description || '', '', '', '', '', ''];
+        r.font = { bold: true };
+        r.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+        r.alignment = { vertical: 'middle', readingOrder: 'rtl' };
+        r.getCell(3).alignment = { wrapText: true, vertical: 'middle', readingOrder: 'rtl' };
       } else {
         const contractQty = item.quantity || 0;
         const phase1Exec  = phase1Map[item.id] != null ? phase1Map[item.id] : contractQty;
@@ -2940,14 +2972,20 @@ app.get('/api/boq/projects/:id/billing/phases/:phaseId/export/xlsx', requireSect
         const unitPrice   = item.contract_unit_price || 0;
         const billingTotal = execQty * unitPrice;
         totalBilling += billingTotal;
-        ws.getRow(row).values = ['', item.item_number || '', item.description || '', item.unit || '', remaining, execQty, unitPrice, billingTotal];
+        r.values = ['', item.item_number || '', item.description || '', item.unit || '', remaining, execQty, unitPrice, billingTotal];
+        r.alignment = { vertical: 'top', readingOrder: 'rtl' };
+        r.getCell(3).alignment = { wrapText: true, vertical: 'top', readingOrder: 'rtl' };
       }
+      _brd2(r);
       row++;
     }
 
     row++;
-    ws.getRow(row).values = ['', '', 'סה"כ חשבון ' + phase.phase_num, '', '', '', '', totalBilling];
-    ws.getRow(row).font = { bold: true, color: { argb: 'FF1E3A5F' } };
+    const phTotal = ws.getRow(row);
+    phTotal.values = ['', '', 'סה"כ חשבון ' + phase.phase_num, '', '', '', '', totalBilling];
+    phTotal.font = { bold: true, color: { argb: 'FF1E3A5F' } };
+    phTotal.alignment = { vertical: 'middle', readingOrder: 'rtl' };
+    _brd2(phTotal);
 
     ws.columns = [{ width: 2 }, { width: 10 }, { width: 38 }, { width: 9 }, { width: 10 }, { width: 11 }, { width: 13 }, { width: 14 }];
     [7, 8].forEach(c => { ws.getColumn(c).numFmt = '#,##0.00'; });
@@ -3788,11 +3826,18 @@ app.get('/api/orders/projects/:id/export/xlsx', requireSection('orders'), async 
     { header: 'הערות',      key: 'notes',            width: 30 },
   ];
 
+  const _OBLN = { style: 'thin', color: { argb: 'FFD1D5DB' } };
+  const _obrd = r => r.eachCell({ includeEmpty: true }, c => {
+    c.border = { top: _OBLN, left: _OBLN, bottom: _OBLN, right: _OBLN };
+  });
+
   // Header row style
   const headerRow = ws.getRow(1);
   headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
   headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1e3a5f' } };
-  headerRow.alignment = { horizontal: 'center', vertical: 'middle' };
+  headerRow.alignment = { horizontal: 'center', vertical: 'middle', readingOrder: 'rtl' };
+  headerRow.height = 22;
+  _obrd(headerRow);
 
   // Title row above headers
   ws.spliceRows(1, 0, [`הזמנות — ${city?.name || ''} / ${project.name}`]);
@@ -3816,6 +3861,10 @@ app.get('/api/orders/projects/:id/export/xlsx', requireSection('orders'), async 
       invoice_date: o.invoice_date || '',
       notes: o.notes || ''
     });
+    row.alignment = { vertical: 'top', readingOrder: 'rtl' };
+    row.getCell('description').alignment = { wrapText: true, vertical: 'top', readingOrder: 'rtl' };
+    row.getCell('notes').alignment = { wrapText: true, vertical: 'top', readingOrder: 'rtl' };
+    _obrd(row);
     if (o.amount_pre_vat) totalAmount += o.amount_pre_vat;
     // Stripe rows
     if (i % 2 === 1) {
@@ -3829,6 +3878,9 @@ app.get('/api/orders/projects/:id/export/xlsx', requireSection('orders'), async 
   // Totals row
   const totalRow = ws.addRow({ idx: '', order_number: 'סה"כ', amount_pre_vat: totalAmount });
   totalRow.font = { bold: true };
+  totalRow.alignment = { vertical: 'middle', readingOrder: 'rtl' };
+  _obrd(totalRow);
+  ws.getColumn('amount_pre_vat').numFmt = '#,##0';
 
   const buf = await wb.xlsx.writeBuffer();
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -3891,6 +3943,26 @@ app.use((err, req, res, _next) => {
     res.json({ ok: true });
   });
 
+  // Auto-detect column mapping from Hebrew/English header keywords
+  function _bqAutoDetect(headers) {
+    const map = {};
+    headers.forEach((h, i) => {
+      const l = String(h).replace(/['"״]/g, '').toLowerCase().trim();
+      if (map.name_col  == null && /תאו|שם\s*מוצר|שם\s*פריט|פריט|item|description|product\s*name/.test(l)) map.name_col  = i;
+      if (map.sku_col   == null && /מק.*ט|מקט|קטלוג|מס.*הזמנ|מספר.*הזמנ|order.*no|sku|catalog|part\s*no/.test(l))   map.sku_col   = i;
+      if (map.price_col == null && /מחיר|עלות\s*כולל|סכום|price|cost|amount/.test(l)) map.price_col = i;
+      if (map.qty_col   == null && /כמות|qty|quantity/.test(l)) map.qty_col   = i;
+      if (map.unit_col  == null && /יחידה|unit/.test(l)) map.unit_col  = i;
+      if (map.brand_col == null && /יצרן|מותג|brand|manufacturer/.test(l)) map.brand_col = i;
+    });
+    return map;
+  }
+
+  // Helper: fix multer's latin1 filename for Hebrew filenames
+  function _fixFilename(name) {
+    try { return Buffer.from(name, 'latin1').toString('utf8'); } catch { return name; }
+  }
+
   // POST /api/boq/quotes/parse-preview — upload Excel, return headers + first rows, no save
   app.post('/api/boq/quotes/parse-preview', requireAuth, (req, res, next) => {
     quotesUpload.single('file')(req, res, (err) => {
@@ -3920,7 +3992,7 @@ app.use((err, req, res, _next) => {
       // Try to detect header row (first non-empty row)
       const headers = allRows[0];
       const preview = allRows.slice(1, 6);
-      res.json({ headers, preview, rowCount: ws.rowCount, sheetName: ws.name });
+      res.json({ headers, preview, rowCount: ws.rowCount, sheetName: ws.name, suggested_map: _bqAutoDetect(headers) });
     } catch (e) {
       if (req.file) fs.unlink(req.file.path, () => {});
       res.status(500).json({ error: e.message });
@@ -3931,16 +4003,23 @@ app.use((err, req, res, _next) => {
   app.get('/api/boq/projects/:id/quotes', requireAuth, (req, res) => {
     const projectId = parseInt(req.params.id);
     const rows = db.listProjectQuotes(projectId);
-    res.json(rows.map(r => ({ ...r, rows: JSON.parse(r.rows_json || '[]') })));
+    res.json(rows.map(r => {
+      let data;
+      try { data = JSON.parse(r.rows_json || 'null'); } catch { data = null; }
+      // Support both new format { headers, rows, map } and legacy array format
+      const isNew = data && !Array.isArray(data) && data.headers;
+      return {
+        ...r,
+        headers: isNew ? data.headers : [],
+        data_rows: isNew ? data.rows : (Array.isArray(data) ? data : []),
+        col_map: isNew ? (data.map || {}) : {},
+        row_count: isNew ? data.rows.length : (Array.isArray(data) ? data.length : 0),
+      };
+    }));
   });
 
   // POST /api/boq/projects/:id/quotes — upload + parse + save quote
-  app.post('/api/boq/projects/:id/quotes', requireSection('boq'), (req, res, next) => {
-    quotesUpload.single('file')(req, res, (err) => {
-      if (err) return res.status(400).json({ error: err.message || 'שגיאה בהעלאה' });
-      next();
-    });
-  }, async (req, res) => {
+  app.post('/api/boq/projects/:id/quotes', requireSection('boq'), quotesUpload.single('file'), async (req, res) => {
     const projectId = parseInt(req.params.id);
     if (!req.file) return res.status(400).json({ error: 'קובץ חסר' });
     const { supplier_name, column_map: colMapRaw, save_supplier } = req.body;
@@ -3958,34 +4037,71 @@ app.use((err, req, res, _next) => {
       const ws = wb.worksheets[0];
       if (!ws) return res.status(400).json({ error: 'הגיליון ריק' });
 
-      const allRows = [];
-      ws.eachRow({ includeEmpty: false }, (row) => {
-        allRows.push(row.values.slice(1).map(v => (v == null ? '' : String(v && v.text != null ? v.text : v)).trim()));
+      const cellVal = v => {
+        if (v == null) return '';
+        if (typeof v === 'object') {
+          if (v.richText) return v.richText.map(rt => rt.text || '').join('').trim();
+          if (v.text != null) return String(v.text).trim();
+          if (v.result != null) return String(v.result).trim();
+        }
+        return String(v).trim();
+      };
+
+      // Read ALL rows (including empty) at fixed width = ws.columnCount
+      const maxCols = Math.max(ws.columnCount || 1, 1);
+      const allRowsRaw = [];
+      ws.eachRow({ includeEmpty: true }, (row) => {
+        const vals = [];
+        for (let c = 1; c <= maxCols; c++) vals.push(cellVal(row.getCell(c).value));
+        allRowsRaw.push(vals);
       });
-      // Skip header row, parse data rows using column mapping
-      const dataRows = allRows.slice(1);
-      const fields = ['name_col','sku_col','price_col','qty_col','unit_col','brand_col'];
-      const parsed = dataRows
-        .filter(r => r.some(c => c !== ''))
-        .map(r => {
-          const obj = {};
-          for (const f of fields) {
-            const idx = parseInt(colMap[f]);
-            obj[f.replace('_col','')] = (!isNaN(idx) && idx >= 0) ? (r[idx] || '') : '';
-          }
-          return obj;
-        })
-        .filter(r => r.name || r.sku || r.price);
+
+      // Find header row: highest keyword score among first 30 rows
+      const HDR_KW = ['תאור', 'כמות', 'מחיר', 'יחידה', 'סה"כ', 'דגם', 'פריט', 'description', 'qty', 'price', 'unit'];
+      let headerIdx = 0, bestScore = 0;
+      for (let i = 0; i < Math.min(allRowsRaw.length, 30); i++) {
+        const score = HDR_KW.filter(k => allRowsRaw[i].join(' ').includes(k)).length;
+        if (score > bestScore) { bestScore = score; headerIdx = i; }
+      }
+      // Fallback: row with most non-empty cells
+      if (bestScore < 2) {
+        let mx = 0;
+        for (let i = 0; i < Math.min(allRowsRaw.length, 30); i++) {
+          const ne = allRowsRaw[i].filter(v => v !== '').length;
+          if (ne > mx) { mx = ne; headerIdx = i; }
+        }
+      }
+
+      const headers = allRowsRaw[headerIdx] || [];
+
+      // Extract data rows after headerIdx; stop at standalone total/terms rows
+      const dataRows = [];
+      for (let i = headerIdx + 1; i < allRowsRaw.length; i++) {
+        const r = allRowsRaw[i];
+        if (!r.some(v => v !== '')) continue;
+        const firstCell = r[0].trim();
+        const rowText = r.join(' ');
+        const isTotal = /סה.*כ|סך הכל|grand total/i.test(rowText) && !/^\d+$/.test(firstCell);
+        const isTerms = /^(תנאי|תנאים|אחריות|תשלום|תוקף|לתשומת|הערות:|חתימה|בכבוד|שם|לשאלות)/i.test(firstCell) && !/^\d+$/.test(firstCell);
+        if (isTotal || isTerms) break;
+        dataRows.push(r);
+      }
+
+      // Apply auto-detect if no mapping supplied
+      const effectiveMap = Object.keys(colMap).length ? colMap : _bqAutoDetect(headers);
+
+      // Store structured data: raw headers + rows + the mapping applied
+      const stored = { headers, rows: dataRows, map: effectiveMap };
 
       // Save/update supplier mapping if requested
       let supplierId = null;
       if (save_supplier === '1' || save_supplier === true) {
         const existing = db.getQuoteSupplierByName(supplier_name.trim());
         if (existing) {
-          db.updateQuoteSupplier(existing.id, supplier_name.trim(), colMap);
+          db.updateQuoteSupplier(existing.id, supplier_name.trim(), effectiveMap);
           supplierId = existing.id;
         } else {
-          const r2 = db.createQuoteSupplier(supplier_name.trim(), colMap);
+          const r2 = db.createQuoteSupplier(supplier_name.trim(), effectiveMap);
           supplierId = r2.lastInsertRowid;
         }
       } else {
@@ -3993,11 +4109,12 @@ app.use((err, req, res, _next) => {
         if (existing) supplierId = existing.id;
       }
 
+      const filename = _fixFilename(req.file.originalname);
       const r = db.createProjectQuote({
         projectId, supplierId, supplierName: supplier_name.trim(),
-        filename: req.file.originalname, rows: parsed,
+        filename, rows: stored,
       });
-      res.json({ id: r.lastInsertRowid, supplier_name: supplier_name.trim(), rowCount: parsed.length });
+      res.json({ id: r.lastInsertRowid, supplier_name: supplier_name.trim(), rowCount: dataRows.length });
     } catch (e) {
       if (req.file) fs.unlink(req.file.path, () => {});
       res.status(500).json({ error: e.message });
@@ -4010,6 +4127,16 @@ app.use((err, req, res, _next) => {
     if (!q || q.project_id !== parseInt(req.params.id)) return res.status(404).json({ error: 'לא נמצא' });
     db.deleteProjectQuote(q.id);
     res.json({ ok: true });
+  });
+
+  // PATCH /api/boq/projects/:id/quotes/:qid — rename
+  app.patch('/api/boq/projects/:id/quotes/:qid', requireSection('boq'), (req, res) => {
+    const q = db.getProjectQuote(parseInt(req.params.qid));
+    if (!q || q.project_id !== parseInt(req.params.id)) return res.status(404).json({ error: 'לא נמצא' });
+    const name = (req.body.supplier_name || '').trim();
+    if (!name) return res.status(400).json({ error: 'שם ריק' });
+    db.updateProjectQuoteName(q.id, name);
+    res.json({ ok: true, supplier_name: name });
   });
 }
 
@@ -4146,28 +4273,58 @@ app.use((err, req, res, _next) => {
       // Apply AI column renames
       const finalHeaders = headers.map(h => aiRenames[h] || h);
 
+      // ── Classify number columns more precisely ──
+      // "ID-like": all numeric values are integers with 5+ digits → store as text
+      const ID_HDR = /מספר|מס[׳']|קוד|code|id\b|no\b|number/i;
+      const colKind = colTypes.map((t, ci) => {
+        if (t !== 'number') return t;
+        const hdr = finalHeaders[ci] || '';
+        if (ID_HDR.test(hdr)) return 'id';
+        const numVals = normalizedRows.map(r => r[ci]).filter(v => typeof v === 'number');
+        if (numVals.length === 0) return t;
+        const allIntegers = numVals.every(v => Number.isInteger(v));
+        const allLarge    = numVals.every(v => Math.abs(v) >= 10000);
+        if (allIntegers && allLarge) return 'id';
+        // Distinguish integer vs decimal for number format
+        return allIntegers ? 'int' : 'decimal';
+      });
+
+      // Re-normalize: ID columns → stringify (no thousand separators, no dot)
+      const finalRows = normalizedRows.map(r =>
+        r.map((v, ci) => colKind[ci] === 'id' && typeof v === 'number' ? String(Math.round(v)) : v)
+      );
+
       // ── Build cleaned & formatted Excel ──
       const outWb = new ExcelJS.Workbook();
-      const outWs = outWb.addWorksheet('נתונים מנוקים', { views: [{ state: 'frozen', ySplit: 1 }] });
+      const outWs = outWb.addWorksheet('נתונים מנוקים', {
+        views: [{ state: 'frozen', ySplit: 1, rightToLeft: true }],
+      });
 
       // Header row
       outWs.addRow(finalHeaders);
       const hdrRow = outWs.getRow(1);
       hdrRow.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
       hdrRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A5F' } };
-      hdrRow.alignment = { horizontal: 'center', vertical: 'middle' };
+      hdrRow.alignment = { horizontal: 'center', vertical: 'middle', readingOrder: 'rtl' };
       hdrRow.height = 22;
 
       // Data rows with alternating colors
-      normalizedRows.forEach((r, ri) => {
+      finalRows.forEach((r, ri) => {
         const row = outWs.addRow(r);
         if (ri % 2 === 1) row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF7F9FC' } };
-        row.alignment = { horizontal: 'right' };
+        row.alignment = { horizontal: 'center', vertical: 'middle', readingOrder: 'rtl', wrapText: true };
         r.forEach((v, ci) => {
           const cell = row.getCell(ci + 1);
-          if (colTypes[ci] === 'number' && typeof v === 'number') {
-            cell.numFmt = '#,##0.##';
-            cell.alignment = { horizontal: 'left' };
+          const kind = colKind[ci];
+          if (kind === 'id') {
+            cell.numFmt = '@';
+            cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: false };
+          } else if (kind === 'int') {
+            cell.numFmt = '#,##0';
+            cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: false };
+          } else if (kind === 'decimal') {
+            cell.numFmt = '#,##0.00';
+            cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: false };
           }
         });
       });
@@ -4179,7 +4336,7 @@ app.use((err, req, res, _next) => {
       finalHeaders.forEach((h, ci) => {
         const col = outWs.getColumn(ci + 1);
         let max = (h || '').length + 4;
-        normalizedRows.slice(0, 100).forEach(r => {
+        finalRows.slice(0, 100).forEach(r => {
           const len = (r[ci] !== null && r[ci] !== undefined) ? String(r[ci]).length : 0;
           if (len > max) max = len;
         });
@@ -4187,7 +4344,7 @@ app.use((err, req, res, _next) => {
       });
 
       // Add thin borders to data range
-      const totalRows = normalizedRows.length + 1;
+      const totalRows = finalRows.length + 1;
       for (let ri = 1; ri <= totalRows; ri++) {
         for (let ci = 1; ci <= finalHeaders.length; ci++) {
           const cell = outWs.getCell(ri, ci);
