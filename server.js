@@ -3851,6 +3851,230 @@ app.use((err, req, res, _next) => {
   res.status(500).json({ error: 'Internal server error' });
 });
 
+// ── Document Analyser ─────────────────────────────────────────────────────────
+{
+  const ANALYZE_DIR = path.join(__dirname, 'data', 'docanalyze');
+  if (!fs.existsSync(ANALYZE_DIR)) fs.mkdirSync(ANALYZE_DIR, { recursive: true });
+
+  const analyzeUpload = multer({
+    dest: path.join(ANALYZE_DIR, '_staging'),
+    limits: { fileSize: 30 * 1024 * 1024 },
+    fileFilter: (_req, file, cb) => {
+      if (/\.(xlsx?|csv)$/i.test(file.originalname)) cb(null, true);
+      else cb(new Error('קבצי Excel ו-CSV בלבד'));
+    },
+  });
+
+  // POST /api/docanalyze — upload + analyze + return token
+  app.post('/api/docanalyze', requireAuth, analyzeUpload.single('file'), async (req, res) => {
+    if (!req.file) return res.status(400).json({ error: 'לא הועלה קובץ' });
+    const tmpPath = req.file.path;
+    try {
+      const ExcelJS = require('exceljs');
+      const wb = new ExcelJS.Workbook();
+      const isCsv = /\.csv$/i.test(req.file.originalname);
+      if (isCsv) {
+        await wb.csv.readFile(tmpPath);
+      } else {
+        await wb.xlsx.readFile(tmpPath);
+      }
+      const ws = wb.worksheets[0];
+      if (!ws) return res.status(400).json({ error: 'הגיליון ריק' });
+
+      // ── Read all rows into JS arrays ──
+      const rawRows = [];
+      ws.eachRow({ includeEmpty: false }, (row) => {
+        rawRows.push(row.values.slice(1).map(v => {
+          if (v === null || v === undefined) return '';
+          if (typeof v === 'object' && v.result !== undefined) return v.result;
+          if (typeof v === 'object' && v.text !== undefined) return v.text;
+          return v;
+        }));
+      });
+
+      if (rawRows.length === 0) return res.status(400).json({ error: 'אין נתונים בקובץ' });
+
+      // ── Find header row heuristic: row with most non-empty string cells ──
+      let headerIdx = 0;
+      let maxStrCells = 0;
+      const searchRange = Math.min(10, rawRows.length);
+      for (let i = 0; i < searchRange; i++) {
+        const strCount = rawRows[i].filter(c => typeof c === 'string' && c.trim().length > 1).length;
+        if (strCount > maxStrCells) { maxStrCells = strCount; headerIdx = i; }
+      }
+      const headers = rawRows[headerIdx].map(h => (h || '').toString().trim());
+      const dataRows = rawRows.slice(headerIdx + 1);
+
+      // ── Programmatic cleanup ──
+      const isEmptyRow = r => r.every(c => c === '' || c === null || c === undefined);
+      const cleaned = dataRows.filter(r => !isEmptyRow(r));
+
+      // Remove duplicate rows
+      const seenKeys = new Set();
+      const deduped = cleaned.filter(r => {
+        const k = JSON.stringify(r);
+        if (seenKeys.has(k)) return false;
+        seenKeys.add(k); return true;
+      });
+      const removedEmpty  = cleaned.length < dataRows.length ? dataRows.length - cleaned.length : 0;
+      const removedDupes  = deduped.length < cleaned.length ? cleaned.length - deduped.length : 0;
+
+      // Detect column types from data
+      const colTypes = headers.map((_, ci) => {
+        const vals = deduped.map(r => r[ci]).filter(v => v !== '' && v !== null && v !== undefined);
+        if (vals.length === 0) return 'empty';
+        const numericCount = vals.filter(v => !isNaN(parseFloat(String(v).replace(/[,₪$%]/g, '')))).length;
+        const ratio = numericCount / vals.length;
+        if (ratio > 0.7) return 'number';
+        const dateRe = /^\d{1,4}[\/\-\.]\d{1,2}[\/\-\.]\d{1,4}$/;
+        const dateCount = vals.filter(v => dateRe.test(String(v).trim())).length;
+        if (dateCount / vals.length > 0.6) return 'date';
+        return 'text';
+      });
+
+      // Normalize cells: trim strings, parse numbers
+      const normalizedRows = deduped.map(r =>
+        r.map((v, ci) => {
+          if (v === '' || v === null || v === undefined) return '';
+          if (colTypes[ci] === 'number') {
+            const n = parseFloat(String(v).replace(/[,₪$%\s]/g, ''));
+            return isNaN(n) ? v : n;
+          }
+          if (typeof v === 'string') return v.trim();
+          return v;
+        })
+      );
+
+      // ── AI analysis via Gemini ──
+      let aiSummary = '', aiIssues = [], aiRenames = {};
+      try {
+        const genai = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+        const model = genai.getGenerativeModel({ model: 'gemini-2.0-flash' });
+        const sampleRows = normalizedRows.slice(0, 50);
+        const prompt = `אתה מנתח גיליונות Excel. קיבלת גיליון עם הכותרות הבאות ו-${normalizedRows.length} שורות נתונים.
+כותרות: ${JSON.stringify(headers)}
+דוגמה (${sampleRows.length} שורות ראשונות): ${JSON.stringify(sampleRows)}
+
+החזר JSON בדיוק בפורמט הבא (ללא markdown, רק JSON):
+{
+  "summary": "תיאור קצר של הגיליון ב-1-2 משפטים בעברית",
+  "issues": [{"type":"empty_column"|"inconsistent_format"|"wrong_type"|"suspicious_value"|"missing_data", "column": "שם העמודה", "description": "תיאור הבעיה בעברית"}],
+  "renames": {"שם_עמודה_ישן": "שם_עמודה_חדש_מוצע"},
+  "highlights": ["נקודה חשובה 1","נקודה חשובה 2"]
+}
+אם אין שמות עמודה טובים יותר, השאר renames ריק. ציין עד 5 בעיות ו-3 highlights.`;
+
+        const r = await model.generateContent(prompt);
+        const text = r.response.text().replace(/```json|```/g, '').trim();
+        const parsed = JSON.parse(text);
+        aiSummary  = parsed.summary  || '';
+        aiIssues   = parsed.issues   || [];
+        aiRenames  = parsed.renames  || {};
+      } catch (e) {
+        console.warn('[docanalyze] AI analysis failed:', e.message);
+        aiSummary = 'ניתוח AI לא זמין';
+      }
+
+      // Apply AI column renames
+      const finalHeaders = headers.map(h => aiRenames[h] || h);
+
+      // ── Build cleaned & formatted Excel ──
+      const outWb = new ExcelJS.Workbook();
+      const outWs = outWb.addWorksheet('נתונים מנוקים', { views: [{ state: 'frozen', ySplit: 1 }] });
+
+      // Header row
+      outWs.addRow(finalHeaders);
+      const hdrRow = outWs.getRow(1);
+      hdrRow.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+      hdrRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A5F' } };
+      hdrRow.alignment = { horizontal: 'center', vertical: 'middle' };
+      hdrRow.height = 22;
+
+      // Data rows with alternating colors
+      normalizedRows.forEach((r, ri) => {
+        const row = outWs.addRow(r);
+        if (ri % 2 === 1) row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF7F9FC' } };
+        row.alignment = { horizontal: 'right' };
+        r.forEach((v, ci) => {
+          const cell = row.getCell(ci + 1);
+          if (colTypes[ci] === 'number' && typeof v === 'number') {
+            cell.numFmt = '#,##0.##';
+            cell.alignment = { horizontal: 'left' };
+          }
+        });
+      });
+
+      // Auto-filter
+      outWs.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: finalHeaders.length } };
+
+      // Auto-fit column widths
+      finalHeaders.forEach((h, ci) => {
+        const col = outWs.getColumn(ci + 1);
+        let max = (h || '').length + 4;
+        normalizedRows.slice(0, 100).forEach(r => {
+          const len = (r[ci] !== null && r[ci] !== undefined) ? String(r[ci]).length : 0;
+          if (len > max) max = len;
+        });
+        col.width = Math.min(Math.max(max, 10), 40);
+      });
+
+      // Add thin borders to data range
+      const totalRows = normalizedRows.length + 1;
+      for (let ri = 1; ri <= totalRows; ri++) {
+        for (let ci = 1; ci <= finalHeaders.length; ci++) {
+          const cell = outWs.getCell(ri, ci);
+          cell.border = {
+            top:    { style: 'thin', color: { argb: 'FFD1D5DB' } },
+            left:   { style: 'thin', color: { argb: 'FFD1D5DB' } },
+            bottom: { style: 'thin', color: { argb: 'FFD1D5DB' } },
+            right:  { style: 'thin', color: { argb: 'FFD1D5DB' } },
+          };
+        }
+      }
+
+      // ── Save output file ──
+      const token = uuidv4();
+      const outName = (req.file.originalname || 'cleaned').replace(/\.[^.]+$/, '') + '_מנוקה.xlsx';
+      const outPath = path.join(ANALYZE_DIR, token + '.xlsx');
+      await outWb.xlsx.writeFile(outPath);
+
+      // Schedule deletion after 2 hours
+      setTimeout(() => { try { fs.unlinkSync(outPath); } catch {} }, 2 * 60 * 60 * 1000);
+
+      fs.unlinkSync(tmpPath);
+
+      res.json({
+        token,
+        filename: outName,
+        stats: {
+          original_rows:  dataRows.length,
+          cleaned_rows:   normalizedRows.length,
+          removed_empty:  removedEmpty,
+          removed_dupes:  removedDupes,
+          columns:        finalHeaders.length,
+          header_row:     headerIdx + 1,
+        },
+        headers: finalHeaders,
+        preview: normalizedRows.slice(0, 50),
+        col_types: colTypes,
+        ai: { summary: aiSummary, issues: aiIssues, renames: aiRenames },
+      });
+    } catch (e) {
+      try { fs.unlinkSync(tmpPath); } catch {}
+      console.error('[docanalyze] error:', e);
+      res.status(500).json({ error: e.message || 'שגיאה בניתוח הקובץ' });
+    }
+  });
+
+  // GET /api/docanalyze/download/:token
+  app.get('/api/docanalyze/download/:token', requireAuth, (req, res) => {
+    const token = req.params.token.replace(/[^a-f0-9\-]/g, '');
+    const filePath = path.join(ANALYZE_DIR, token + '.xlsx');
+    if (!fs.existsSync(filePath)) return res.status(404).json({ error: 'הקובץ לא נמצא או פג תוקפו' });
+    res.download(filePath, req.query.name || 'cleaned.xlsx');
+  });
+}
+
 // ── Process-level safety ──────────────────────────────────────────────────────
 
 process.on('unhandledRejection', (reason) => {

@@ -229,6 +229,16 @@ section>h2{font-size:1.15rem;font-weight:800;margin-bottom:11px;color:var(--text
   font-family:inherit;text-align:center}
 .svt.active{background:#CC1A1A;color:#fff;box-shadow:0 1px 4px rgba(204,26,26,.2)}
 .svt:not(.active):hover{background:#d4d4db;color:var(--text)}
+.snav-sub-wrap{margin-top:6px;display:flex;flex-direction:column;gap:2px}
+.snav-sub{display:flex;align-items:center;gap:8px;width:100%;padding:6px 10px;
+  border:none;background:none;border-radius:8px;color:var(--muted);
+  font-size:.82rem;font-weight:600;font-family:inherit;cursor:pointer;
+  text-align:right;direction:rtl;transition:background .13s,color .13s}
+.snav-sub:hover{background:rgba(204,26,26,.07);color:#CC1A1A}
+.snav-sub.active{background:#fff0f0;color:#CC1A1A;font-weight:700}
+.snav-sub-icon{width:22px;height:22px;display:inline-flex;align-items:center;
+  justify-content:center;font-size:.85rem;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
 
 /* stats */
 .stat-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:11px}
@@ -1454,14 +1464,21 @@ tr:hover .pl-row-ds-btn{opacity:.6}
         <button class="svt svt-list active" id="svt-list" onclick="setView('list')">רשימה</button>
         <button class="svt svt-kanban"      id="svt-kanban" onclick="setView('kanban')">קנבן</button>
       </div>
+      <div class="snav-sub-wrap" onclick="event.stopPropagation()">
+        <button class="snav-sub" id="snav-boq" onclick="setView('boq')">
+          <span class="snav-sub-icon">📋</span> כתבי כמויות
+        </button>
+        <button class="snav-sub" id="snav-orders" onclick="setView('orders')">
+          <span class="snav-sub-icon">📄</span> הזמנות נכנסות
+        </button>
+      </div>
     </div>
     <button class="snav-item"        id="snav-requisition" onclick="setView('requisition')"><span class="snav-icon"><svg viewBox="0 0 24 24"><path d="M8 2h8v4H8z"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M8 11h8M8 15h5"/></svg></span> דרישת רכש</button>
     <button class="snav-item"        id="snav-catalog"   onclick="setView('catalog')">   <span class="snav-icon"><svg viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg></span> <span>מקטים בשימוש<br>לאחרונה</span></button>
     <button class="snav-item"        id="snav-warehouse" onclick="setView('warehouse')"> <span class="snav-icon"><svg viewBox="0 0 24 24"><path d="M22 8.35V21H2V8.35a2 2 0 0 1 1.26-1.86l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z"/><path d="M6 21v-7h12v7M10 14v3h4v-3"/></svg></span> מלאי מחסנים</button>
     <button class="snav-item"        id="snav-docpack"   onclick="setView('docpack')">   <span class="snav-icon"><svg viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span> תיק תיעוד</button>
     <button class="snav-item"        id="snav-pricelist" onclick="setView('pricelist')"> <span class="snav-icon"><svg viewBox="0 0 24 24"><path d="M3 5a2 2 0 0 1 2-2h6.2a2 2 0 0 1 1.4.6l8 8a2 2 0 0 1 0 2.8l-6.2 6.2a2 2 0 0 1-2.8 0l-8-8A2 2 0 0 1 3 11.2Z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg></span> מחירונים</button>
-    <button class="snav-item"        id="snav-boq"       onclick="setView('boq')">      <span class="snav-icon"><svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg></span> כתבי כמויות</button>
-    <button class="snav-item"        id="snav-orders"    onclick="setView('orders')">   <span class="snav-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></span> הזמנות נכנסות</button>
+    <button class="snav-item"        id="snav-docanalyze" onclick="setView('docanalyze')"><span class="snav-icon"><svg viewBox="0 0 24 24"><path d="M3 3h18v5H3z"/><path d="M3 10h11v11H3z"/><path d="M16 15l2 2 4-4"/></svg></span> ניתוח מסמכים</button>
   </nav>
   <div class="sidebar-footer">
     <div class="sidebar-user">
@@ -2566,6 +2583,64 @@ tr:hover .pl-row-ds-btn{opacity:.6}
       </div>
     </div>
   </div>
+
+  <!-- ══ DOCANALYZE (ניתוח מסמכים) VIEW ══ -->
+  <section id="docanalyze-view" style="display:none;padding:0 4px;max-width:1100px">
+    <div style="margin-bottom:20px">
+      <h2 style="font-size:1.25rem;font-weight:800;color:#1e3a5f;margin-bottom:4px">ניתוח ועיצוב מסמכים</h2>
+      <p style="color:#64748b;font-size:.88rem">העלה קובץ Excel או CSV מבולגן — המערכת תנקה, תסדר ותעצב אותו אוטומטית</p>
+    </div>
+
+    <!-- Upload zone -->
+    <div id="da-upload-zone"
+      style="border:2px dashed #93c5fd;border-radius:16px;padding:48px 24px;text-align:center;background:#f8fbff;cursor:pointer;transition:all .2s;margin-bottom:20px"
+      onclick="document.getElementById('da-file-input').click()"
+      ondragover="event.preventDefault();this.style.borderColor='#3b82f6';this.style.background='#eff6ff'"
+      ondragleave="this.style.borderColor='#93c5fd';this.style.background='#f8fbff'"
+      ondrop="event.preventDefault();this.style.borderColor='#93c5fd';this.style.background='#f8fbff';daHandleFile(event.dataTransfer.files[0])">
+      <div style="font-size:2.5rem;margin-bottom:10px">📊</div>
+      <div style="font-weight:700;color:#1e3a5f;font-size:1rem;margin-bottom:6px">גרור קובץ לכאן או לחץ לבחירה</div>
+      <div style="color:#94a3b8;font-size:.82rem">Excel (.xlsx, .xls) או CSV — עד 30MB</div>
+      <input id="da-file-input" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="daHandleFile(this.files[0])">
+    </div>
+
+    <!-- Progress -->
+    <div id="da-progress" style="display:none;text-align:center;padding:32px">
+      <div style="font-size:2rem;margin-bottom:12px;animation:spin 1s linear infinite;display:inline-block">⚙️</div>
+      <div id="da-progress-text" style="font-weight:600;color:#1e3a5f;font-size:.95rem">מנתח את הקובץ...</div>
+    </div>
+
+    <!-- Results -->
+    <div id="da-results" style="display:none">
+      <!-- Stats row -->
+      <div id="da-stats" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px"></div>
+
+      <!-- AI summary -->
+      <div id="da-ai-summary" style="background:#f0f7ff;border:1px solid #bfdbfe;border-radius:12px;padding:16px 18px;margin-bottom:20px;direction:rtl">
+        <div style="font-weight:700;color:#1e3a5f;margin-bottom:8px;font-size:.9rem">🤖 ניתוח AI</div>
+        <div id="da-ai-text" style="color:#374151;font-size:.88rem;line-height:1.6"></div>
+        <ul id="da-ai-issues" style="margin-top:10px;padding-right:18px;color:#64748b;font-size:.83rem;line-height:1.8"></ul>
+      </div>
+
+      <!-- Download button -->
+      <div style="display:flex;gap:12px;align-items:center;margin-bottom:20px;flex-wrap:wrap">
+        <button id="da-download-btn" onclick="daDownload()"
+          style="background:#16a34a;color:#fff;border:none;border-radius:10px;padding:10px 22px;font-size:.9rem;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;transition:background .15s"
+          onmouseover="this.style.background='#15803d'" onmouseout="this.style.background='#16a34a'">
+          📥 הורד קובץ מנוקה ומעוצב
+        </button>
+        <button onclick="daReset()"
+          style="background:#f1f5f9;border:1px solid #e2e8f0;border-radius:10px;padding:10px 18px;font-size:.88rem;font-weight:600;cursor:pointer;color:#64748b">
+          העלה קובץ אחר
+        </button>
+        <span id="da-filename" style="color:#94a3b8;font-size:.82rem"></span>
+      </div>
+
+      <!-- Preview table -->
+      <div style="font-weight:700;color:#1e3a5f;font-size:.88rem;margin-bottom:8px">תצוגה מקדימה (50 שורות ראשונות)</div>
+      <div id="da-preview-wrap" style="overflow:auto;border-radius:10px;border:1px solid #e2e8f0;max-height:420px"></div>
+    </div>
+  </section>
 
   <!-- ══ ORDERS (הזמנות נכנסות) VIEW ══ -->
   <section id="orders-view" style="display:none;padding:0 4px">
@@ -3903,10 +3978,16 @@ function setView(v){
   document.getElementById('vt-docpack').classList.toggle('active',v==='docpack');
   document.getElementById('vt-pricelist').classList.toggle('active',v==='pricelist');
   document.getElementById('vt-requisition').classList.toggle('active',v==='requisition');
-  // Sync sidebar nav active state (kanban + sites treated as part of list/projects section)
-  ['list','catalog','warehouse','docpack','pricelist','requisition','boq'].forEach(k=>{
+  // Sync sidebar nav active state
+  // 'snav-list' (Projects group) stays active for kanban, sites, boq, orders sub-views
+  ['list','catalog','warehouse','docpack','pricelist','requisition','docanalyze'].forEach(k=>{
     const sb=document.getElementById('snav-'+k);
-    if(sb) sb.classList.toggle('active', k===v || (k==='list' && (v==='kanban'||v==='sites')));
+    if(sb) sb.classList.toggle('active', k===v || (k==='list' && (v==='kanban'||v==='sites'||v==='boq'||v==='orders')));
+  });
+  // Sub-item active state inside the projects group
+  ['boq','orders'].forEach(k=>{
+    const sb=document.getElementById('snav-'+k);
+    if(sb) sb.classList.toggle('active', k===v);
   });
   document.querySelectorAll('.vt-sites').forEach(b=>b.classList.toggle('active',v==='sites'));
   // Sync sidebar inline view toggle — only update when inside projects section
@@ -3917,7 +3998,7 @@ function setView(v){
     if(svtK) svtK.classList.toggle('active',v==='kanban');
   }
   // Update page title in header
-  const titles={list:'פרויקטים — ניהול משימות',kanban:'קנבן',sites:'תצוגת אתרים',catalog:'מקטים בשימוש לאחרונה',warehouse:'מלאי מחסנים',docpack:'תיק תיעוד',pricelist:'מחירונים',requisition:'דרישת רכש',boq:'כתבי כמויות'};
+  const titles={list:'פרויקטים — ניהול משימות',kanban:'קנבן',sites:'תצוגת אתרים',catalog:'מקטים בשימוש לאחרונה',warehouse:'מלאי מחסנים',docpack:'תיק תיעוד',pricelist:'מחירונים',requisition:'דרישת רכש',boq:'כתבי כמויות',orders:'הזמנות נכנסות',docanalyze:'ניתוח מסמכים'};
   const pt=document.getElementById('hdr-page-title');
   if(pt && titles[v]) pt.textContent=titles[v];
   document.getElementById('list-view').style.display        =v==='list'?'':'none';
@@ -3930,8 +4011,9 @@ function setView(v){
   document.getElementById('requisition-view').style.display =v==='requisition'?'':'none';
   document.getElementById('boq-view').style.display         =v==='boq'?'':'none';
   document.getElementById('orders-view').style.display      =v==='orders'?'':'none';
+  document.getElementById('docanalyze-view').style.display  =v==='docanalyze'?'':'none';
   if(v==='orders') ordLoad();
-  const _hideExtra=v==='catalog'||v==='pricelist'||v==='warehouse'||v==='docpack'||v==='requisition'||v==='boq'||v==='orders'||v==='sites';
+  const _hideExtra=v==='catalog'||v==='pricelist'||v==='warehouse'||v==='docpack'||v==='requisition'||v==='boq'||v==='orders'||v==='sites'||v==='docanalyze';
   document.getElementById('sec-charts').style.display      =v==='list'?'':'none';
   document.getElementById('sec-stats').style.display       =_hideExtra?'none':'';
   document.getElementById('sec-done').style.display        =_hideExtra?'none':'';
@@ -14075,6 +14157,102 @@ async function ordDeleteProject(projId, name) {
   await fetch('/api/orders/projects/' + projId, { method: 'DELETE' });
   if (_ordCurrentProjId === projId) { _ordCurrentProjId = null; _ordOrders = []; document.getElementById('ord-right-panel').innerHTML = '<div style="text-align:center;color:#a0aec0;padding:60px">בחר פרויקט</div>'; ordRenderKpi(); }
   await ordReload();
+}
+
+// ── Document Analyser ────────────────────────────────────────────────────────
+let _daToken = null, _daFilename = '';
+
+function daHandleFile(file) {
+  if (!file) return;
+  const ok = /\.(xlsx?|csv)$/i.test(file.name);
+  if (!ok) { _toast('יש להעלות קובץ Excel (.xlsx/.xls) או CSV', 'error'); return; }
+  _daFilename = file.name;
+  document.getElementById('da-upload-zone').style.display = 'none';
+  document.getElementById('da-results').style.display = 'none';
+  document.getElementById('da-progress').style.display = '';
+  document.getElementById('da-progress-text').textContent = 'מנתח את הקובץ...';
+
+  const fd = new FormData();
+  fd.append('file', file);
+  fetch('/api/docanalyze', { method: 'POST', body: fd })
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) throw new Error(data.error);
+      _daToken = data.token;
+      _daRenderResults(data);
+    })
+    .catch(e => {
+      document.getElementById('da-progress').style.display = 'none';
+      document.getElementById('da-upload-zone').style.display = '';
+      _toast('שגיאה: ' + e.message, 'error');
+    });
+}
+
+function _daRenderResults(data) {
+  document.getElementById('da-progress').style.display = 'none';
+  document.getElementById('da-results').style.display = '';
+
+  // Stats
+  const stats = data.stats;
+  const statItems = [
+    { icon: '📄', label: 'שורות מקוריות', val: stats.original_rows.toLocaleString() },
+    { icon: '✅', label: 'שורות לאחר ניקוי', val: stats.cleaned_rows.toLocaleString(), color: '#16a34a' },
+    { icon: '🗑️', label: 'שורות הוסרו', val: (stats.removed_empty + stats.removed_dupes).toLocaleString() },
+    { icon: '📊', label: 'עמודות', val: stats.columns.toLocaleString() },
+  ];
+  document.getElementById('da-stats').innerHTML = statItems.map(s => `
+    <div style="background:#fff;border-radius:12px;border:1px solid #e2e8f0;padding:14px 16px;text-align:center">
+      <div style="font-size:1.4rem;margin-bottom:4px">${s.icon}</div>
+      <div style="font-size:1.3rem;font-weight:800;color:${s.color||'#1e3a5f'}">${s.val}</div>
+      <div style="font-size:.75rem;color:#94a3b8;font-weight:500">${s.label}</div>
+    </div>`).join('');
+
+  // AI summary
+  const ai = data.ai || {};
+  document.getElementById('da-ai-text').textContent = ai.summary || '';
+  const issueIcons = { empty_column:'🕳️', inconsistent_format:'⚠️', wrong_type:'🔢', suspicious_value:'🔍', missing_data:'❓' };
+  document.getElementById('da-ai-issues').innerHTML = (ai.issues || []).map(iss =>
+    `<li>${issueIcons[iss.type]||'•'} <strong>${_esc(iss.column||'')}</strong> — ${_esc(iss.description)}</li>`).join('');
+
+  // Filename
+  document.getElementById('da-filename').textContent = _daFilename;
+
+  // Preview table
+  const hdrs = data.headers || [];
+  const rows = data.preview || [];
+  const colTypes = data.col_types || [];
+  let tbl = `<table style="border-collapse:collapse;width:100%;font-size:.8rem;min-width:600px">
+    <thead><tr style="background:#1e3a5f;color:#fff;position:sticky;top:0">
+    ${hdrs.map(h=>`<th style="padding:8px 12px;text-align:right;font-weight:700;white-space:nowrap">${_esc(String(h))}</th>`).join('')}
+    </tr></thead><tbody>`;
+  rows.forEach((r,ri) => {
+    const bg = ri%2===0?'#fff':'#f8fafc';
+    tbl += `<tr style="background:${bg}">`;
+    hdrs.forEach((_,ci) => {
+      const v = r[ci] !== undefined && r[ci] !== null ? r[ci] : '';
+      const align = colTypes[ci]==='number' ? 'left' : 'right';
+      tbl += `<td style="padding:6px 12px;border-bottom:1px solid #f1f5f9;text-align:${align};white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis" title="${_esc(String(v))}">${_esc(String(v))}</td>`;
+    });
+    tbl += '</tr>';
+  });
+  tbl += '</tbody></table>';
+  document.getElementById('da-preview-wrap').innerHTML = tbl;
+}
+
+function daDownload() {
+  if (!_daToken) return;
+  const a = document.createElement('a');
+  a.href = `/api/docanalyze/download/${_daToken}?name=${encodeURIComponent(_daFilename.replace(/\.[^.]+$/, '') + '_מנוקה.xlsx')}`;
+  a.download = _daFilename.replace(/\.[^.]+$/, '') + '_מנוקה.xlsx';
+  a.click();
+}
+
+function daReset() {
+  _daToken = null;
+  document.getElementById('da-results').style.display = 'none';
+  document.getElementById('da-progress').style.display = 'none';
+  document.getElementById('da-upload-zone').style.display = '';
+  document.getElementById('da-file-input').value = '';
 }
 
 </script>
