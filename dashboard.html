@@ -12327,9 +12327,9 @@ function renderBoqItemsRaw(){
       <td style="padding:6px 8px;text-align:center">${contractTotal}</td>
       <td style="padding:4px;text-align:center;white-space:nowrap">
         <button style="${btnStyle}" onmouseover="this.style.opacity=1;this.style.background='#eff6ff'" onmouseout="this.style.opacity=.6;this.style.background='none'"
-          onclick="boqOpenItemModal(${item.id})" title="ערוך">✏️</button>
+          onclick="boqEditItem(${item.id})" title="ערוך">✏️</button>
         <button style="${btnStyle};color:#e53e3e" onmouseover="this.style.opacity=1;this.style.background='#fff5f5'" onmouseout="this.style.opacity=.6;this.style.background='none'"
-          onclick="boqDeleteItem(${item.id})" title="מחק">🗑</button>
+          onclick="boqDeleteItemConfirm(${item.id})" title="מחק">🗑</button>
       </td>
     </tr>`;
   }).join('');
