@@ -11342,7 +11342,6 @@ function _boqUpdateOrderAmountInfo(){
   const el = document.getElementById('boq-order-amount-info');
   if(!el) return;
   const fmtShort = v => '₪' + Math.round(v).toLocaleString('he-IL');
-  const fmtFull  = v => '₪' + Number(v).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2});
 
   const boqTotal = (_boqItems||[]).reduce((s,i)=>{
     if(i.is_section || i.contract_unit_price==null) return s;
@@ -11977,8 +11976,9 @@ function _boqStickyBarShow(){
   if(!bar) return;
   bar.style.display = '';
   _boqStickyBarApplyCollapsed();
-  const tab = document.getElementById('boq-subtab-billing') || document.getElementById('boq-subtab-billing2');
-  if(tab) tab.style.paddingBottom = '80px';
+  ['boq-subtab-billing','boq-subtab-billing2'].forEach(id=>{
+    const t = document.getElementById(id); if(t) t.style.paddingBottom = '80px';
+  });
 }
 function _boqStickyBarHide(){
   const bar = document.getElementById('boq-billing-sticky-bar');
