@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
@@ -11340,19 +11340,37 @@ function snavProjectsClick() { setView('list'); }
 function _boqUpdateOrderAmountInfo(){
   const el = document.getElementById('boq-order-amount-info');
   if(!el) return;
-  if(!_boqBillingOrderId || !_allOrdersCache){
-    el.innerHTML = '';
-    return;
+  const fmt = v => '₪ ' + Number(v).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const sep = `<span style="margin:0 8px;color:#cbd5e1">|</span>`;
+
+  // BOQ contract total
+  const boqTotal = (_boqItems||[]).reduce((s,i)=>{
+    if(i.is_section || i.contract_unit_price==null) return s;
+    return s + i.contract_unit_price * (i.quantity||0);
+  }, 0);
+  const boqVat = boqTotal * 1.18;
+  const boqHtml = boqTotal > 0
+    ? `<span style="color:#64748b;font-size:.72rem;font-weight:600">כ&quot;כ:</span> <span style="color:#64748b;font-weight:500">לפני מע&quot;מ:</span> <strong style="color:#1e3a5f">${fmt(boqTotal)}</strong>${sep}<span style="color:#64748b;font-weight:500">כולל מע&quot;מ:</span> <strong style="color:#1d4ed8">${fmt(boqVat)}</strong>`
+    : '';
+
+  // Order totals (only when linked)
+  let ordHtml = '';
+  if(_boqBillingOrderId && _allOrdersCache){
+    const ord = _allOrdersCache.find(o=>o.id===_boqBillingOrderId);
+    if(ord && ord.amount_pre_vat!=null){
+      const pre = ord.amount_pre_vat;
+      const inc = pre * 1.18;
+      const diff = pre - boqTotal;
+      const diffAbs = Math.abs(diff);
+      const diffHtml = boqTotal > 0 && diffAbs > 1
+        ? `<span style="margin-right:6px;font-size:.72rem;font-weight:700;padding:1px 6px;border-radius:10px;background:${diff>0?'#dcfce7':'#fee2e2'};color:${diff>0?'#15803d':'#dc2626'}">${diff>0?'▲':'▼'} ${fmt(diffAbs)}</span>`
+        : '';
+      ordHtml = `<span style="margin:0 12px;color:#e2e8f0">┃</span><span style="color:#64748b;font-size:.72rem;font-weight:600">הזמנה:</span> `+
+        `<span style="color:#64748b;font-weight:500">לפני מע&quot;מ:</span> <strong style="color:#1e3a5f">${fmt(pre)}</strong>${sep}<span style="color:#64748b;font-weight:500">כולל מע&quot;מ:</span> <strong style="color:#1d4ed8">${fmt(inc)}</strong> ${diffHtml}`;
+    }
   }
-  const ord = _allOrdersCache.find(o=>o.id===_boqBillingOrderId);
-  if(!ord || ord.amount_pre_vat==null){ el.innerHTML=''; return; }
-  const pre = ord.amount_pre_vat;
-  const inc = pre * 1.18;
-  const fmt = v => '₪ ' + Number(v).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2});
-  el.innerHTML =
-    `<span style="color:#64748b;font-weight:500">לפני מע"מ:</span> <strong style="color:#1e3a5f">${fmt(pre)}</strong>`+
-    `<span style="margin:0 10px;color:#cbd5e1">|</span>`+
-    `<span style="color:#64748b;font-weight:500">כולל מע"מ (18%):</span> <strong style="color:#1d4ed8">${fmt(inc)}</strong>`;
+
+  el.innerHTML = boqHtml + ordHtml;
 }
 
 function _boqFmt(n){
@@ -12589,6 +12607,7 @@ function boqInlineEditPrice(itemId, td, currentVal){
       if(item) item.contract_unit_price = price;
       renderBoqItems();
       renderBoqSummary();
+      _boqUpdateOrderAmountInfo();
     } catch { td.innerHTML = prev; _toast('שגיאה בשמירת מחיר','error'); }
   };
   const cancel = () => { td.innerHTML = prev; };
@@ -14082,6 +14101,7 @@ async function _boqReloadProject(){
   renderBoqItemsRaw();
   renderBoqItems();
   renderBoqSummary();
+  _boqUpdateOrderAmountInfo();
   if(_boqSelectedItemId) renderBoqComponents(_boqSelectedItemId);
 }
 
