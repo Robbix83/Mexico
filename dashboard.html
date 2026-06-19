@@ -11768,7 +11768,7 @@ function renderBoqBilling(){
       : '';
     tableRows += `<tr class="billing-item-row">
       <td style="color:#94a3b8;font-size:.74rem;white-space:nowrap;width:50px;text-align:center">${_esc(item.item_number||'')}</td>
-      <td style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;color:#1e293b" title="${_esc(item.description||'')}">${_esc(item.description||'')}</td>
+      <td style="color:#1e293b;word-break:break-word">${_esc(item.description||'')}</td>
       <td style="text-align:center;color:#64748b;width:50px;white-space:nowrap">${_esc(item.unit||'')}</td>
       <td style="text-align:center;width:65px;color:#475569;font-weight:500">${contractQty.toLocaleString('he-IL')}</td>
       <td style="text-align:center;width:100px">
@@ -12028,7 +12028,7 @@ async function renderBoqBilling2(){
     const remainStr = phase1Exec!=null ? remaining.toLocaleString('he-IL') : '—';
     rows += `<tr class="billing-item-row">
       <td style="color:#718096;font-size:.78rem;white-space:nowrap">${_esc(item.item_number||'')}</td>
-      <td style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;color:#1e293b" title="${_esc(item.description||'')}">${_esc(item.description||'')}</td>
+      <td style="color:#1e293b;word-break:break-word">${_esc(item.description||'')}</td>
       <td style="text-align:center;color:#64748b">${_esc(item.unit||'')}</td>
       <td style="text-align:center;direction:ltr;color:#475569">${remainStr}</td>
       <td style="text-align:center;direction:ltr">
