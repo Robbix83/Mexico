@@ -12570,23 +12570,26 @@ function boqAddItemManual(){
 }
 
 function boqEditItem(id){
-  const item=_boqItems.find(i=>i.id===id); if(!item) return;
-  document.getElementById('boq-item-modal-title').textContent='✏️ עריכת סעיף';
-  document.getElementById('boq-item-editing-id').value=id;
-  document.getElementById('boq-item-num').value=item.item_number||'';
-  document.getElementById('boq-item-desc').value=item.description;
-  document.getElementById('boq-item-unit').value=item.unit||'';
-  document.getElementById('boq-item-qty').value=item.quantity||1;
-  document.getElementById('boq-item-contract-price').value=item.contract_unit_price!=null?item.contract_unit_price:'';
-  document.getElementById('boq-item-rfq').checked=!!item.is_rfq;
-  document.getElementById('boq-item-section').checked=!!item.is_section;
-  document.getElementById('boq-item-notes').value=item.notes||'';
-  document.getElementById('boq-item-manufacturer').value=item.manufacturer||'';
-  document.getElementById('boq-item-model').value=item.model||'';
-  document.getElementById('boq-item-rfq-price').value=item.rfq_price_ils!=null?item.rfq_price_ils:'';
-  document.getElementById('boq-item-rfq-price-row').style.display=item.is_rfq?'':'none';
-  document.getElementById('boq-item-err').textContent='';
-  document.getElementById('boq-item-overlay').style.display='flex';
+  try {
+    const item=_boqItems.find(i=>i.id===id);
+    if(!item){ _toast('סעיף לא נמצא (id='+id+')','error'); return; }
+    document.getElementById('boq-item-modal-title').textContent = item.is_section ? '✏️ עריכת כותרת סעיף' : '✏️ עריכת סעיף';
+    document.getElementById('boq-item-editing-id').value=id;
+    document.getElementById('boq-item-num').value=item.item_number||'';
+    document.getElementById('boq-item-desc').value=item.description||'';
+    document.getElementById('boq-item-unit').value=item.unit||'';
+    document.getElementById('boq-item-qty').value=item.quantity||1;
+    document.getElementById('boq-item-contract-price').value=item.contract_unit_price!=null?item.contract_unit_price:'';
+    document.getElementById('boq-item-rfq').checked=!!item.is_rfq;
+    document.getElementById('boq-item-section').checked=!!item.is_section;
+    document.getElementById('boq-item-notes').value=item.notes||'';
+    document.getElementById('boq-item-manufacturer').value=item.manufacturer||'';
+    document.getElementById('boq-item-model').value=item.model||'';
+    document.getElementById('boq-item-rfq-price').value=item.rfq_price_ils!=null?item.rfq_price_ils:'';
+    document.getElementById('boq-item-rfq-price-row').style.display=item.is_rfq?'':'none';
+    document.getElementById('boq-item-err').textContent='';
+    document.getElementById('boq-item-overlay').style.display='flex';
+  } catch(e){ _toast('שגיאה בפתיחת עריכה: '+e.message,'error'); }
 }
 
 function boqCloseItemModal(){ document.getElementById('boq-item-overlay').style.display='none'; }
