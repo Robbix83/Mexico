@@ -4072,6 +4072,7 @@ function setView(v){
   document.getElementById('pricelist-view').style.display   =v==='pricelist'?'':'none';
   document.getElementById('requisition-view').style.display =v==='requisition'?'':'none';
   document.getElementById('boq-view').style.display         =v==='boq'?'':'none';
+  if(v!=='boq') _boqStickyBarHide();
   document.getElementById('orders-view').style.display      =v==='orders'?'':'none';
   document.getElementById('docanalyze-view').style.display  =v==='docanalyze'?'':'none';
   if(v==='orders') ordLoad();
@@ -11638,6 +11639,7 @@ async function boqOpenProject(id){
 function boqBackToList(){
   _boqCurrentProjectId=null; _boqSelectedItemId=null;
   history.replaceState(null,'','#boq');
+  _boqStickyBarHide();
   document.getElementById('boq-editor-panel').style.display='none';
   const _bcp1=document.getElementById('boq-comp-panel'); if(_bcp1) _bcp1.style.display='none';
   document.getElementById('boq-list-panel').style.display='';
@@ -11659,6 +11661,7 @@ function setBoqSubTab(tab){
   document.getElementById('boq-stab-billing').classList.toggle('active',  tab==='billing');
   document.getElementById('boq-stab-billing2').classList.toggle('active', tab==='billing2');
   document.getElementById('boq-stab-quotes').classList.toggle('active',   tab==='quotes');
+  if(tab==='billing' || tab==='billing2') _boqStickyBarShow(); else _boqStickyBarHide();
   if(tab==='items')  { renderBoqItemsRaw(); return; }
   if(tab==='budget') { renderBoqItems(); renderBoqSummary(); return; }
   if(tab==='quotes') { renderBoqQuotes(); return; }
@@ -11807,6 +11810,7 @@ function renderBoqBilling(){
 
   const pct = totalContract>0 ? Math.round(totalBilling/totalContract*100) : 0;
   const fmt = v=>'₪'+v.toLocaleString('he-IL',{minimumFractionDigits:2});
+  _boqStickyUpdate(totalContract, totalBilling, Math.abs(totalContract-totalBilling), pct);
 
   const remHeaders = partial ? `
     <th style="padding:8px 10px;width:70px;text-align:center;background:#78350f">נותר כמות</th>
@@ -11920,6 +11924,7 @@ function boqBillingItemChange(itemId, val){
   const ds = document.getElementById('bsum-diff');       if(ds){ ds.textContent=fmt(diff); ds.style.color=diffColor; }
   const ps = document.getElementById('bsum-pct');        if(ps) ps.textContent=pct+'%';
   const rs = document.getElementById('bsum-remaining');  if(rs) rs.textContent=fmt(Math.max(0,totalRemaining));
+  _boqStickyUpdate(totalContract, totalBilling, diff, pct);
 }
 
 // Also update the row's remaining cell
@@ -11960,6 +11965,53 @@ function boqBillingReset(){
   _boqBillingItems = JSON.parse(JSON.stringify(_boqBillingItemsOriginal));
   renderBoqBilling();
   _toast('הכמויות אופסו למצב הראשוני','info');
+}
+
+// ── Sticky billing summary bar ──
+let _boqStickyBarCollapsed = localStorage.getItem('boqStickyBarCollapsed') === '1';
+
+function _boqStickyBarShow(){
+  const bar = document.getElementById('boq-billing-sticky-bar');
+  if(!bar) return;
+  bar.style.display = '';
+  _boqStickyBarApplyCollapsed();
+  const tab = document.getElementById('boq-subtab-billing') || document.getElementById('boq-subtab-billing2');
+  if(tab) tab.style.paddingBottom = '80px';
+}
+function _boqStickyBarHide(){
+  const bar = document.getElementById('boq-billing-sticky-bar');
+  if(bar) bar.style.display = 'none';
+  ['boq-subtab-billing','boq-subtab-billing2'].forEach(id=>{
+    const t = document.getElementById(id); if(t) t.style.paddingBottom = '';
+  });
+}
+function _boqStickyBarToggle(){
+  _boqStickyBarCollapsed = !_boqStickyBarCollapsed;
+  localStorage.setItem('boqStickyBarCollapsed', _boqStickyBarCollapsed ? '1' : '0');
+  _boqStickyBarApplyCollapsed();
+}
+function _boqStickyBarApplyCollapsed(){
+  const inner = document.getElementById('boq-billing-sticky-inner');
+  const tab   = document.getElementById('boq-sticky-collapsed-tab');
+  const btn   = document.getElementById('boq-sticky-toggle-btn');
+  if(!inner || !tab) return;
+  if(_boqStickyBarCollapsed){
+    inner.style.display = 'none';
+    tab.style.display   = '';
+  } else {
+    inner.style.display = '';
+    tab.style.display   = 'none';
+    if(btn) btn.textContent = '▼ הסתר';
+  }
+}
+function _boqStickyUpdate(totalContract, totalBilling, diff, pct){
+  const fmt = v => '₪'+v.toLocaleString('he-IL',{minimumFractionDigits:2});
+  const diffColor = totalBilling <= totalContract ? '#15803d' : '#dc2626';
+  const c2 = document.getElementById('bsum2-contract'); if(c2) c2.textContent = fmt(totalContract);
+  const b2 = document.getElementById('bsum2-billing');  if(b2) b2.textContent = fmt(totalBilling);
+  const d2 = document.getElementById('bsum2-diff');     if(d2){ d2.textContent = fmt(diff); d2.style.color = diffColor; }
+  const dc = document.getElementById('bsum2-diff-card');if(dc) dc.style.borderTopColor = diffColor;
+  const p2 = document.getElementById('bsum2-pct');      if(p2) p2.textContent = pct+'%';
 }
 
 async function boqBillingSave(andApprove=false){
@@ -15068,6 +15120,40 @@ function daReset() {
       <button class="rq-btn" style="background:#0F766E;color:#fff;border-color:#0F766E"
               onclick="const _id=window._rqvId;rqCloseViewer();rqLoadInto(_id)">✏️ ערוך</button>
     </div>
+  </div>
+</div>
+
+<!-- Billing sticky summary bar -->
+<div id="boq-billing-sticky-bar" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:250;direction:rtl">
+  <div id="boq-billing-sticky-inner" style="background:#fff;border-top:2px solid #e2e8f0;box-shadow:0 -4px 16px rgba(0,0,0,.1);padding:8px 16px;display:flex;align-items:center;gap:10px">
+    <button onclick="_boqStickyBarToggle()" id="boq-sticky-toggle-btn"
+      style="flex-shrink:0;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:7px;padding:4px 10px;font-size:.8rem;cursor:pointer;color:#475569;font-weight:600;white-space:nowrap"
+      title="הסתר/הצג">▼ הסתר</button>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;flex:1" id="boq-sticky-cards">
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 12px;border-top:3px solid #1e3a5f">
+        <div style="font-size:.58rem;color:#8492a6;font-weight:700;letter-spacing:.04em;margin-bottom:2px">סה"כ חוזה</div>
+        <div id="bsum2-contract" style="font-size:.85rem;font-weight:700;color:#1e3a5f;direction:ltr;text-align:left"></div>
+      </div>
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 12px;border-top:3px solid #2563eb">
+        <div style="font-size:.58rem;color:#8492a6;font-weight:700;letter-spacing:.04em;margin-bottom:2px">סה"כ לתשלום</div>
+        <div id="bsum2-billing" style="font-size:.85rem;font-weight:700;color:#2563eb;direction:ltr;text-align:left"></div>
+      </div>
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 12px;border-top:3px solid #15803d" id="bsum2-diff-card">
+        <div style="font-size:.58rem;color:#8492a6;font-weight:700;letter-spacing:.04em;margin-bottom:2px">הפרש</div>
+        <div id="bsum2-diff" style="font-size:.85rem;font-weight:700;color:#15803d;direction:ltr;text-align:left"></div>
+      </div>
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 12px;border-top:3px solid #d97706">
+        <div style="font-size:.58rem;color:#8492a6;font-weight:700;letter-spacing:.04em;margin-bottom:2px">% ביצוע</div>
+        <div id="bsum2-pct" style="font-size:.85rem;font-weight:700;color:#d97706;text-align:right"></div>
+      </div>
+    </div>
+  </div>
+  <!-- Collapsed tab visible above the bar when inner is hidden -->
+  <div id="boq-sticky-collapsed-tab" style="display:none;position:absolute;bottom:0;left:50%;transform:translateX(-50%)">
+    <button onclick="_boqStickyBarToggle()"
+      style="background:#fff;border:1px solid #e2e8f0;border-bottom:none;border-radius:8px 8px 0 0;padding:4px 16px;font-size:.78rem;cursor:pointer;color:#475569;font-weight:600;box-shadow:0 -2px 8px rgba(0,0,0,.08)">
+      ▲ סיכום
+    </button>
   </div>
 </div>
 </body>
