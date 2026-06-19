@@ -3421,10 +3421,36 @@ async function extractOrderFromPdf(buffer) {
       if (m) description = m[1].replace(/תא\s*$/, '').replace(/\s+/g, ' ').trim().slice(0, 180);
     }
   }
+  // ── Binarit (בנארית בענן) format overrides ───────────────────────────────
+  if (rawText.includes('בנארית בענן')) {
+    // Amount: "1,234,567.00 :הזוחה ףקיה" = reversed "היקף החוזה: X"
+    if (amount_pre_vat == null) {
+      const m = flat.match(/([\d,]+\.\d{2})\s*:הזוחה ףקיה/);
+      if (m) amount_pre_vat = parseFloat(m[1].replace(/,/g, ''));
+    }
+    // Date: bare DD/MM/YYYY (no "תאריך:" label in binarit)
+    if (!order_date) {
+      const m = flat.match(/(\d{2}\/\d{2}\/\d{4})/);
+      if (m) {
+        const [d, mo, y] = m[1].split('/');
+        order_date = `${y}-${mo.padStart(2,'0')}-${d.padStart(2,'0')}`;
+      }
+    }
+    // Description: "החוזה - ..." line (document type)
+    if (!description) {
+      const m = cleanText.match(/\n(החוזה - [^\n]+)/);
+      if (m) description = m[1].trim();
+    }
+    // Entity: first full Hebrew line (not just first word)
+    const firstHebLine = cleanText.split('\n').find(l => /^[א-ת]{3}/.test(l.trim()));
+    if (firstHebLine) ordering_entity = firstHebLine.trim().replace(/\s+ח\.פ\s+\d+/, '').trim();
+  }
+
   // ── Line items ─────────────────────────────────────────────────────────
   // Detect format: Netanya uses '/ קבלנית' pattern, Bat Yam uses 'רשימת פריטי העבודה'
-  const items = /הזמנת עבודה \/ קבלנית/.test(flat)
-    ? parseNetanyaOrderItems(rawText) : parseOrderItems(rawText);
+  const items = rawText.includes('בנארית בענן') ? []
+    : /הזמנת עבודה \/ קבלנית/.test(flat)
+      ? parseNetanyaOrderItems(rawText) : parseOrderItems(rawText);
 
   return { order_number, order_date, ordering_entity, description, amount_pre_vat, currency: 'ILS', items };
 }
