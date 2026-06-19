@@ -12183,7 +12183,12 @@ function renderOrderPickerList(){
   const q = (document.getElementById('boq-order-picker-q')?.value||'').trim().toLowerCase();
   const list = document.getElementById('boq-order-picker-list');
   if(!list) return;
+  // Build set of order_ids already linked to other BOQ projects (not current)
+  const usedOrderIds = new Set(
+    (_boqProjects||[]).filter(p=>p.id!==_boqCurrentProjectId && p.order_id).map(p=>p.order_id)
+  );
   const orders = (_allOrdersCache||[]).filter(o=>{
+    if(usedOrderIds.has(o.id)) return false;
     if(!q) return true;
     return (o.order_number||'').toLowerCase().includes(q)||(o.ordering_entity||'').toLowerCase().includes(q)||(o.project_name||'').toLowerCase().includes(q)||(o.description||'').includes(q);
   });
