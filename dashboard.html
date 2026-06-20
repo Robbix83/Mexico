@@ -1269,6 +1269,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 .ord-row-acts button{border:none;background:none;cursor:pointer;font-size:.65rem;padding:2px 3px;border-radius:4px;color:#cbd5e1;transition:all .1s;line-height:1}
 .ord-row-acts button:hover{background:#f1f5f9;color:#64748b}
 .ord-row-acts button.del:hover{background:#fee2e2;color:#ef4444}
+.ord-desc-cell:hover .ord-desc-edit-btn{opacity:1!important}
 /* ── Billing table ────────────────────────────────────────── */
 .billing-exec-input{width:68px;padding:4px 6px;border:1.5px solid #cbd5e1;border-radius:7px;font-size:.83rem;text-align:center;background:#f8fafc;transition:border-color .15s}
 .billing-exec-input:focus{border-color:#3b82f6;outline:none;background:#fff;box-shadow:0 0 0 2px #bfdbfe44}
@@ -14458,9 +14459,15 @@ function ordRenderOrders(project) {
                     ${o.boq_project ? `<a href="#boq/${o.boq_project.id}" onclick="event.preventDefault();setView('boq');boqOpenProject(${o.boq_project.id})" style="font-size:.65rem;color:#6d28d9;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block" title="${_esc(o.boq_project.name)}">📋 ${_esc(o.boq_project.name)}</a>` : ''}
                   </td>
                   <td style="padding:7px 6px;color:#718096;white-space:nowrap;font-size:.78rem">${o.order_date ? o.order_date.split('-').reverse().join('/') : '—'}</td>
-                  <td style="padding:5px 10px">
-                    <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8rem" title="${_esc(o.ordering_entity||'')}">${o.ordering_entity||'—'}</div>
-                    ${o.description?`<div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.7rem;color:#6b7280;margin-top:1px" title="${_esc(o.description)}">${_esc(o.description)}</div>`:''}
+                  <td style="padding:5px 10px;position:relative" class="ord-desc-cell">
+                    <div style="display:flex;align-items:flex-start;gap:4px">
+                      <div style="min-width:0;flex:1">
+                        <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8rem" title="${_esc(o.ordering_entity||'')}">${o.ordering_entity||'—'}</div>
+                        ${o.description?`<div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.7rem;color:#6b7280;margin-top:1px" title="${_esc(o.description)}">${_esc(o.description)}</div>`:`<div style="font-size:.7rem;color:#cbd5e1;margin-top:1px;font-style:italic">ללא תיאור</div>`}
+                      </div>
+                      <button onclick="ordEditDesc(${o.id})" title="ערוך תיאור" class="ord-desc-edit-btn"
+                        style="flex-shrink:0;border:none;background:none;cursor:pointer;font-size:.7rem;color:#cbd5e1;padding:1px 3px;border-radius:4px;line-height:1;opacity:0;transition:opacity .15s">✏️</button>
+                    </div>
                   </td>
                   <td style="padding:7px 8px;text-align:left;direction:ltr;font-weight:600;color:#1e3a5f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
                     ${o.amount_pre_vat!=null?'<span style="font-size:.72em;color:#9ca3af">₪</span>'+Math.round(o.amount_pre_vat).toLocaleString('he-IL'):'—'}
@@ -14676,6 +14683,46 @@ async function ordToggleInvoiced(orderId, val) {
 }
 
 // ── Delete order ──────────────────────────────────────────────────────────────
+function ordEditDesc(orderId) {
+  const o = _ordOrders.find(x => x.id === orderId);
+  if (!o) return;
+  document.getElementById('ord-edit-desc-id').value = orderId;
+  document.getElementById('ord-edit-desc-entity').value = o.ordering_entity || '';
+  document.getElementById('ord-edit-desc-text').value = o.description || '';
+  document.getElementById('ord-edit-desc-err').textContent = '';
+  document.getElementById('ord-edit-desc-overlay').style.display = 'flex';
+  setTimeout(() => document.getElementById('ord-edit-desc-text').focus(), 50);
+}
+function ordCloseEditDesc() {
+  document.getElementById('ord-edit-desc-overlay').style.display = 'none';
+}
+async function ordSaveEditDesc() {
+  const id = parseInt(document.getElementById('ord-edit-desc-id').value);
+  const o  = _ordOrders.find(x => x.id === id);
+  if (!o) return;
+  const entity = document.getElementById('ord-edit-desc-entity').value.trim();
+  const desc   = document.getElementById('ord-edit-desc-text').value.trim();
+  const btn    = document.getElementById('ord-edit-desc-save-btn');
+  btn.disabled = true; btn.textContent = '⏳ שומר...';
+  try {
+    const r = await fetch('/api/orders/' + id, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        orderNumber: o.order_number, orderDate: o.order_date,
+        orderingEntity: entity, description: desc,
+        amountPreVat: o.amount_pre_vat, isInvoiced: o.is_invoiced,
+        invoiceDate: o.invoice_date, invoiceNumber: o.invoice_number, notes: o.notes
+      })
+    });
+    if (!r.ok) throw new Error();
+    await ordSelectProject(_ordCurrentProjId);
+    ordCloseEditDesc();
+    _toast('תיאור עודכן', 'success');
+  } catch { document.getElementById('ord-edit-desc-err').textContent = 'שגיאה בשמירה'; }
+  finally { btn.disabled = false; btn.textContent = '💾 שמור'; }
+}
+
 async function ordDeleteOrder(orderId) {
   const o = _ordOrders.find(x => x.id === orderId);
   if (!await _confirm(`למחוק הזמנה ${o?.order_number||''} ?`, { title: 'מחיקת הזמנה', ok: 'מחק', type: 'delete' })) return;
@@ -15124,6 +15171,31 @@ function daReset() {
               onclick="rqViewerPrint()">🖨️ הדפס / PDF</button>
       <button class="rq-btn" style="background:#0F766E;color:#fff;border-color:#0F766E"
               onclick="const _id=window._rqvId;rqCloseViewer();rqLoadInto(_id)">✏️ ערוך</button>
+    </div>
+  </div>
+</div>
+
+<!-- Order description edit modal -->
+<div id="ord-edit-desc-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:400;align-items:center;justify-content:center;direction:rtl">
+  <div style="background:#fff;border-radius:14px;width:min(480px,95vw);box-shadow:0 8px 40px rgba(0,0,0,.18);padding:24px">
+    <div style="font-size:1rem;font-weight:700;color:#1e3a5f;margin-bottom:18px">✏️ עריכת תיאור הזמנה</div>
+    <input type="hidden" id="ord-edit-desc-id">
+    <div style="margin-bottom:12px">
+      <label style="font-size:.78rem;font-weight:600;color:#374151;display:block;margin-bottom:4px">גורם מזמין</label>
+      <input id="ord-edit-desc-entity" type="text"
+        style="width:100%;box-sizing:border-box;border:1px solid #d1d5db;border-radius:8px;padding:8px 10px;font-size:.85rem;font-family:inherit;direction:rtl">
+    </div>
+    <div style="margin-bottom:16px">
+      <label style="font-size:.78rem;font-weight:600;color:#374151;display:block;margin-bottom:4px">תיאור ההזמנה</label>
+      <textarea id="ord-edit-desc-text" rows="4"
+        style="width:100%;box-sizing:border-box;border:1px solid #d1d5db;border-radius:8px;padding:8px 10px;font-size:.85rem;font-family:inherit;resize:vertical;direction:rtl"></textarea>
+    </div>
+    <div id="ord-edit-desc-err" style="color:#dc2626;font-size:.78rem;margin-bottom:8px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-start">
+      <button id="ord-edit-desc-save-btn" onclick="ordSaveEditDesc()"
+        style="background:#1e3a5f;color:#fff;border:none;border-radius:8px;padding:8px 20px;font-size:.85rem;font-weight:600;cursor:pointer">💾 שמור</button>
+      <button onclick="ordCloseEditDesc()"
+        style="background:#f1f5f9;color:#374151;border:1px solid #e2e8f0;border-radius:8px;padding:8px 16px;font-size:.85rem;cursor:pointer">ביטול</button>
     </div>
   </div>
 </div>
