@@ -1220,7 +1220,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 /* ── BOQ grouped project list ─────────────────────────────── */
 .boq-list-search{width:100%;padding:9px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:.88rem;direction:rtl;outline:none;transition:border-color .15s,box-shadow .15s;background:#fff;box-sizing:border-box}
 .boq-list-search:focus{border-color:#3b82f6;box-shadow:0 0 0 3px #bfdbfe44}
-.boq-city-group{margin-bottom:5px;border-radius:12px;overflow:hidden;border:1.5px solid #e8effa}
+.boq-city-group{margin-bottom:10px;border-radius:12px;overflow:hidden;border:1.5px solid #e8effa}
 .boq-city-hdr{display:flex;align-items:center;gap:8px;padding:10px 15px;background:linear-gradient(135deg,#eff6ff,#f0f9ff);cursor:pointer;user-select:none;transition:background .15s}
 .boq-city-hdr:hover{background:linear-gradient(135deg,#dbeafe,#e0f2fe)}
 .boq-city-chevron{font-size:.62rem;color:#3b82f6;transition:transform .2s;flex-shrink:0;display:inline-block}
@@ -1232,13 +1232,13 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 .boq-city-rem-btn{border:none;background:none;color:#cbd5e1;font-size:.78rem;cursor:pointer;padding:2px 5px;border-radius:5px;transition:all .12s;flex-shrink:0}
 .boq-city-rem-btn:hover{color:#ef4444;background:#fee2e2}
 .boq-city-projects{background:#fff}
-.boq-proj-row{display:flex;align-items:center;gap:8px;padding:9px 14px 9px 28px;border-top:1px solid #f1f5f9;cursor:pointer;transition:background .12s;position:relative}
-.boq-proj-row:hover{background:#f8fafc}
+.boq-proj-row{display:flex;align-items:flex-start;gap:8px;padding:9px 14px;border-top:1px solid #e2e8f0;cursor:pointer;transition:background .12s;position:relative;background:#fff}
+.boq-proj-row:hover{background:#f5f9ff}
 .boq-proj-row:hover .boq-proj-acts{opacity:1}
-.boq-proj-icon{font-size:.88rem;flex-shrink:0;opacity:.6;align-self:flex-start;margin-top:2px}
-.boq-proj-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.boq-proj-dot{width:7px;height:7px;border-radius:50%;background:#93c5fd;flex-shrink:0;margin-top:5px}
+.boq-proj-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .boq-proj-name{font-weight:600;font-size:.86rem;color:#1e3a5f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.boq-proj-desc{font-size:.68rem;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none;display:block}
+.boq-proj-desc{font-size:.67rem;color:#1e40af;background:#dbeafe;border-radius:5px;padding:2px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none;display:inline-block;max-width:100%;align-self:flex-start}
 .boq-proj-ord-link.ci-datasheet{font-size:.68rem;padding:1px 7px;border-radius:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:inline-block;margin-top:2px;align-self:flex-start;width:fit-content}
 .boq-proj-num{font-size:.7rem;color:#94a3b8;flex-shrink:0;white-space:nowrap;align-self:flex-start}
 .boq-status-chip{font-size:.65rem;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap;flex-shrink:0}
@@ -1250,21 +1250,24 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 .boq-no-city-hdr{display:flex;align-items:center;gap:7px;padding:8px 15px;background:#fffbeb;font-weight:700;font-size:.83rem;color:#92400e}
 .boq-list-empty{color:#94a3b8;text-align:center;padding:48px 20px;font-size:.9rem;line-height:1.6}
 /* ── Orders city tree ─────────────────────────────────────── */
-.ord-city-group{margin-bottom:3px}
-.ord-city-row{display:flex;align-items:center;gap:5px;padding:7px 9px;border-radius:8px;background:#fef3f2;cursor:pointer;transition:background .13s;border-right:2.5px solid transparent}
-.ord-city-row:hover{background:#fee2e2}
-.ord-city-row.active{background:#fee2e2;border-right-color:#CC1A1A}
+.ord-city-group{margin-bottom:14px}
+.ord-city-row{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:6px;cursor:pointer;transition:background .13s}
+.ord-city-row:hover{background:#fef2f2}
+.ord-city-row.active{background:#fef2f2}
 .ord-city-row:hover .ord-row-acts,.ord-proj-row:hover .ord-row-acts{opacity:1}
 .ord-city-row .ord-row-acts,.ord-proj-row .ord-row-acts{opacity:0;transition:opacity .13s}
-.ord-city-name{font-size:.79rem;font-weight:800;color:#991b1b;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.ord-city-plus{border:none;background:none;color:#CC1A1A;cursor:pointer;font-size:.76rem;font-weight:800;padding:1px 5px;border-radius:5px;flex-shrink:0;transition:background .1s;line-height:1}
+.ord-city-name{font-size:.68rem;font-weight:800;color:#991b1b;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;letter-spacing:.07em;text-transform:uppercase}
+.ord-city-plus{border:none;background:none;color:#CC1A1A;cursor:pointer;font-size:.8rem;font-weight:700;padding:0 5px;border-radius:5px;flex-shrink:0;transition:background .1s;line-height:1}
 .ord-city-plus:hover{background:#fecaca}
-.ord-proj-row{display:flex;align-items:center;gap:5px;padding:6px 8px 6px 16px;border-radius:6px;cursor:pointer;transition:background .12s;border-right:2px solid transparent}
-.ord-proj-row:hover{background:#f8fafc}
-.ord-proj-row.active{background:#dbeafe;border-right-color:#3b82f6}
-.ord-proj-name{font-size:.75rem;color:#374151;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ord-proj-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:7px;cursor:pointer;transition:all .12s;margin:2px 0;background:#f8fafc;border:1px solid #e2e8f0}
+.ord-proj-row:hover{background:#f0f4ff;border-color:#c7d7f9}
+.ord-proj-row.active{background:#eff6ff;border-color:#bfdbfe}
+.ord-proj-dot{width:7px;height:7px;border-radius:50%;background:#94a3b8;flex-shrink:0;transition:background .12s}
+.ord-proj-row:hover .ord-proj-dot{background:#6366f1}
+.ord-proj-row.active .ord-proj-dot{background:#3b82f6}
+.ord-proj-name{font-size:.77rem;font-weight:600;color:#374151;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .ord-proj-row.active .ord-proj-name{font-weight:700;color:#1e3a5f}
-.ord-proj-client{font-size:.65rem;color:#94a3b8;padding:0 8px 3px 16px;margin-top:-2px}
+.ord-proj-client{font-size:.64rem;color:#a0aec0;padding:0 24px 8px 0;margin-top:-1px}
 .ord-row-acts{display:flex;gap:1px;flex-shrink:0}
 .ord-row-acts button{border:none;background:none;cursor:pointer;font-size:.65rem;padding:2px 3px;border-radius:4px;color:#cbd5e1;transition:all .1s;line-height:1}
 .ord-row-acts button:hover{background:#f1f5f9;color:#64748b}
@@ -1723,6 +1726,15 @@ tr:hover .pl-row-ds-btn{opacity:.6}
       <div id="catalog-cat-pills" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"></div>
       <button class="btn-cat" onclick="openCatalogCatManager()" title="ניהול קטגוריות קטלוג">🏷️ קטגוריות</button>
       <button class="btn-cat" onclick="openImportModal()" title="ייבוא מקטים מקובץ Excel" style="background:#eef4ff;color:var(--blue);border-color:#c3cdff">📥 ייבוא מ-Excel</button>
+      <select onchange="setCatalogSort(this.value)" title="מיון"
+        style="border:1.5px solid #e2e8f0;border-radius:8px;padding:5px 8px;font-size:.78rem;color:#374151;background:#fff;cursor:pointer;outline:none;direction:rtl">
+        <option value="default">מיון: ברירת מחדל</option>
+        <option value="name">שם א-ת</option>
+        <option value="sku">מקט</option>
+        <option value="cat">קטגוריה</option>
+        <option value="cost_asc">עלות ↑</option>
+        <option value="cost_desc">עלות ↓</option>
+      </select>
       <div class="catalog-view-toggle">
         <button id="cv-grid" onclick="setCatalogViewMode('grid')" title="תצוגת כרטיסים">⊞</button>
         <button id="cv-list" class="active" onclick="setCatalogViewMode('list')" title="תצוגת שורות">☰</button>
@@ -3420,6 +3432,7 @@ function toggleCatChild(id){
 }
 let _cmPlKey; // pending pricelist link in catalog modal (undefined=not loaded yet)
 let catalogViewMode='list'; // 'grid' | 'list'
+let catalogSortBy='default'; // 'default' | 'name' | 'sku' | 'cat' | 'cost_asc' | 'cost_desc'
 let pendingDelId=null, editId=null;
 let catChartInst, priChartInst;
 let dragType=null;   // 'reorder' | 'reparent' | 'kanban'
@@ -5424,7 +5437,7 @@ function renderCatalogCatPills(){
   if(!el) return;
   const allCats=['all',...catalogCats];
   el.innerHTML=allCats.map(c=>`<button class="cat-filter-pill${catalogCatFilter===c?' active':''}"
-    onclick="setCatalogCatFilter(${JSON.stringify(c)})">${c==='all'?'הכל':_esc(c)}</button>`).join('');
+    onclick="setCatalogCatFilter('${c.replace(/'/g,"\\'")}')">${c==='all'?'הכל':_esc(c)}</button>`).join('');
 }
 
 function setCatalogCatFilter(cat){
@@ -5438,6 +5451,20 @@ function catalogMatches(item){
   if(catalogCatFilter!=='all'&&item.cat!==catalogCatFilter) return false;
   if(!q) return true;
   return fuzzyMatchAll(q, item.sku, item.name, item.desc||'', item.cat||'');
+}
+
+function setCatalogSort(val){
+  catalogSortBy=val;
+  renderCatalog();
+}
+function _applyCatalogSort(items){
+  const arr=[...items];
+  if(catalogSortBy==='name')      arr.sort((a,b)=>(a.name||'').localeCompare(b.name||'','he'));
+  else if(catalogSortBy==='sku')  arr.sort((a,b)=>(a.sku||'').localeCompare(b.sku||''));
+  else if(catalogSortBy==='cat')  arr.sort((a,b)=>(a.cat||'').localeCompare(b.cat||'','he'));
+  else if(catalogSortBy==='cost_asc')  arr.sort((a,b)=>(a.cost||0)-(b.cost||0));
+  else if(catalogSortBy==='cost_desc') arr.sort((a,b)=>(b.cost||0)-(a.cost||0));
+  return arr;
 }
 
 function setCatalogViewMode(mode){
@@ -5456,7 +5483,7 @@ function _catalogCatBadge(item,catColors){
 function renderCatalog(){
   const wrap=document.getElementById('catalog-grid');
   if(!wrap) return;
-  const filtered=catalogItems.filter(catalogMatches);
+  const filtered=_applyCatalogSort(catalogItems.filter(catalogMatches));
   const catColors=[
     {bg:'#dbeafe',tx:'#1e40af'},{bg:'#dcfce7',tx:'#166534'},
     {bg:'#ede9fe',tx:'#5b21b6'},{bg:'#ffedd5',tx:'#9a3412'},
@@ -11328,7 +11355,7 @@ let _boqCustomCityTabs   = JSON.parse(localStorage.getItem('boqCustomCities')||'
 let _boqCollapsed        = new Set();
 
 // ── Sidebar projects accordion ────────────────────────────────────────────────
-let _snavSubsOpen = false;
+var _snavSubsOpen = false;
 function _snavSetSubsOpen(open) {
   _snavSubsOpen = open;
   const subs    = document.getElementById('snav-proj-subs');
@@ -11496,7 +11523,7 @@ function renderBoqProjects(){
       : '';
     const nameEsc = p.name.replace(/'/g,"\\'");
     return `<div class="boq-proj-row" onclick="boqOpenProject(${p.id})">
-      <span class="boq-proj-icon">📁</span>
+      <div class="boq-proj-dot"></div>
       <div class="boq-proj-main">
         <div style="display:flex;align-items:center;gap:6px;min-width:0">
           <span class="boq-proj-name">${_esc(p.name)}</span>
@@ -11555,7 +11582,7 @@ function renderBoqProjects(){
     html += `<div class="boq-city-group" id="${siteId}">
       <div class="boq-city-hdr" onclick="boqToggleCityGroup('${siteEsc}')">
         <span class="boq-city-chevron${collapsed?' collapsed':''}" id="chev_${siteId}">▼</span>
-        <span class="boq-city-hdr-name">🏙 ${_esc(site)}</span>
+        <span class="boq-city-hdr-name">${_esc(site)}</span>
         ${projs.length?`<span class="boq-city-count">${projs.length}</span>`:''}
         <button class="boq-city-add-btn" onclick="event.stopPropagation();boqOpenNewProjectForCity('${siteEsc}')" title="פרויקט חדש">+ פרויקט</button>
         ${isCustom&&!projs.length?`<button class="boq-city-rem-btn" onclick="event.stopPropagation();boqRemoveCityTab('${siteEsc}',event)" title="הסר עיר">✕</button>`:''}
@@ -14217,7 +14244,7 @@ function ordRenderCityTree() {
       const isActive = _ordCurrentProjId === p.id && !_ordCurrentCityView;
       const pEsc = p.name.replace(/'/g,"\\'");
       return `<div class="ord-proj-row${isActive?' active':''}" onclick="ordSelectProject(${p.id})">
-        <span style="font-size:.72rem;opacity:.5;flex-shrink:0">📁</span>
+        <div class="ord-proj-dot"></div>
         <span class="ord-proj-name">${p.name}</span>
         <div class="ord-row-acts">
           <button onclick="event.stopPropagation();ordOpenProjModal(${city.id},${p.id})" title="ערוך">✏️</button>
@@ -14228,7 +14255,7 @@ function ordRenderCityTree() {
     }).join('');
     return `<div class="ord-city-group">
       <div class="ord-city-row${isCityActive?' active':''}" onclick="ordSelectCity(${city.id})">
-        <span style="font-size:.8rem;flex-shrink:0">🏙</span>
+        <span style="width:3px;height:12px;background:#CC1A1A;border-radius:2px;flex-shrink:0;display:inline-block"></span>
         <span class="ord-city-name">${city.name}</span>
         <button class="ord-city-plus" onclick="event.stopPropagation();ordOpenProjModal(${city.id})" title="+ פרויקט">+</button>
         <div class="ord-row-acts">
