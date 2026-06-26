@@ -4782,6 +4782,7 @@ function learnRenderCard(){
   if(prev) prev.disabled=_learnIdx===0;
   if(next) next.disabled=_learnIdx===list.length-1;
 
+  const itemQty = item.quantity || 1;
   const comps=(item.components||[])
     .filter(c=>c.label||(c.unit_price>0)||c.quantity_formula==='__variable__')
     .map(c=>({
@@ -4789,7 +4790,7 @@ function learnRenderCard(){
       label: c.label||'',
       unitPrice: c.unit_price||0,
       currency: c.currency||'ILS',
-      quantity: c.quantity||1,
+      quantity: Math.round((c.quantity||1) / itemQty * 1000) / 1000,
       formula: c.quantity_formula||null,
       variable: c.quantity_formula==='__variable__'
     }));
@@ -4854,28 +4855,15 @@ async function learnConfirm(itemId){
   const btn=document.querySelector('.bl-btn-confirm');
   if(btn){ btn.disabled=true; btn.textContent='שומר...'; }
   try {
-    const r=await fetch('/api/boq/items/'+itemId+'/components',{
-      method:'PUT',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({components:_learnDraft.components})
-    });
-    if(!r.ok) throw new Error(r.status);
     if(_learnDraft.templateId){
-      await fetch('/api/boq/templates/'+_learnDraft.templateId+'/sync-prices',{
-        method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({itemId})
+      // save per-unit costs to template only — don't touch the item's project components
+      const r=await fetch('/api/boq/templates/'+_learnDraft.templateId+'/confirm',{
+        method:'PUT',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({components_json:JSON.stringify(_learnDraft.components)})
       });
+      if(!r.ok) throw new Error(r.status);
     }
-    const globalItem=_learnItems.find(x=>x.id===itemId);
-    if(globalItem) globalItem.components=_learnDraft.components.map(c=>({
-      component_key:c.key, label:c.label,
-      unit_price:c.variable?0:(c.unitPrice||0),
-      currency:c.currency||'ILS',
-      quantity:c.quantity||1,
-      quantity_formula:c.variable?'__variable__':(c.formula||null)
-    }));
-    _learnUpdateStats();
-    showToast('נשמר ✓','success');
+    showToast('למידה נשמרה ✓','success');
     learnNav(1);
   } catch(e){ showToast('שגיאת שמירה','error'); }
   finally{ if(btn){ btn.disabled=false; btn.textContent='✓ שמור ועבור הבא →'; } }
