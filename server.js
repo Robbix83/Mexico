@@ -2945,9 +2945,10 @@ app.post('/api/boq/projects/:id/auto-price/apply', requireAdmin, (req, res) => {
       if (!match) continue;
       let comps; try { comps = JSON.parse(match.template.components_json || '[]'); } catch { comps = []; }
       db.deleteBoqComponentsByItem(itemId);
+      const itemQty = item.quantity || 1;
       comps.forEach((c, idx) => {
-        let qty = c.quantity || 1;
-        if (c.formula && !c.variable) { try { qty = Function('item_qty', `return ${c.formula}`)(item.quantity || 1); } catch { qty = 1; } }
+        let qty = (c.quantity || 1) * itemQty;
+        if (c.formula && !c.variable) { try { qty = Function('item_qty', `return ${c.formula}`)(itemQty); } catch { qty = (c.quantity || 1) * itemQty; } }
         // variable components: price=0, formula='__variable__' as a persistent flag
         const formula = c.variable ? '__variable__' : (c.formula || null);
         const price   = c.variable ? 0 : (c.unitPrice || 0);
