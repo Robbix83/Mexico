@@ -657,7 +657,7 @@ app.post('/api/users/:id/unlock', requireAdmin, (req, res) => {
 app.put('/api/users/:id/sections', requireAdmin, (req, res) => {
   const id = parseInt(req.params.id);
   const { sections } = req.body;
-  const valid = ['list', 'kanban', 'catalog', 'pricelist', 'warehouse', 'docpack', 'requisition', 'boq', 'budget', 'orders'];
+  const valid = ['list', 'kanban', 'catalog', 'pricelist', 'warehouse', 'docpack', 'requisition', 'boq', 'budget', 'orders', 'planning'];
   if (!Array.isArray(sections) || sections.some(s => !valid.includes(s)))
     return res.status(400).json({ error: 'Invalid sections value' });
   db.setSections(id, sections);
@@ -1561,6 +1561,119 @@ app.patch('/api/docpacks/:id/files/:fileId', requireAdmin, (req, res) => {
                                           fields.kind       = req.body.kind;
   db.updateDocPackFileMeta(fileId, fields);
   res.json({ ok: true });
+});
+
+// ── Planning portfolios (תיק תכנון / תיעוד) ──────────────────────────────────
+
+const PLANNING_UPLOADS_DIR = path.join(path.dirname(docpack.UPLOADS_DIR), 'planning_uploads');
+if (!fs.existsSync(PLANNING_UPLOADS_DIR)) fs.mkdirSync(PLANNING_UPLOADS_DIR, { recursive: true });
+const PLANNING_STAGING = path.join(PLANNING_UPLOADS_DIR, '_staging');
+if (!fs.existsSync(PLANNING_STAGING)) fs.mkdirSync(PLANNING_STAGING, { recursive: true });
+
+const planningUpload = multer({
+  dest: PLANNING_STAGING,
+  limits: { fileSize: PER_FILE_MAX_BYTES },
+  fileFilter: (_req, file, cb) => {
+    if (/\.svg$/i.test(file.originalname || '') || /svg/i.test(file.mimetype || ''))
+      return cb(new Error('SVG אסור'));
+    const okExt  = ALLOWED_EXT.test(file.originalname || '');
+    const okMime = /^(image|video)\//i.test(file.mimetype || '') ||
+                   /pdf|excel|spreadsheet|word|presentation|zip|csv|octet-stream/i.test(file.mimetype || '');
+    if (okExt || okMime) return cb(null, true);
+    cb(new Error('סוג קובץ אסור: ' + (file.originalname || file.mimetype)));
+  },
+});
+
+function planningFilePath(portfolioId, filename) {
+  const dir = path.join(PLANNING_UPLOADS_DIR, String(portfolioId));
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  return path.join(dir, filename);
+}
+
+app.get('/api/planning', requireAuth, (req, res) => {
+  res.json(db.listPlanningPortfolios());
+});
+
+app.post('/api/planning', requireAdmin, (req, res) => {
+  const { name, project_number, client, site, date } = req.body;
+  if (!name?.trim()) return res.status(400).json({ error: 'שם חסר' });
+  const r = db.createPlanningPortfolio(name.trim(), project_number, client, site, date, req.user.username);
+  const portfolio = db.getPlanningPortfolio(r.lastInsertRowid);
+  db.logAudit(req.user.id, req.user.username, 'create_planning', `id=${portfolio.id} name=${portfolio.name}`, getClientIp(req), '');
+  res.json(portfolio);
+});
+
+app.get('/api/planning/:id', requireAuth, (req, res) => {
+  const portfolio = db.getPlanningPortfolio(parseInt(req.params.id));
+  if (!portfolio) return res.status(404).json({ error: 'לא נמצא' });
+  res.json({ ...portfolio, files: db.listPlanningFiles(portfolio.id) });
+});
+
+app.put('/api/planning/:id', requireAdmin, (req, res) => {
+  const id = parseInt(req.params.id);
+  if (!db.getPlanningPortfolio(id)) return res.status(404).json({ error: 'לא נמצא' });
+  db.updatePlanningPortfolio(id, req.body);
+  res.json({ ok: true });
+});
+
+app.delete('/api/planning/:id', requireAdmin, (req, res) => {
+  const id = parseInt(req.params.id);
+  if (!db.getPlanningPortfolio(id)) return res.status(404).json({ error: 'לא נמצא' });
+  db.listPlanningFiles(id).forEach(f => {
+    try { fs.unlinkSync(planningFilePath(id, f.filename)); } catch {}
+  });
+  db.deletePlanningPortfolio(id);
+  db.logAudit(req.user.id, req.user.username, 'delete_planning', `id=${id}`, getClientIp(req), '');
+  res.json({ ok: true });
+});
+
+app.post('/api/planning/:id/files', requireAdmin, planningUpload.single('file'), (req, res) => {
+  const portfolioId = parseInt(req.params.id);
+  if (!db.getPlanningPortfolio(portfolioId)) {
+    if (req.file) try { fs.unlinkSync(req.file.path); } catch {}
+    return res.status(404).json({ error: 'לא נמצא' });
+  }
+  if (!req.file) return res.status(400).json({ error: 'קובץ חסר' });
+  req.file.originalname = fixUtf8Filename(req.file.originalname);
+  const section = String(req.body.section || 'general');
+  const extMatch = (req.file.originalname || '').match(/\.([a-z0-9]{2,5})$/i);
+  const ext = (extMatch ? extMatch[1] : 'bin').toLowerCase();
+  const newName = `${uuidv4()}.${ext}`;
+  const destPath = planningFilePath(portfolioId, newName);
+  try { fs.renameSync(req.file.path, destPath); }
+  catch (e) {
+    try { fs.unlinkSync(req.file.path); } catch {}
+    return res.status(500).json({ error: 'שגיאת שמירת קובץ' });
+  }
+  const r = db.addPlanningFile({
+    portfolioId, section, filename: newName,
+    originalName: req.file.originalname,
+    mime: req.file.mimetype, size: req.file.size,
+    caption: req.body.caption || '',
+  });
+  res.json(db.getPlanningFile(r.lastInsertRowid));
+});
+
+app.delete('/api/planning/:id/files/:fileId', requireAdmin, (req, res) => {
+  const portfolioId = parseInt(req.params.id);
+  const fileId      = parseInt(req.params.fileId);
+  const file = db.getPlanningFile(fileId);
+  if (!file || file.portfolio_id !== portfolioId) return res.status(404).json({ error: 'לא נמצא' });
+  try { fs.unlinkSync(planningFilePath(portfolioId, file.filename)); } catch {}
+  db.deletePlanningFile(fileId);
+  res.json({ ok: true });
+});
+
+app.get('/api/planning/:id/files/:fileId', requireAuth, (req, res) => {
+  const portfolioId = parseInt(req.params.id);
+  const fileId      = parseInt(req.params.fileId);
+  const file = db.getPlanningFile(fileId);
+  if (!file || file.portfolio_id !== portfolioId) return res.status(404).json({ error: 'לא נמצא' });
+  const diskPath = planningFilePath(portfolioId, file.filename);
+  if (!fs.existsSync(diskPath)) return res.status(404).json({ error: 'קובץ לא נמצא' });
+  res.setHeader('Content-Type', file.mime || 'application/octet-stream');
+  res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(file.original_name)}`);
+  fs.createReadStream(diskPath).pipe(res);
 });
 
 // ── Datasheet search (autocomplete for equipment "model" inputs) ──
@@ -2579,6 +2692,274 @@ app.post('/api/boq/templates/:id/sync-prices', requireSection('boq'), (req, res)
   }
   db.updateBoqTemplate(tmpl.id, { name: tmpl.name, keywordsJson: tmpl.keywords_json, componentsJson: JSON.stringify(tmplComps) });
   res.json({ ok: true, syncedCount: liveComps.length });
+});
+
+// ── Cost Learning ──
+
+// GET /api/boq/insights — all templates sorted for review
+app.get('/api/boq/insights', requireAdmin, (req, res) => {
+  res.json(db.listBoqTemplatesForReview());
+});
+
+// PUT /api/boq/items/:id/components — replace all components for an item (from learning view)
+app.put('/api/boq/items/:id/components', requireAdmin, (req, res) => {
+  const itemId = parseInt(req.params.id);
+  const { components } = req.body;
+  if (!Array.isArray(components)) return res.status(400).json({ error: 'components array required' });
+  const item = db.db.prepare('SELECT * FROM boq_items WHERE id=?').get(itemId);
+  if (!item) return res.status(404).json({ error: 'item not found' });
+  db.db.transaction(() => {
+    db.db.prepare('DELETE FROM boq_components WHERE item_id=?').run(itemId);
+    components.forEach((c, i) => {
+      const isVar = !!c.variable;
+      db.db.prepare(`INSERT INTO boq_components
+        (item_id, component_key, label, unit_price, currency, quantity, quantity_formula, sort_order)
+        VALUES (?,?,?,?,?,?,?,?)`)
+        .run(itemId, c.key||('c'+i), c.label||'', isVar?0:(c.unitPrice||0),
+          c.currency||'ILS', c.quantity||1, isVar?'__variable__':(c.formula||null), i);
+    });
+    if (item.template_id) {
+      db.db.prepare(`UPDATE boq_component_templates SET trained_count=(
+        SELECT COUNT(DISTINCT i2.id) FROM boq_items i2
+        JOIN boq_components c2 ON c2.item_id=i2.id WHERE i2.template_id=?
+      ) WHERE id=?`).run(item.template_id, item.template_id);
+    }
+  })();
+  res.json({ ok: true });
+});
+
+// GET /api/boq/insights/items — all BOQ items with their current components (for item-level learning)
+app.get('/api/boq/insights/items', requireAdmin, (req, res) => {
+  const items = db.db.prepare(`
+    SELECT i.id, i.description, i.item_number, i.quantity, i.unit, i.template_id,
+           p.id AS project_id, p.name AS project_name,
+           t.name AS template_name
+    FROM boq_items i
+    JOIN boq_projects p ON p.id = i.project_id
+    LEFT JOIN boq_component_templates t ON t.id = i.template_id
+    WHERE i.is_section = 0
+    ORDER BY p.updated_at DESC, i.sort_order ASC
+  `).all();
+  const allComps = db.db.prepare(`
+    SELECT c.* FROM boq_components c
+    JOIN boq_items i ON i.id = c.item_id
+    WHERE i.is_section = 0
+    ORDER BY c.sort_order ASC
+  `).all();
+  const compMap = {};
+  for (const c of allComps) {
+    if (!compMap[c.item_id]) compMap[c.item_id] = [];
+    compMap[c.item_id].push(c);
+  }
+  res.json(items.map(item => ({ ...item, components: compMap[item.id] || [] })));
+});
+
+// POST /api/boq/insights/extract — learn from existing BOQ items with components
+app.post('/api/boq/insights/extract', requireAdmin, (req, res) => {
+  const rows = db.listAllItemsWithComponents();
+  // Group rows by item_id → { item_id, description, template_id, components[] }
+  const byItem = new Map();
+  for (const r of rows) {
+    if (!byItem.has(r.item_id)) byItem.set(r.item_id, { description: r.description, template_id: r.template_id, components: [] });
+    byItem.get(r.item_id).components.push({ key: r.component_key, label: r.label, unit_price: r.unit_price, currency: r.currency, quantity: r.quantity, formula: r.quantity_formula });
+  }
+  // Group items by template_id (for items with a template)
+  const byTemplate = new Map(); // templateId → [items]
+  const unlinked = [];
+  for (const [, item] of byItem) {
+    if (item.template_id) {
+      if (!byTemplate.has(item.template_id)) byTemplate.set(item.template_id, []);
+      byTemplate.get(item.template_id).push(item);
+    } else {
+      unlinked.push(item);
+    }
+  }
+  let updated = 0, created = 0, skipped = 0;
+  // For template-linked items: compute averaged component prices
+  for (const [tmplId, items] of byTemplate) {
+    const tmpl = db.getBoqTemplate(tmplId);
+    if (!tmpl) { skipped++; continue; }
+    let existingComps;
+    try { existingComps = JSON.parse(tmpl.components_json || '[]'); } catch { existingComps = []; }
+    // Aggregate: sum unit_price per component_key, count occurrences
+    const agg = new Map(); // key → { labels:[], sum: 0, count: 0, currency, quantity, formula }
+    for (const item of items) {
+      for (const c of item.components) {
+        if (!agg.has(c.key)) agg.set(c.key, { labels: [], sum: 0, count: 0, currency: c.currency, quantity: c.quantity, formula: c.formula });
+        const a = agg.get(c.key);
+        a.labels.push(c.label);
+        a.sum += c.unit_price;
+        a.count++;
+      }
+    }
+    // Build merged components: keep existing labels/keys, update prices with averages
+    const byKey = new Map(existingComps.map((c, i) => [c.key, { ...c, sort: i }]));
+    for (const [key, a] of agg) {
+      const avgPrice = Math.round(a.sum / a.count * 100) / 100;
+      if (byKey.has(key)) {
+        byKey.get(key).unitPrice = avgPrice;
+      } else {
+        const label = a.labels.reduce((acc, l) => { acc[l] = (acc[l] || 0) + 1; return acc; }, {});
+        const mostCommon = Object.entries(label).sort((x, y) => y[1] - x[1])[0][0];
+        byKey.set(key, { key, label: mostCommon, unitPrice: avgPrice, currency: a.currency, quantity: a.quantity, formula: a.formula || null, sort: byKey.size });
+      }
+    }
+    const merged = Array.from(byKey.values()).sort((a, b) => a.sort - b.sort);
+    db.updateBoqTemplateTraining(tmplId, JSON.stringify(merged), items.length);
+    updated++;
+  }
+  // For unlinked items: try keyword-match to existing template, else create proposed
+  const allTemplates = db.listBoqTemplates();
+  function normalizeDesc(desc) {
+    return (desc || '').replace(/[\d\-./()]/g, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 4).join(' ');
+  }
+  function matchTemplate(desc, templates) {
+    const lower = desc.toLowerCase();
+    for (const t of templates) {
+      let kws; try { kws = JSON.parse(t.keywords_json || '[]'); } catch { kws = []; }
+      if (kws.some(k => lower.includes(k.toLowerCase()))) return t;
+    }
+    return null;
+  }
+  // Group unlinked items by normalized description
+  const byDesc = new Map();
+  for (const item of unlinked) {
+    const key = normalizeDesc(item.description);
+    if (!byDesc.has(key)) byDesc.set(key, { desc: item.description, items: [] });
+    byDesc.get(key).items.push(item);
+  }
+  for (const [, group] of byDesc) {
+    const existing = matchTemplate(group.desc, allTemplates);
+    if (existing) {
+      // Treat like template-linked — add to byTemplate logic
+      const agg = new Map();
+      for (const item of group.items) {
+        for (const c of item.components) {
+          if (!agg.has(c.key)) agg.set(c.key, { labels: [], sum: 0, count: 0, currency: c.currency, quantity: c.quantity, formula: c.formula });
+          const a = agg.get(c.key);
+          a.labels.push(c.label); a.sum += c.unit_price; a.count++;
+        }
+      }
+      let existingComps; try { existingComps = JSON.parse(existing.components_json || '[]'); } catch { existingComps = []; }
+      const byKey = new Map(existingComps.map((c, i) => [c.key, { ...c, sort: i }]));
+      for (const [key, a] of agg) {
+        const avgPrice = Math.round(a.sum / a.count * 100) / 100;
+        if (byKey.has(key)) { byKey.get(key).unitPrice = avgPrice; }
+        else { byKey.set(key, { key, label: a.labels[0], unitPrice: avgPrice, currency: a.currency, quantity: a.quantity, formula: a.formula || null, sort: byKey.size }); }
+      }
+      const merged = Array.from(byKey.values()).sort((a, b) => a.sort - b.sort);
+      db.updateBoqTemplateTraining(existing.id, JSON.stringify(merged), (existing.trained_count || 0) + group.items.length);
+      updated++;
+    } else {
+      // Create proposed template from the description
+      const agg = new Map();
+      for (const item of group.items) {
+        for (const c of item.components) {
+          if (!agg.has(c.key)) agg.set(c.key, { labels: [], sum: 0, count: 0, currency: c.currency, quantity: c.quantity, formula: c.formula });
+          const a = agg.get(c.key);
+          a.labels.push(c.label); a.sum += c.unit_price; a.count++;
+        }
+      }
+      const comps = Array.from(agg.entries()).map(([key, a], sort) => {
+        const label = Object.entries(a.labels.reduce((acc, l) => { acc[l] = (acc[l] || 0) + 1; return acc; }, {})).sort((x, y) => y[1] - x[1])[0][0];
+        return { key, label, unitPrice: Math.round(a.sum / a.count * 100) / 100, currency: a.currency, quantity: a.quantity, formula: a.formula || null, sort };
+      });
+      const words = normalizeDesc(group.desc).split(' ').filter(Boolean);
+      db.createBoqTemplateProposed({ name: group.desc.slice(0, 50), keywordsJson: JSON.stringify(words), componentsJson: JSON.stringify(comps), city: null, trainedCount: group.items.length });
+      created++;
+    }
+  }
+  res.json({ ok: true, updated, created, skipped });
+});
+
+// PUT /api/boq/templates/:id/confirm — user confirmed/edited a template
+app.put('/api/boq/templates/:id/confirm', requireAdmin, (req, res) => {
+  const id = parseInt(req.params.id);
+  const tmpl = db.getBoqTemplate(id);
+  if (!tmpl) return res.status(404).json({ error: 'Not found' });
+  const { components_json, name, keywords_json } = req.body;
+  if (components_json !== undefined) db.confirmBoqTemplate(id, components_json);
+  if (name || keywords_json) db.updateBoqTemplate(id, { name: name || tmpl.name, keywordsJson: keywords_json || tmpl.keywords_json, componentsJson: components_json || tmpl.components_json, city: tmpl.city });
+  res.json({ ok: true });
+});
+
+// Helper: find best template match for an item description
+function _findBestTemplate(desc, templateId, templates) {
+  if (templateId) {
+    const t = templates.find(t => t.id === templateId);
+    if (t) return { template: t, confidence: 'high' };
+  }
+  const lower = (desc || '').toLowerCase();
+  for (const t of templates) {
+    if (t.review_status !== 'active') continue;
+    let kws; try { kws = JSON.parse(t.keywords_json || '[]'); } catch { kws = []; }
+    if (kws.some(k => lower.includes(k.toLowerCase()))) return { template: t, confidence: 'medium' };
+  }
+  // Partial word match
+  const words = (desc || '').replace(/[\d\-./()]/g, ' ').split(/\s+/).filter(w => w.length > 2);
+  for (const t of templates) {
+    if (t.review_status !== 'active') continue;
+    const tLower = t.name.toLowerCase();
+    if (words.some(w => tLower.includes(w.toLowerCase()))) return { template: t, confidence: 'low' };
+  }
+  return null;
+}
+
+// POST /api/boq/projects/:id/auto-price — propose component fills (read-only)
+app.post('/api/boq/projects/:id/auto-price', requireAdmin, (req, res) => {
+  const project = db.getBoqProject(parseInt(req.params.id));
+  if (!project) return res.status(404).json({ error: 'Not found' });
+  const items = db.listBoqItemsWithoutComponents(project.id);
+  const templates = db.listBoqTemplatesForReview();
+  const proposals = items.map(item => {
+    const match = _findBestTemplate(item.description, item.template_id, templates);
+    if (!match) return { itemId: item.id, itemDesc: item.description, templateName: null, confidence: 'none', components: [] };
+    let comps; try { comps = JSON.parse(match.template.components_json || '[]'); } catch { comps = []; }
+    // Resolve quantity formulas using item.quantity
+    const resolved = comps.map(c => {
+      let qty = c.quantity || 1;
+      if (c.formula) {
+        try { qty = Function('item_qty', `return ${c.formula}`)(item.quantity || 1); } catch { qty = 1; }
+      }
+      return { ...c, resolvedQty: qty };
+    });
+    return { itemId: item.id, itemDesc: item.description, templateId: match.template.id, templateName: match.template.name, confidence: match.confidence, components: resolved };
+  });
+  res.json({ proposals });
+});
+
+// POST /api/boq/projects/:id/auto-price/apply — apply approved proposals
+app.post('/api/boq/projects/:id/auto-price/apply', requireAdmin, (req, res) => {
+  const project = db.getBoqProject(parseInt(req.params.id));
+  if (!project) return res.status(404).json({ error: 'Not found' });
+  const { itemIds } = req.body;
+  if (!Array.isArray(itemIds) || !itemIds.length) return res.status(400).json({ error: 'itemIds required' });
+  const templates = db.listBoqTemplatesForReview();
+  let applied = 0;
+  const tx = db.db.transaction(() => {
+    for (const rawId of itemIds) {
+      const itemId = parseInt(rawId);
+      const item = db.getBoqItem(itemId);
+      if (!item || item.project_id !== project.id) continue;
+      const match = _findBestTemplate(item.description, item.template_id, templates);
+      if (!match) continue;
+      let comps; try { comps = JSON.parse(match.template.components_json || '[]'); } catch { comps = []; }
+      db.deleteBoqComponentsByItem(itemId);
+      comps.forEach((c, idx) => {
+        let qty = c.quantity || 1;
+        if (c.formula && !c.variable) { try { qty = Function('item_qty', `return ${c.formula}`)(item.quantity || 1); } catch { qty = 1; } }
+        // variable components: price=0, formula='__variable__' as a persistent flag
+        const formula = c.variable ? '__variable__' : (c.formula || null);
+        const price   = c.variable ? 0 : (c.unitPrice || 0);
+        db.createBoqComponent({ itemId, componentKey: c.key || 'custom', label: c.label || '', unitPrice: price, currency: c.currency || 'ILS', quantity: qty, quantityFormula: formula, sortOrder: idx });
+      });
+      // Link template if not already linked
+      if (!item.template_id) db.updateBoqItemTemplate(itemId, match.template.id);
+      applied++;
+    }
+  });
+  tx();
+  res.json({ ok: true, applied });
 });
 
 // ── Import ──

@@ -1390,6 +1390,122 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 .rq-prev-vat{margin-top:10px;font-size:9pt;color:#b45309;font-weight:700;text-align:center;padding:6px;background:#fffbeb;border:1px dashed #f59e0b;border-radius:5px}
 .rq-prev-foot{margin-top:18px;font-size:8.5pt;color:#94a3b8;text-align:center;border-top:1px solid #e2e8f0;padding-top:8px}
 
+/* ── BOQ Cost Learning (בסיס ידע עלויות) ────────────────────────────────── */
+#boq-learn-view{display:flex;flex-direction:column;height:100%;overflow:hidden}
+.bl-toolbar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #e2e8f0;background:#fff;flex-shrink:0;flex-wrap:wrap}
+.bl-toolbar h2{margin:0;font-size:.95rem;font-weight:700;color:#1e3a5f;flex:1}
+.bl-stat{font-size:.73rem;color:#64748b;background:#f1f5f9;border-radius:10px;padding:3px 10px}
+.bl-stat strong{color:#1e3a5f}
+.bl-filter-bar{display:flex;gap:6px;padding:8px 16px;background:#f8fafc;border-bottom:1px solid #e2e8f0;flex-shrink:0;align-items:center;flex-wrap:wrap}
+.bl-filter-btn{border:1.5px solid #e2e8f0;background:#fff;border-radius:10px;padding:4px 12px;font-size:.75rem;font-weight:600;cursor:pointer;color:#64748b;transition:.15s}
+.bl-filter-btn.active{background:#1e3a5f;border-color:#1e3a5f;color:#fff}
+.bl-nav-bar{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:#f8fafc;border-bottom:1px solid #e2e8f0;flex-shrink:0}
+.bl-nav-counter{font-size:.8rem;color:#64748b;font-weight:600}
+.bl-nav-btn{border:1.5px solid #e2e8f0;background:#fff;border-radius:8px;padding:5px 14px;font-size:.78rem;cursor:pointer;color:#374151;font-weight:600;transition:.15s}
+.bl-nav-btn:hover:not(:disabled){background:#eff6ff;border-color:#3b82f6;color:#1d4ed8}
+.bl-nav-btn:disabled{opacity:.4;cursor:default}
+.bl-body{flex:1;overflow-y:auto;padding:20px;display:flex;justify-content:center;align-items:flex-start}
+.bl-card{background:#fff;border-radius:14px;width:min(100%,700px);box-shadow:0 2px 14px rgba(0,0,0,.08);border:1.5px solid #e2e8f0;overflow:hidden}
+.bl-card-hdr{background:linear-gradient(135deg,#1e3a5f,#2563eb);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
+.bl-card-title{font-size:.95rem;font-weight:700}
+.bl-card-meta{font-size:.72rem;color:#93c5fd;margin-top:2px}
+.bl-badge{display:inline-block;padding:2px 10px;border-radius:10px;font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.bl-badge-proposed{background:#fef9c3;color:#854d0e}
+.bl-badge-active{background:#dcfce7;color:#166534}
+.bl-kw-section{padding:10px 16px;background:#f0f9ff;border-bottom:1px solid #e0f2fe;font-size:.75rem;color:#0369a1}
+.bl-kw-section span{display:inline-block;margin:2px 3px;background:#bae6fd;border-radius:8px;padding:1px 8px;font-size:.68rem}
+.bl-comp-table{width:100%;border-collapse:collapse;font-size:.8rem}
+.bl-comp-table th{padding:6px 10px;background:#f8fafc;font-weight:600;color:#64748b;font-size:.7rem;text-align:right;border-bottom:2px solid #e2e8f0}
+.bl-comp-table td{padding:5px 6px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+.bl-comp-table tr:last-child td{border-bottom:none}
+.bl-comp-inp{width:100%;border:1px solid #e2e8f0;border-radius:5px;padding:4px 7px;font-size:.8rem;font-family:inherit;background:#fff}
+.bl-comp-inp:focus{outline:none;border-color:#3b82f6}
+.bl-comp-num{width:80px;text-align:right;direction:ltr}
+.bl-comp-formula{width:120px;font-size:.72rem;color:#6d28d9}
+.bl-var-chk{accent-color:#d97706;width:15px;height:15px;cursor:pointer;vertical-align:middle}
+.bl-var-badge{display:inline-block;font-size:.65rem;background:#fef9c3;color:#854d0e;border:1px solid #fde68a;border-radius:6px;padding:1px 6px;white-space:nowrap}
+.boq-var-badge{display:inline-block;font-size:.62rem;background:#fffbeb;color:#92400e;border:1px solid #fcd34d;border-radius:5px;padding:0 5px;margin-right:4px;vertical-align:middle}
+.bl-comp-del{border:none;background:none;cursor:pointer;color:#d1d5db;font-size:.85rem;padding:2px 6px}
+.bl-comp-del:hover{color:#ef4444}
+.bl-add-comp{margin:8px 16px 12px;width:calc(100% - 32px);padding:6px;border:1.5px dashed #cbd5e0;background:transparent;color:#64748b;border-radius:7px;cursor:pointer;font-size:.76rem}
+.bl-add-comp:hover{border-color:#3b82f6;color:#2563eb}
+.bl-card-footer{padding:12px 16px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center}
+.bl-btn-skip{border:1.5px solid #e2e8f0;background:#fff;color:#64748b;border-radius:8px;padding:7px 18px;font-size:.82rem;cursor:pointer;font-weight:600}
+.bl-btn-skip:hover{background:#f1f5f9}
+.bl-btn-confirm{border:none;background:#15803d;color:#fff;border-radius:8px;padding:8px 22px;font-size:.84rem;font-weight:700;cursor:pointer}
+.bl-btn-confirm:hover{background:#166534}
+.bl-empty{text-align:center;padding:60px 20px;color:#9ca3af;font-size:.9rem}
+
+/* ── Planning portfolios (תיק תכנון / תיעוד) ─────────────────────────────── */
+#planning-view{display:flex;flex-direction:column;height:100%;gap:0}
+.planning-toolbar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #e2e8f0;background:#fff;flex-shrink:0}
+.planning-toolbar h2{margin:0;font-size:1rem;font-weight:700;color:#1e3a5f;flex:1}
+.planning-two-panel{display:flex;flex:1;min-height:0;overflow:hidden}
+.planning-list-panel{width:280px;flex-shrink:0;border-left:1px solid #e2e8f0;overflow-y:auto;background:#f8fafc;display:flex;flex-direction:column}
+.planning-list-panel-hdr{padding:10px 14px;font-size:.72rem;font-weight:700;color:#6b7280;letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid #e2e8f0;flex-shrink:0}
+.planning-card{padding:10px 14px;border-bottom:1px solid #e9edf4;cursor:pointer;transition:background .12s}
+.planning-card:hover{background:#eef3fc}
+.planning-card.active{background:#dbeafe;border-right:3px solid #2563eb}
+.planning-card-name{font-size:.84rem;font-weight:700;color:#1e3a5f;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.planning-card-meta{font-size:.68rem;color:#6b7280}
+.planning-card-mode{display:inline-block;padding:1px 7px;border-radius:10px;font-size:.62rem;font-weight:700;margin-top:3px}
+.planning-card-mode.planning{background:#dbeafe;color:#1e40af}
+.planning-card-mode.documentation{background:#dcfce7;color:#166534}
+.planning-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#94a3b8;gap:8px;padding:24px;text-align:center}
+.planning-editor-panel{flex:1;overflow-y:auto;background:#fff}
+.planning-editor-hdr{padding:14px 20px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;background:#fff;z-index:2}
+.planning-editor-hdr h3{margin:0;font-size:1.05rem;font-weight:700;color:#1e3a5f;flex:1}
+.planning-editor-no-sel{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:#94a3b8;gap:10px}
+.planning-section{border:1px solid #e2e8f0;border-radius:10px;margin:14px 18px;overflow:hidden}
+.planning-section-hdr{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#f8fafc;cursor:pointer;user-select:none;border-bottom:1px solid transparent}
+.planning-section-hdr.open{border-bottom-color:#e2e8f0}
+.planning-section-hdr:hover{background:#eef3fc}
+.planning-section-title{font-size:.84rem;font-weight:700;color:#1e3a5f;flex:1}
+.planning-section-body{padding:14px}
+.planning-section-body textarea{width:100%;border:1px solid #e2e8f0;border-radius:7px;padding:9px 11px;font-size:.83rem;font-family:inherit;resize:vertical;min-height:90px;direction:rtl;color:#374151;outline:none;transition:border .15s}
+.planning-section-body textarea:focus{border-color:#93c5fd}
+.planning-input{width:100%;border:1px solid #e2e8f0;border-radius:7px;padding:7px 10px;font-size:.83rem;font-family:inherit;direction:rtl;color:#374151;outline:none;transition:border .15s}
+.planning-input:focus{border-color:#93c5fd}
+.planning-field-row{display:flex;gap:10px;margin-bottom:10px;align-items:flex-end;flex-wrap:wrap}
+.planning-field{display:flex;flex-direction:column;gap:4px;flex:1;min-width:120px}
+.planning-field label{font-size:.7rem;font-weight:600;color:#6b7280}
+.planning-boq-table{width:100%;border-collapse:collapse;font-size:.8rem}
+.planning-boq-table th{background:#f1f5f9;padding:6px 8px;text-align:right;font-weight:600;color:#374151;border:1px solid #e2e8f0}
+.planning-boq-table td{padding:5px 7px;border:1px solid #e2e8f0;vertical-align:middle}
+.planning-boq-table td input{width:100%;border:none;outline:none;font-size:.8rem;font-family:inherit;direction:rtl;background:transparent;padding:2px 4px}
+.planning-boq-table td input:focus{background:#f0f9ff}
+.planning-boq-add{margin-top:6px;font-size:.76rem;color:#2563eb;cursor:pointer;background:none;border:none;padding:4px 0;font-weight:600}
+.planning-boq-add:hover{text-decoration:underline}
+.planning-file-drop{border:2px dashed #c7d7f9;border-radius:8px;padding:14px;text-align:center;color:#6b7280;font-size:.78rem;cursor:pointer;transition:all .15s;margin-bottom:10px}
+.planning-file-drop:hover{border-color:#3b82f6;color:#2563eb;background:#eff6ff}
+.planning-file-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid #e2e8f0;border-radius:7px;margin-bottom:5px;font-size:.78rem;background:#f8fafc}
+.planning-file-item a{color:#2563eb;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.planning-file-del{background:none;border:none;cursor:pointer;color:#ef4444;font-size:.9rem;padding:0 2px;line-height:1;flex-shrink:0}
+.planning-timeline-table{width:100%;border-collapse:collapse;font-size:.8rem}
+.planning-timeline-table th{background:#f1f5f9;padding:6px 8px;text-align:right;font-weight:600;color:#374151;border:1px solid #e2e8f0}
+.planning-timeline-table td{padding:5px 7px;border:1px solid #e2e8f0}
+.planning-timeline-table td input,.planning-timeline-table td select{width:100%;border:none;outline:none;font-size:.78rem;font-family:inherit;direction:rtl;background:transparent}
+.planning-exec-block{margin-top:10px;padding:10px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:7px}
+.planning-exec-label{font-size:.7rem;font-weight:700;color:#166534;margin-bottom:6px}
+.planning-exec-btns{display:flex;gap:6px;margin-bottom:8px}
+.planning-exec-btn{padding:4px 12px;border-radius:6px;border:1.5px solid;font-size:.75rem;font-weight:700;cursor:pointer;transition:all .13s;background:#fff}
+.planning-exec-btn.done{border-color:#16a34a;color:#16a34a}
+.planning-exec-btn.done.active{background:#16a34a;color:#fff}
+.planning-exec-btn.deviation{border-color:#d97706;color:#d97706}
+.planning-exec-btn.deviation.active{background:#d97706;color:#fff}
+.planning-exec-notes{width:100%;border:1px solid #86efac;border-radius:6px;padding:7px 9px;font-size:.78rem;font-family:inherit;direction:rtl;resize:vertical;min-height:60px;background:#fff;outline:none}
+.planning-btn{padding:7px 14px;border-radius:8px;border:none;cursor:pointer;font-size:.8rem;font-weight:600;transition:all .13s}
+.planning-btn-primary{background:#1e3a5f;color:#fff}
+.planning-btn-primary:hover{background:#2563eb}
+.planning-btn-outline{background:#fff;color:#374151;border:1.5px solid #e2e8f0}
+.planning-btn-outline:hover{background:#f1f5f9;border-color:#93c5fd}
+.planning-btn-danger{background:#fff;color:#ef4444;border:1.5px solid #fecaca}
+.planning-btn-danger:hover{background:#fef2f2}
+.planning-mode-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:20px;font-size:.73rem;font-weight:700;cursor:pointer;border:1.5px solid;transition:all .13s}
+.planning-mode-pill.planning{background:#dbeafe;color:#1e40af;border-color:#93c5fd}
+.planning-mode-pill.documentation{background:#dcfce7;color:#166534;border-color:#86efac}
+.planning-save-indicator{font-size:.7rem;color:#6b7280;display:flex;align-items:center;gap:4px}
+
 @media print {
   @page { size: A4; margin: 12mm; }
   html, body { background: #fff !important; }
@@ -1400,6 +1516,16 @@ tr:hover .pl-row-ds-btn{opacity:.6}
   .rq-preview-body { padding: 0 !important; gap: 0 !important; display: block !important; overflow: visible !important; }
   .rq-preview-page { box-shadow: none !important; width: 100% !important; padding: 0 !important; page-break-after: always; }
   .rq-preview-page:last-child { page-break-after: auto; }
+  .planning-print-active aside, .planning-print-active .view-bar,
+  .planning-print-active .planning-toolbar, .planning-print-active .planning-list-panel,
+  .planning-print-active .planning-editor-hdr .planning-btn,
+  .planning-print-active .planning-editor-hdr .planning-mode-pill,
+  .planning-print-active .planning-file-drop,
+  .planning-print-active .planning-boq-add,
+  .planning-print-active .planning-file-del,
+  .planning-print-active .planning-exec-btns { display: none !important; }
+  .planning-print-active .planning-editor-panel { display: block !important; overflow: visible !important; }
+  .planning-print-active .planning-section { page-break-inside: avoid; }
 }
 
 /* ── App-level Toast & Confirm ────────────────────────────────────────────── */
@@ -1505,6 +1631,9 @@ tr:hover .pl-row-ds-btn{opacity:.6}
           <button class="snav-sub" id="snav-boq" onclick="setView('boq')">
             <span class="snav-sub-icon">📋</span> כתבי כמויות
           </button>
+          <button class="snav-sub" id="snav-boqlearn" onclick="setView('boqlearn')">
+            <span class="snav-sub-icon">🎓</span> בסיס ידע עלויות
+          </button>
           <button class="snav-sub" id="snav-orders" onclick="setView('orders')">
             <span class="snav-sub-icon">📄</span> הזמנות נכנסות
           </button>
@@ -1517,6 +1646,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
     <button class="snav-item"        id="snav-docpack"   onclick="setView('docpack')">   <span class="snav-icon"><svg viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span> תיק תיעוד</button>
     <button class="snav-item"        id="snav-pricelist" onclick="setView('pricelist')"> <span class="snav-icon"><svg viewBox="0 0 24 24"><path d="M3 5a2 2 0 0 1 2-2h6.2a2 2 0 0 1 1.4.6l8 8a2 2 0 0 1 0 2.8l-6.2 6.2a2 2 0 0 1-2.8 0l-8-8A2 2 0 0 1 3 11.2Z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg></span> מחירונים</button>
     <button class="snav-item"        id="snav-docanalyze" onclick="setView('docanalyze')"><span class="snav-icon"><svg viewBox="0 0 24 24"><path d="M3 3h18v5H3z"/><path d="M3 10h11v11H3z"/><path d="M16 15l2 2 4-4"/></svg></span> ניתוח מסמכים</button>
+    <button class="snav-item"        id="snav-planning"   onclick="setView('planning')">  <span class="snav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M9 12h6M9 16h4"/></svg></span> תיק תכנון</button>
   </nav>
   <div class="sidebar-footer" style="display:none">
     <button id="btn-admin" style="display:none"></button>
@@ -2157,6 +2287,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
           <button class="btn-cat" onclick="boqExportPdf()" style="background:#fff7ed;color:#d97706;border-color:#fed7aa">⬇ PDF</button>
           <button class="btn-cat" onclick="boqResetAndReimport()" style="background:#fff5f5;color:#e53e3e;border-color:#fed7d7" title="מחק את כל הסעיפים ויבא מחדש">🔄 אפס ויבא מחדש</button>
           <button class="btn-cat" onclick="boqOpenCostSummary()" style="background:#f5f3ff;color:#6d28d9;border-color:#c4b5fd">📊 סיכום עלויות</button>
+          <button class="btn-cat" onclick="boqAutoPrice()" style="background:#f0fdfa;color:#0f766e;border-color:#99f6e4" title="מלא עלויות אוטומטית לפי בסיס הידע">🤖 מחיר אוטומטי</button>
         </div>
       </div>
 
@@ -2475,7 +2606,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 
   <!-- ══ BOQ COST MODAL ══ -->
   <div id="boq-cost-overlay" class="pl-import-overlay" onclick="if(event.target===this)boqCostClose()" style="display:none">
-    <div style="background:#fff;border-radius:14px;width:min(96vw,620px);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 48px rgba(0,0,0,.22);direction:rtl">
+    <div style="background:#fff;border-radius:14px;width:min(96vw,620px);height:min(90vh,680px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 48px rgba(0,0,0,.22);direction:rtl">
       <!-- Header: compact, 1 line title -->
       <div style="background:#1e3a5f;color:#fff;padding:11px 16px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0">
         <div style="min-width:0;flex:1">
@@ -2968,6 +3099,95 @@ tr:hover .pl-row-ds-btn{opacity:.6}
     <h2>🗑️ משימות שנמחקו</h2>
     <ul class="del-list" id="del-list"></ul>
   </section>
+
+  <!-- ─── Planning view ─── -->
+  <section id="planning-view" style="display:none;padding:0;flex-direction:column;height:calc(100vh - 56px)">
+    <!-- Create portfolio modal -->
+    <div id="planning-new-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9100;align-items:center;justify-content:center">
+      <div style="background:#fff;border-radius:14px;padding:28px 28px 22px;width:360px;max-width:95vw;direction:rtl;box-shadow:0 8px 40px rgba(0,0,0,.18)">
+        <div style="font-size:1rem;font-weight:700;color:#1e3a5f;margin-bottom:16px">תיק תכנון חדש</div>
+        <div style="margin-bottom:12px">
+          <label style="font-size:.72rem;font-weight:600;color:#6b7280;display:block;margin-bottom:4px">שם התיק *</label>
+          <input id="planning-new-name" class="planning-input" placeholder="לדוגמה: מצלמות אבטחה — רמת גן" style="width:100%;box-sizing:border-box" onkeydown="if(event.key==='Enter')planningSubmitNew()">
+        </div>
+        <div style="margin-bottom:12px">
+          <label style="font-size:.72rem;font-weight:600;color:#6b7280;display:block;margin-bottom:4px">לקוח</label>
+          <input id="planning-new-client" class="planning-input" placeholder="שם הלקוח" style="width:100%;box-sizing:border-box">
+        </div>
+        <div style="margin-bottom:16px">
+          <label style="font-size:.72rem;font-weight:600;color:#6b7280;display:block;margin-bottom:4px">אתר / מיקום</label>
+          <input id="planning-new-site" class="planning-input" placeholder="כתובת / שם האתר" style="width:100%;box-sizing:border-box">
+        </div>
+        <div id="planning-new-err" style="color:#ef4444;font-size:.78rem;min-height:18px;margin-bottom:10px"></div>
+        <div style="display:flex;gap:10px;justify-content:flex-end">
+          <button class="planning-btn planning-btn-outline" onclick="document.getElementById('planning-new-overlay').style.display='none'">ביטול</button>
+          <button class="planning-btn planning-btn-primary" onclick="planningSubmitNew()">צור תיק</button>
+        </div>
+      </div>
+    </div>
+    <div class="planning-toolbar">
+      <h2>תיק תכנון / תיעוד</h2>
+      <button class="planning-btn planning-btn-primary" onclick="planningCreatePortfolio()">+ תיק חדש</button>
+    </div>
+    <div class="planning-two-panel">
+      <div class="planning-list-panel" id="planning-list-panel">
+        <div class="planning-list-panel-hdr">תיקים</div>
+        <div id="planning-cards-container"></div>
+      </div>
+      <div class="planning-editor-panel" id="planning-editor-panel">
+        <div class="planning-editor-no-sel" id="planning-no-sel">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="1.5"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+          <div style="font-size:.9rem;font-weight:600;color:#94a3b8">בחר תיק משמאל או צור תיק חדש</div>
+        </div>
+        <div id="planning-editor-content" style="display:none"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ BOQ COST LEARNING VIEW ══ -->
+  <section id="boq-learn-view" style="display:none">
+    <div class="bl-toolbar">
+      <h2>🎓 בסיס ידע עלויות</h2>
+      <span class="bl-stat" id="bl-stat-text">טוען...</span>
+    </div>
+    <div class="bl-filter-bar">
+      <span style="font-size:.72rem;color:#64748b;font-weight:600;margin-left:4px">הצג:</span>
+      <button class="bl-filter-btn active" id="bl-f-all"    onclick="learnSetFilter('all')">כל הפריטים</button>
+      <button class="bl-filter-btn"        id="bl-f-empty"  onclick="learnSetFilter('empty')">ללא עלויות</button>
+      <button class="bl-filter-btn"        id="bl-f-filled" onclick="learnSetFilter('filled')">עם עלויות</button>
+    </div>
+    <div class="bl-nav-bar">
+      <button class="bl-nav-btn" id="bl-prev-btn" onclick="learnNav(-1)" disabled>→ הקודם</button>
+      <span class="bl-nav-counter" id="bl-nav-counter">—</span>
+      <button class="bl-nav-btn" id="bl-next-btn" onclick="learnNav(1)"  disabled>הבא ←</button>
+    </div>
+    <div class="bl-body" id="bl-body">
+      <div class="bl-empty">טוען פריטים...</div>
+    </div>
+  </section>
+
+  <!-- ══ BOQ AUTO-PRICE MODAL ══ -->
+  <div id="boq-auto-price-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:3500;align-items:center;justify-content:center;direction:rtl">
+    <div style="background:#fff;border-radius:14px;width:min(96vw,640px);height:min(90vh,700px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 48px rgba(0,0,0,.25)">
+      <div style="background:#1e3a5f;color:#fff;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0">
+        <div>
+          <div style="font-size:.65rem;color:#93c5fd;font-weight:600;letter-spacing:.04em">מחיר אוטומטי</div>
+          <div id="bap-title" style="font-size:.88rem;font-weight:700"></div>
+        </div>
+        <button onclick="document.getElementById('boq-auto-price-overlay').style.display='none'" style="border:none;background:rgba(255,255,255,.18);color:#fff;border-radius:6px;padding:5px 12px;font-size:.78rem;cursor:pointer">✕ סגור</button>
+      </div>
+      <div id="bap-summary" style="padding:8px 16px;background:#f0f9ff;border-bottom:1px solid #e0f2fe;font-size:.78rem;color:#0369a1;flex-shrink:0"></div>
+      <div style="flex:1;overflow-y:auto;padding:10px 14px" id="bap-list"></div>
+      <div style="padding:10px 16px;border-top:1px solid #e2e8f0;background:#f8fafc;display:flex;justify-content:space-between;align-items:center;flex-shrink:0">
+        <button onclick="bapSelectAll()" style="border:1px solid #e2e8f0;background:#fff;color:#374151;border-radius:8px;padding:6px 14px;font-size:.78rem;cursor:pointer">☑ בחר הכל</button>
+        <div style="display:flex;gap:8px">
+          <button onclick="document.getElementById('boq-auto-price-overlay').style.display='none'" style="border:1.5px solid #e2e8f0;background:#fff;color:#64748b;border-radius:8px;padding:7px 16px;font-size:.82rem;cursor:pointer;font-weight:600">ביטול</button>
+          <button onclick="bapApply()" id="bap-apply-btn" style="border:none;background:#1d4ed8;color:#fff;border-radius:8px;padding:8px 20px;font-size:.84rem;font-weight:700;cursor:pointer">החל על נבחרים</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </main>
 </div><!-- /.main-wrap -->
 
@@ -4061,20 +4281,20 @@ function setView(v){
   document.getElementById('vt-requisition').classList.toggle('active',v==='requisition');
   // Sync sidebar nav active state
   // 'snav-list' (Projects group) stays active for kanban, sites, boq, orders sub-views
-  ['list','catalog','warehouse','docpack','pricelist','requisition','docanalyze'].forEach(k=>{
+  ['list','catalog','warehouse','docpack','pricelist','requisition','docanalyze','planning'].forEach(k=>{
     const sb=document.getElementById('snav-'+k);
-    if(sb) sb.classList.toggle('active', k===v || (k==='list' && (v==='kanban'||v==='sites'||v==='boq'||v==='orders')));
+    if(sb) sb.classList.toggle('active', k===v || (k==='list' && (v==='kanban'||v==='sites'||v==='boq'||v==='orders'||v==='boqlearn')));
   });
   // Sub-item active state inside the projects group
-  ['boq','orders'].forEach(k=>{
+  ['boq','orders','boqlearn'].forEach(k=>{
     const sb=document.getElementById('snav-'+k);
     if(sb) sb.classList.toggle('active', k===v);
   });
   document.querySelectorAll('.vt-sites').forEach(b=>b.classList.toggle('active',v==='sites'));
   // Auto-expand the projects accordion when navigating into any projects sub-view
-  if(['list','kanban','sites','boq','orders'].includes(v)) _snavSetSubsOpen(true);
+  if(['list','kanban','sites','boq','orders','boqlearn'].includes(v)) _snavSetSubsOpen(true);
   // Update page title in header
-  const titles={list:'פרויקטים — ניהול משימות',kanban:'קנבן',sites:'תצוגת אתרים',catalog:'מקטים בשימוש לאחרונה',warehouse:'מלאי מחסנים',docpack:'תיק תיעוד',pricelist:'מחירונים',requisition:'דרישת רכש',boq:'כתבי כמויות',orders:'הזמנות נכנסות',docanalyze:'ניתוח מסמכים'};
+  const titles={list:'פרויקטים — ניהול משימות',kanban:'קנבן',sites:'תצוגת אתרים',catalog:'מקטים בשימוש לאחרונה',warehouse:'מלאי מחסנים',docpack:'תיק תיעוד',pricelist:'מחירונים',requisition:'דרישת רכש',boq:'כתבי כמויות',orders:'הזמנות נכנסות',docanalyze:'ניתוח מסמכים',planning:'תיק תכנון / תיעוד',boqlearn:'בסיס ידע עלויות'};
   const pt=document.getElementById('hdr-page-title');
   if(pt && titles[v]) pt.textContent=titles[v];
   document.getElementById('list-view').style.display        =v==='list'?'':'none';
@@ -4089,8 +4309,12 @@ function setView(v){
   if(v!=='boq') _boqStickyBarHide();
   document.getElementById('orders-view').style.display      =v==='orders'?'':'none';
   document.getElementById('docanalyze-view').style.display  =v==='docanalyze'?'':'none';
+  const _planningEl=document.getElementById('planning-view');
+  if(_planningEl) _planningEl.style.display=v==='planning'?'flex':'none';
+  const _blEl=document.getElementById('boq-learn-view');
+  if(_blEl) _blEl.style.display=v==='boqlearn'?'flex':'none';
   if(v==='orders') ordLoad();
-  const _hideExtra=v==='catalog'||v==='pricelist'||v==='warehouse'||v==='docpack'||v==='requisition'||v==='boq'||v==='orders'||v==='sites'||v==='docanalyze';
+  const _hideExtra=v==='catalog'||v==='pricelist'||v==='warehouse'||v==='docpack'||v==='requisition'||v==='boq'||v==='orders'||v==='sites'||v==='docanalyze'||v==='planning'||v==='boqlearn';
   document.getElementById('sec-charts').style.display      =v==='list'?'':'none';
   document.getElementById('sec-stats').style.display       =_hideExtra?'none':'';
   document.getElementById('sec-done').style.display        =_hideExtra?'none':'';
@@ -4120,11 +4344,628 @@ function setView(v){
     _updatePlCartBar();
     boqRender();
   }
+  else if(v==='planning'){
+    renderPlanning();
+  }
+  else if(v==='boqlearn'){
+    loadLearnView();
+  }
   else {
     renderList(); _updatePlCartBar();
   }
   // Hide rq sticky bar when leaving requisition view
   if(v!=='requisition') document.getElementById('rq-sticky-bar')?.classList.add('hidden');
+}
+
+// ─── PLANNING (תיק תכנון / תיעוד) ──────────────────────────────────────────
+
+var _planningPortfolios = [];
+var _planningCurrentId  = null;
+var _planningData       = {};
+var _planningSaveTimer  = null;
+var _planningOpenSections = {};
+
+var _PLANNING_SECTIONS = [
+  { key:'details',     label:'פרטי הפרויקט',       icon:'📋' },
+  { key:'description', label:'תיאור כללי',           icon:'📝' },
+  { key:'boq',         label:'כתב כמויות מצומצם',    icon:'📊' },
+  { key:'drawings',    label:'תכניות ושרטוטים',       icon:'📐' },
+  { key:'specs',       label:'מפרטים טכניים',        icon:'📄' },
+  { key:'timeline',    label:'לוח זמנים ואבני דרך',   icon:'📅' },
+  { key:'notes',       label:'הערות',                icon:'🗒️' },
+];
+
+function renderPlanning(){
+  const container=document.getElementById('planning-cards-container');
+  if(!container) return;
+  if(_planningPortfolios.length===0){
+    container.innerHTML='<div class="planning-empty"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg><div>אין תיקים עדיין</div></div>';
+    _planningFetchList();
+    return;
+  }
+  container.innerHTML=_planningPortfolios.map(p=>`
+    <div class="planning-card${p.id===_planningCurrentId?' active':''}" onclick="planningOpenPortfolio(${p.id})">
+      <div class="planning-card-name">${_esc(p.name)}</div>
+      <div class="planning-card-meta">${p.client?_esc(p.client):''}${p.site?' · '+_esc(p.site):''}</div>
+      <span class="planning-card-mode ${p.mode||'planning'}">${p.mode==='documentation'?'תיעוד':'תכנון'}</span>
+    </div>`).join('');
+}
+
+async function _planningFetchList(){
+  try{
+    const r=await fetch('/api/planning',{headers:{}});
+    if(!r.ok) return;
+    _planningPortfolios=await r.json();
+    renderPlanning();
+  }catch(e){ console.error('[planning]',e); }
+}
+
+async function planningOpenPortfolio(id){
+  _planningCurrentId=id;
+  renderPlanning();
+  document.getElementById('planning-no-sel').style.display='none';
+  const content=document.getElementById('planning-editor-content');
+  content.style.display='block';
+  content.innerHTML='<div style="padding:20px;color:#6b7280;font-size:.85rem">טוען...</div>';
+  try{
+    const r=await fetch('/api/planning/'+id,{headers:{}});
+    if(!r.ok) throw new Error(r.status);
+    _planningData=await r.json();
+    let sd={};
+    try{ sd=JSON.parse(_planningData.sections_data||'{}'); }catch{}
+    _planningData._sd=sd;
+    _renderPlanningEditor();
+  }catch(e){
+    content.innerHTML='<div style="padding:20px;color:#ef4444">שגיאת טעינה</div>';
+  }
+}
+
+function _renderPlanningEditor(){
+  const content=document.getElementById('planning-editor-content');
+  const p=_planningData;
+  const sd=p._sd||{};
+  const isDoc=(p.mode==='documentation');
+  content.innerHTML=`
+    <div class="planning-editor-hdr">
+      <h3>${_esc(p.name)}</h3>
+      <span class="planning-mode-pill ${p.mode||'planning'}" onclick="planningToggleMode()" title="לחץ לשינוי מצב">
+        ${isDoc?'📗 מצב תיעוד':'📘 מצב תכנון'}
+      </span>
+      <span class="planning-save-indicator" id="planning-save-ind"></span>
+      <button class="planning-btn planning-btn-outline" onclick="planningExportPDF()">ייצא PDF</button>
+      <button class="planning-btn planning-btn-danger" onclick="planningDeletePortfolio(${p.id})">מחק תיק</button>
+    </div>
+    ${_PLANNING_SECTIONS.map(s=>_renderPlanningSection(s,sd,p,isDoc)).join('')}
+  `;
+}
+
+function _renderPlanningSection(sec,sd,portfolio,isDoc){
+  const isOpen=_planningOpenSections[sec.key]!==false;
+  const execData=(sd['exec_'+sec.key])||{};
+  const execStatus=execData.status||'';
+  const execNotes=execData.notes||'';
+  let body='';
+  if(sec.key==='details'){
+    body=`<div class="planning-field-row">
+      <div class="planning-field"><label>שם הפרויקט</label><input class="planning-input" value="${_esc(portfolio.name||'')}" oninput="planningFieldChange('name',this.value)"></div>
+      <div class="planning-field"><label>מספר פרויקט</label><input class="planning-input" value="${_esc(portfolio.project_number||'')}" oninput="planningFieldChange('project_number',this.value)"></div>
+    </div>
+    <div class="planning-field-row">
+      <div class="planning-field"><label>לקוח</label><input class="planning-input" value="${_esc(portfolio.client||'')}" oninput="planningFieldChange('client',this.value)"></div>
+      <div class="planning-field"><label>אתר / מיקום</label><input class="planning-input" value="${_esc(portfolio.site||'')}" oninput="planningFieldChange('site',this.value)"></div>
+      <div class="planning-field" style="max-width:140px"><label>תאריך</label><input class="planning-input" type="date" value="${_esc(portfolio.date||'')}" oninput="planningFieldChange('date',this.value)"></div>
+    </div>`;
+  } else if(sec.key==='description'||sec.key==='notes'){
+    body=`<textarea placeholder="${sec.key==='notes'?'הערות נוספות...':'תיאור כללי של הפרויקט...'}" oninput="planningSecChange('${sec.key}',this.value)">${_esc(sd[sec.key]||'')}</textarea>`;
+  } else if(sec.key==='boq'){
+    const rows=(sd.boq_rows||[{item:'',qty:'',unit:'',note:''}]);
+    body=`<table class="planning-boq-table">
+      <thead><tr><th>פריט</th><th style="width:70px">כמות</th><th style="width:70px">יחידה</th><th>הערה</th><th style="width:28px"></th></tr></thead>
+      <tbody>${rows.map((r,i)=>`<tr>
+        <td><input value="${_esc(r.item||'')}" oninput="planningBoqChange(${i},'item',this.value)"></td>
+        <td><input value="${_esc(r.qty||'')}" style="text-align:center" oninput="planningBoqChange(${i},'qty',this.value)"></td>
+        <td><input value="${_esc(r.unit||'')}" style="text-align:center" oninput="planningBoqChange(${i},'unit',this.value)"></td>
+        <td><input value="${_esc(r.note||'')}" oninput="planningBoqChange(${i},'note',this.value)"></td>
+        <td><button onclick="planningBoqDelRow(${i})" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:.85rem">✕</button></td>
+      </tr>`).join('')}</tbody>
+    </table>
+    <button class="planning-boq-add" onclick="planningBoqAddRow()">+ הוסף שורה</button>`;
+  } else if(sec.key==='drawings'||sec.key==='specs'){
+    const files=(portfolio.files||[]).filter(f=>f.section===sec.key);
+    body=`<div class="planning-file-drop" onclick="document.getElementById('pf-input-${sec.key}').click()">
+      לחץ להעלאת קבצים (PDF / תמונות)
+      <input type="file" id="pf-input-${sec.key}" style="display:none" multiple accept=".pdf,.jpg,.jpeg,.png,.webp" onchange="planningUploadFiles('${sec.key}',this.files)">
+    </div>
+    <div>${files.map(f=>`<div class="planning-file-item">
+      <a href="/api/planning/${portfolio.id}/files/${f.id}" target="_blank">${_esc(f.original_name)}</a>
+      <button class="planning-file-del" onclick="planningDeleteFile(${f.id},'${sec.key}')">✕</button>
+    </div>`).join('')}</div>`;
+  } else if(sec.key==='timeline'){
+    const rows=(sd.timeline_rows||[{desc:'',target_date:'',status:'planned'}]);
+    body=`<table class="planning-timeline-table">
+      <thead><tr><th>תיאור</th><th style="width:120px">תאריך יעד</th><th style="width:110px">סטטוס</th><th style="width:28px"></th></tr></thead>
+      <tbody>${rows.map((r,i)=>`<tr>
+        <td><input value="${_esc(r.desc||'')}" oninput="planningTimelineChange(${i},'desc',this.value)"></td>
+        <td><input type="date" value="${_esc(r.target_date||'')}" oninput="planningTimelineChange(${i},'target_date',this.value)"></td>
+        <td><select oninput="planningTimelineChange(${i},'status',this.value)">
+          <option value="planned"${r.status==='planned'?' selected':''}>מתוכנן</option>
+          <option value="in_progress"${r.status==='in_progress'?' selected':''}>בביצוע</option>
+          <option value="done"${r.status==='done'?' selected':''}>הושלם</option>
+          <option value="delayed"${r.status==='delayed'?' selected':''}>מושהה</option>
+        </select></td>
+        <td><button onclick="planningTimelineDelRow(${i})" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:.85rem">✕</button></td>
+      </tr>`).join('')}</tbody>
+    </table>
+    <button class="planning-boq-add" onclick="planningTimelineAddRow()">+ הוסף אבן דרך</button>`;
+  }
+  const execBlock=isDoc?`<div class="planning-exec-block">
+    <div class="planning-exec-label">ביצוע בפועל</div>
+    <div class="planning-exec-btns">
+      <button class="planning-exec-btn done${execStatus==='done'?' active':''}" onclick="planningSetExecStatus('${sec.key}','done')">✓ בוצע כמתוכנן</button>
+      <button class="planning-exec-btn deviation${execStatus==='deviation'?' active':''}" onclick="planningSetExecStatus('${sec.key}','deviation')">⚠ סטייה מהתכנון</button>
+    </div>
+    <textarea class="planning-exec-notes" placeholder="הערות ביצוע..." oninput="planningSetExecNotes('${sec.key}',this.value)">${_esc(execNotes)}</textarea>
+  </div>`:'';
+  return `<div class="planning-section">
+    <div class="planning-section-hdr${isOpen?' open':''}" onclick="planningToggleSection('${sec.key}')">
+      <span>${sec.icon}</span>
+      <span class="planning-section-title">${sec.label}</span>
+      <span style="color:#94a3b8;font-size:.8rem">${isOpen?'▲':'▼'}</span>
+    </div>
+    ${isOpen?`<div class="planning-section-body">${body}${execBlock}</div>`:''}
+  </div>`;
+}
+
+function planningToggleSection(key){
+  _planningOpenSections[key]=_planningOpenSections[key]===false?true:false;
+  _renderPlanningEditor();
+}
+function planningFieldChange(field,val){
+  _planningData[field]=val;
+  _planningAutoSave();
+}
+function planningSecChange(key,val){
+  if(!_planningData._sd) _planningData._sd={};
+  _planningData._sd[key]=val;
+  _planningAutoSave();
+}
+function planningBoqChange(i,field,val){
+  if(!_planningData._sd) _planningData._sd={};
+  if(!_planningData._sd.boq_rows) _planningData._sd.boq_rows=[{}];
+  _planningData._sd.boq_rows[i][field]=val;
+  _planningAutoSave();
+}
+function planningBoqAddRow(){
+  if(!_planningData._sd) _planningData._sd={};
+  if(!_planningData._sd.boq_rows) _planningData._sd.boq_rows=[];
+  _planningData._sd.boq_rows.push({item:'',qty:'',unit:'',note:''});
+  _renderPlanningEditor();
+  _planningAutoSave();
+}
+function planningBoqDelRow(i){
+  if(!_planningData._sd?.boq_rows) return;
+  _planningData._sd.boq_rows.splice(i,1);
+  _renderPlanningEditor();
+  _planningAutoSave();
+}
+function planningTimelineChange(i,field,val){
+  if(!_planningData._sd) _planningData._sd={};
+  if(!_planningData._sd.timeline_rows) _planningData._sd.timeline_rows=[{}];
+  _planningData._sd.timeline_rows[i][field]=val;
+  _planningAutoSave();
+}
+function planningTimelineAddRow(){
+  if(!_planningData._sd) _planningData._sd={};
+  if(!_planningData._sd.timeline_rows) _planningData._sd.timeline_rows=[];
+  _planningData._sd.timeline_rows.push({desc:'',target_date:'',status:'planned'});
+  _renderPlanningEditor();
+  _planningAutoSave();
+}
+function planningTimelineDelRow(i){
+  if(!_planningData._sd?.timeline_rows) return;
+  _planningData._sd.timeline_rows.splice(i,1);
+  _renderPlanningEditor();
+  _planningAutoSave();
+}
+function planningSetExecStatus(secKey,status){
+  if(!_planningData._sd) _planningData._sd={};
+  const k='exec_'+secKey;
+  if(!_planningData._sd[k]) _planningData._sd[k]={};
+  _planningData._sd[k].status=status;
+  _renderPlanningEditor();
+  _planningAutoSave();
+}
+function planningSetExecNotes(secKey,val){
+  if(!_planningData._sd) _planningData._sd={};
+  const k='exec_'+secKey;
+  if(!_planningData._sd[k]) _planningData._sd[k]={};
+  _planningData._sd[k].notes=val;
+  _planningAutoSave();
+}
+function planningToggleMode(){
+  const newMode=(_planningData.mode==='documentation')?'planning':'documentation';
+  _planningData.mode=newMode;
+  _planningAutoSave(true);
+  _renderPlanningEditor();
+  const card=_planningPortfolios.find(p=>p.id===_planningCurrentId);
+  if(card) card.mode=newMode;
+  renderPlanning();
+}
+function _planningAutoSave(immediate){
+  clearTimeout(_planningSaveTimer);
+  _planningSaveTimer=setTimeout(async()=>{
+    const ind=document.getElementById('planning-save-ind');
+    if(ind) ind.textContent='שומר...';
+    try{
+      const body={
+        name:_planningData.name,
+        project_number:_planningData.project_number,
+        client:_planningData.client,
+        site:_planningData.site,
+        date:_planningData.date,
+        mode:_planningData.mode,
+        sections_data:JSON.stringify(_planningData._sd||{}),
+      };
+      const r=await fetch('/api/planning/'+_planningData.id,{
+        method:'PUT',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(body),
+      });
+      if(ind) ind.textContent=r.ok?'✓ נשמר':'⚠ שגיאת שמירה';
+      setTimeout(()=>{ if(ind) ind.textContent=''; },2000);
+    }catch(e){
+      if(ind) ind.textContent='⚠ שגיאת שמירה';
+    }
+  },immediate?100:1500);
+}
+async function planningUploadFiles(section,fileList){
+  for(const file of Array.from(fileList)){
+    const fd=new FormData();
+    fd.append('file',file);
+    fd.append('section',section);
+    try{
+      const r=await fetch('/api/planning/'+_planningData.id+'/files',{
+        method:'POST',
+        headers:{},
+        body:fd,
+      });
+      if(!r.ok){ showToast('שגיאת העלאה: '+file.name,'error'); continue; }
+      const f=await r.json();
+      if(!_planningData.files) _planningData.files=[];
+      _planningData.files.push(f);
+      _renderPlanningEditor();
+    }catch(e){ showToast('שגיאת העלאה','error'); }
+  }
+}
+async function planningDeleteFile(fileId,section){
+  const ok=await _confirm('האם למחוק קובץ זה?',{title:'מחיקת קובץ',ok:'מחק',type:'delete'});
+  if(!ok) return;
+  try{
+    const r=await fetch('/api/planning/'+_planningData.id+'/files/'+fileId,{
+      method:'DELETE',headers:{},
+    });
+    if(!r.ok) throw new Error();
+    _planningData.files=(_planningData.files||[]).filter(f=>f.id!==fileId);
+    _renderPlanningEditor();
+  }catch(e){ showToast('שגיאת מחיקה','error'); }
+}
+function planningCreatePortfolio(){
+  document.getElementById('planning-new-name').value='';
+  document.getElementById('planning-new-client').value='';
+  document.getElementById('planning-new-site').value='';
+  document.getElementById('planning-new-err').textContent='';
+  document.getElementById('planning-new-overlay').style.display='flex';
+  setTimeout(()=>document.getElementById('planning-new-name').focus(),50);
+}
+async function planningSubmitNew(){
+  const name=(document.getElementById('planning-new-name').value||'').trim();
+  const err=document.getElementById('planning-new-err');
+  if(!name){err.textContent='נא להזין שם לתיק';return;}
+  const client=(document.getElementById('planning-new-client').value||'').trim();
+  const site=(document.getElementById('planning-new-site').value||'').trim();
+  try{
+    const r=await fetch('/api/planning',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name,client,site}),
+    });
+    if(!r.ok){const j=await r.json().catch(()=>({}));err.textContent=j.error||'שגיאה';return;}
+    const p=await r.json();
+    document.getElementById('planning-new-overlay').style.display='none';
+    _planningPortfolios.unshift(p);
+    renderPlanning();
+    planningOpenPortfolio(p.id);
+  }catch(e){ err.textContent='שגיאת רשת'; }
+}
+async function planningDeletePortfolio(id){
+  const ok=await _confirm('פעולה זו תמחק את התיק וכל הקבצים שלו לצמיתות.',{title:'מחיקת תיק תכנון',ok:'מחק לצמיתות',type:'delete'});
+  if(!ok) return;
+  try{
+    const r=await fetch('/api/planning/'+id,{method:'DELETE',headers:{}});
+    if(!r.ok) throw new Error();
+    _planningPortfolios=_planningPortfolios.filter(p=>p.id!==id);
+    _planningCurrentId=null;
+    _planningData={};
+    document.getElementById('planning-editor-content').style.display='none';
+    document.getElementById('planning-no-sel').style.display='';
+    renderPlanning();
+    showToast('התיק נמחק','success');
+  }catch(e){ showToast('שגיאת מחיקה','error'); }
+}
+function planningExportPDF(){
+  document.body.classList.add('planning-print-active');
+  window.print();
+  setTimeout(()=>document.body.classList.remove('planning-print-active'),500);
+}
+
+// ─── BOQ COST LEARNING (בסיס ידע עלויות) ────────────────────────────────────
+
+var _learnItems  = [];
+var _learnIdx    = 0;
+var _learnFilter = 'all';  // 'all' | 'empty' | 'filled'
+var _learnDraft  = null;
+
+async function loadLearnView(){
+  try {
+    const r = await fetch('/api/boq/insights/items');
+    if(!r.ok) throw new Error(r.status);
+    _learnItems = await r.json();
+    _learnIdx = 0;
+    _learnUpdateStats();
+    learnRenderCard();
+  } catch(e){ showToast('שגיאת טעינה: '+e.message,'error'); }
+}
+
+function _learnFiltered(){
+  if(_learnFilter==='empty')  return _learnItems.filter(t=>!t.components||t.components.length===0);
+  if(_learnFilter==='filled') return _learnItems.filter(t=>t.components&&t.components.length>0);
+  return _learnItems;
+}
+
+function _learnUpdateStats(){
+  const total  = _learnItems.length;
+  const filled = _learnItems.filter(t=>t.components&&t.components.length>0).length;
+  const empty  = total - filled;
+  const el=document.getElementById('bl-stat-text');
+  if(el) el.innerHTML=`סה"כ <strong>${total}</strong> פריטים | עם עלויות <strong>${filled}</strong> | ללא עלויות <strong>${empty}</strong>`;
+}
+
+function learnSetFilter(f){
+  _learnFilter=f;
+  _learnIdx=0;
+  ['all','empty','filled'].forEach(k=>{
+    const b=document.getElementById('bl-f-'+k);
+    if(b) b.classList.toggle('active',k===f);
+  });
+  learnRenderCard();
+}
+
+function learnNav(dir){
+  const list=_learnFiltered();
+  _learnIdx=Math.max(0,Math.min(list.length-1,_learnIdx+dir));
+  learnRenderCard();
+}
+
+function _learnRowHtml(c,i){
+  return `<tr style="${c.variable?'background:#fffbeb':''}">
+    <td style="padding:4px 6px"><input class="bl-comp-inp" value="${_esc(c.label||'')}" oninput="_learnCompChange(${i},'label',this.value)" placeholder="תיאור הרכיב"/></td>
+    <td><input class="bl-comp-inp bl-comp-num" type="number" value="${c.variable?'':c.unitPrice??''}" oninput="_learnCompChange(${i},'unitPrice',parseFloat(this.value)||0)" min="0" step="any" ${c.variable?'disabled placeholder="לפי תיאור"':''} style="${c.variable?'background:#fef3c7;color:#92400e;':''}" /></td>
+    <td>
+      <select class="bl-comp-inp" style="padding:3px 4px;font-size:.76rem" onchange="_learnCompChange(${i},'currency',this.value)" ${c.variable?'disabled':''}>
+        <option value="ILS"${c.currency==='ILS'?' selected':''}>₪</option>
+        <option value="USD"${c.currency==='USD'?' selected':''}>$</option>
+        <option value="EUR"${c.currency==='EUR'?' selected':''}>€</option>
+      </select>
+    </td>
+    <td><input class="bl-comp-inp bl-comp-num" type="number" value="${c.quantity??1}" oninput="_learnCompChange(${i},'quantity',parseFloat(this.value)||1)" min="0" step="any"/></td>
+    <td style="text-align:center" title="מחיר לפי תיאור — ייקבע ידנית בכל פריט"><input type="checkbox" class="bl-var-chk" ${c.variable?'checked':''} onchange="_learnCompChange(${i},'variable',this.checked);_learnRebuildTable()" title="מחיר לפי תיאור"/></td>
+    <td><button class="bl-comp-del" onclick="_learnCompDel(${i})">✕</button></td>
+  </tr>`;
+}
+
+function learnRenderCard(){
+  const list=_learnFiltered();
+  const prev=document.getElementById('bl-prev-btn');
+  const next=document.getElementById('bl-next-btn');
+  const ctr =document.getElementById('bl-nav-counter');
+  const body =document.getElementById('bl-body');
+  if(!list.length){
+    if(body) body.innerHTML='<div class="bl-empty">אין פריטים להצגה בפילטר הנוכחי</div>';
+    if(ctr) ctr.textContent='—';
+    if(prev) prev.disabled=true;
+    if(next) next.disabled=true;
+    return;
+  }
+  if(_learnIdx>=list.length) _learnIdx=list.length-1;
+  const item=list[_learnIdx];
+  if(ctr) ctr.textContent=`${_learnIdx+1} / ${list.length}`;
+  if(prev) prev.disabled=_learnIdx===0;
+  if(next) next.disabled=_learnIdx===list.length-1;
+
+  const comps=(item.components||[]).map(c=>({
+    key: c.component_key||'comp',
+    label: c.label||'',
+    unitPrice: c.unit_price||0,
+    currency: c.currency||'ILS',
+    quantity: c.quantity||1,
+    formula: c.quantity_formula||null,
+    variable: c.quantity_formula==='__variable__'
+  }));
+  _learnDraft={id:item.id, templateId:item.template_id, components:comps};
+
+  const tplBadge=item.template_name
+    ?`<span class="bl-badge bl-badge-active" style="white-space:nowrap">← ${_esc(item.template_name)}</span>`:'';
+  const unitLabel=item.unit||"יח'";
+  const compRows=comps.map((c,i)=>_learnRowHtml(c,i)).join('');
+
+  if(body) body.innerHTML=`
+    <div class="bl-card">
+      <div class="bl-card-hdr">
+        <div style="min-width:0">
+          <div class="bl-card-meta" style="margin-bottom:4px;font-weight:600;color:#6366f1">📁 ${_esc(item.project_name||'')}${item.item_number?' — סעיף '+_esc(String(item.item_number)):''}</div>
+          <div class="bl-card-title" style="word-break:break-word">${_esc(item.description||'')}</div>
+          <div class="bl-card-meta">כמות בפרויקט: <strong>${item.quantity||1} ${_esc(unitLabel)}</strong> &nbsp;·&nbsp; הרכיבים להלן הם <strong>לכל יחידה</strong></div>
+        </div>
+        ${tplBadge}
+      </div>
+      <div style="overflow-x:auto">
+        <table class="bl-comp-table">
+          <thead><tr>
+            <th>תיאור הרכיב</th><th style="width:90px">מחיר ליח'</th><th style="width:60px">מטבע</th>
+            <th style="width:75px">כמות ליח'</th>
+            <th style="width:36px;text-align:center" title="מחיר לפי תיאור">📋</th><th style="width:28px"></th>
+          </tr></thead>
+          <tbody id="bl-comp-tbody">${compRows||'<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:16px">אין רכיבים — הוסף למטה</td></tr>'}</tbody>
+        </table>
+      </div>
+      <button class="bl-add-comp" onclick="_learnCompAdd()">+ הוסף רכיב</button>
+      <div class="bl-card-footer">
+        <button class="bl-btn-skip" onclick="learnNav(1)">דלג ←</button>
+        <button class="bl-btn-confirm" onclick="learnConfirm(${item.id})">✓ שמור ועבור הבא →</button>
+      </div>
+    </div>`;
+}
+
+function _learnCompChange(idx,field,val){
+  if(_learnDraft&&_learnDraft.components[idx]) _learnDraft.components[idx][field]=val;
+}
+function _learnCompDel(idx){
+  if(!_learnDraft) return;
+  _learnDraft.components.splice(idx,1);
+  _learnRebuildTable();
+}
+function _learnCompAdd(){
+  if(!_learnDraft) return;
+  _learnDraft.components.push({key:'c'+(Date.now()%100000),label:'',unitPrice:0,currency:'ILS',quantity:1,formula:null,variable:false});
+  _learnRebuildTable();
+}
+function _learnRebuildTable(){
+  const tbody=document.getElementById('bl-comp-tbody');
+  if(!tbody) return;
+  const comps=_learnDraft.components;
+  tbody.innerHTML=comps.map((c,i)=>_learnRowHtml(c,i)).join('')
+    ||'<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:16px">אין רכיבים</td></tr>';
+}
+
+async function learnConfirm(itemId){
+  if(!_learnDraft) return;
+  const btn=document.querySelector('.bl-btn-confirm');
+  if(btn){ btn.disabled=true; btn.textContent='שומר...'; }
+  try {
+    const r=await fetch('/api/boq/items/'+itemId+'/components',{
+      method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({components:_learnDraft.components})
+    });
+    if(!r.ok) throw new Error(r.status);
+    if(_learnDraft.templateId){
+      await fetch('/api/boq/templates/'+_learnDraft.templateId+'/sync-prices',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({itemId})
+      });
+    }
+    const globalItem=_learnItems.find(x=>x.id===itemId);
+    if(globalItem) globalItem.components=_learnDraft.components.map(c=>({
+      component_key:c.key, label:c.label,
+      unit_price:c.variable?0:(c.unitPrice||0),
+      currency:c.currency||'ILS',
+      quantity:c.quantity||1,
+      quantity_formula:c.variable?'__variable__':(c.formula||null)
+    }));
+    _learnUpdateStats();
+    showToast('נשמר ✓','success');
+    learnNav(1);
+  } catch(e){ showToast('שגיאת שמירה','error'); }
+  finally{ if(btn){ btn.disabled=false; btn.textContent='✓ שמור ועבור הבא →'; } }
+}
+
+// keyboard navigation for learning view
+document.addEventListener('keydown', function(e){
+  if(currentView!=='boqlearn') return;
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT') return;
+  if(e.key==='ArrowRight'||e.key==='ArrowDown') { e.preventDefault(); learnNav(-1); }
+  if(e.key==='ArrowLeft'||e.key==='ArrowUp')   { e.preventDefault(); learnNav(1);  }
+  if(e.key==='Enter') { e.preventDefault(); if(_learnDraft) learnConfirm(_learnDraft.id); }
+});
+
+// ─── BOQ AUTO-PRICE MODAL ──────────────────────────────────────────────────────
+
+var _bapProposals = [];
+var _bapProjectId = null;
+
+async function boqAutoPrice(){
+  const projId=_boqCurrentProjectId;
+  if(!projId) return;
+  _bapProjectId=projId;
+  const proj=_boqProjects?.find(p=>p.id===projId);
+  document.getElementById('bap-title').textContent=proj?proj.name:'';
+  document.getElementById('bap-summary').textContent='טוען הצעות...';
+  document.getElementById('bap-list').innerHTML='';
+  document.getElementById('boq-auto-price-overlay').style.display='flex';
+  try {
+    const r=await fetch('/api/boq/projects/'+projId+'/auto-price',{method:'POST'});
+    const d=await r.json();
+    _bapProposals=d.proposals||[];
+    _bapRender();
+  } catch(e){ showToast('שגיאת ניתוח אוטומטי','error'); document.getElementById('boq-auto-price-overlay').style.display='none'; }
+}
+
+function _bapRender(){
+  const withMatch   =_bapProposals.filter(p=>p.confidence!=='none');
+  const withoutMatch=_bapProposals.filter(p=>p.confidence==='none');
+  document.getElementById('bap-summary').textContent=`נמצאו ${_bapProposals.length} פריטים ללא עלויות — ${withMatch.length} עם התאמה, ${withoutMatch.length} ללא`;
+  const confLabel={'high':'ביטחון גבוה','medium':'ביטחון בינוני','low':'ביטחון נמוך','none':'לא נמצאה התאמה'};
+  const confColor={'high':'#15803d','medium':'#d97706','low':'#9333ea','none':'#94a3b8'};
+  document.getElementById('bap-list').innerHTML=_bapProposals.map((p,i)=>{
+    const disabled=p.confidence==='none';
+    const total=p.components.reduce((s,c)=>{
+      const price=c.unitPrice||0; const qty=c.resolvedQty||c.quantity||1;
+      return s+price*qty;
+    },0);
+    const compRows=p.components.map(c=>{
+      const qty=c.resolvedQty||c.quantity||1;
+      const sign=c.currency==='USD'?'$':c.currency==='EUR'?'€':'₪';
+      if(c.variable) return `<div style="font-size:.72rem;color:#92400e;padding:2px 0"><span class="boq-var-badge">📋 לפי תיאור</span>${_esc(c.label)} — יש לקבוע ידנית</div>`;
+      return `<div style="font-size:.72rem;color:#374151;padding:2px 0">${_esc(c.label)} — ${sign}${(c.unitPrice||0).toLocaleString()} × ${qty} = ${sign}${Math.round((c.unitPrice||0)*qty).toLocaleString()}</div>`;
+    }).join('');
+    return `<div style="border:1.5px solid ${disabled?'#f1f5f9':'#e2e8f0'};border-radius:10px;padding:10px 12px;margin-bottom:8px;opacity:${disabled?.5:1}">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+        <input type="checkbox" id="bap-chk-${i}" ${disabled?'disabled':'checked'} style="width:16px;height:16px;cursor:pointer"/>
+        <label for="bap-chk-${i}" style="font-size:.82rem;font-weight:600;color:#1e3a5f;flex:1;cursor:pointer">${_esc(p.itemDesc)}</label>
+        <span style="font-size:.68rem;font-weight:600;color:${confColor[p.confidence]}">${confLabel[p.confidence]||''}</span>
+        ${p.templateName?`<span style="font-size:.68rem;color:#64748b">← ${_esc(p.templateName)}</span>`:''}
+      </div>
+      <div style="padding-right:24px">${compRows||'<div style="font-size:.72rem;color:#94a3b8">אין התאמה — לא יוחל</div>'}</div>
+      ${total>0?`<div style="text-align:left;font-size:.72rem;font-weight:700;color:#15803d;margin-top:4px">סה"כ: ₪${Math.round(total).toLocaleString()}</div>`:''}
+    </div>`;
+  }).join('');
+  document.getElementById('bap-apply-btn').textContent='החל על נבחרים ('+withMatch.length+')';
+}
+
+function bapSelectAll(){
+  _bapProposals.forEach((p,i)=>{
+    if(p.confidence!=='none'){
+      const chk=document.getElementById('bap-chk-'+i);
+      if(chk) chk.checked=true;
+    }
+  });
+}
+
+async function bapApply(){
+  const itemIds=[];
+  _bapProposals.forEach((p,i)=>{
+    const chk=document.getElementById('bap-chk-'+i);
+    if(chk&&chk.checked&&p.confidence!=='none') itemIds.push(p.itemId);
+  });
+  if(!itemIds.length){ showToast('לא נבחרו פריטים','warning'); return; }
+  try {
+    const r=await fetch('/api/boq/projects/'+_bapProjectId+'/auto-price/apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({itemIds})});
+    const d=await r.json();
+    document.getElementById('boq-auto-price-overlay').style.display='none';
+    showToast(`${d.applied} פריטים עודכנו בהצלחה ✓`,'success');
+    // Refresh the current BOQ project view
+    if(typeof boqOpenProject==='function') boqOpenProject(_bapProjectId);
+  } catch(e){ showToast('שגיאת שמירה','error'); }
 }
 
 function filterPri(p){
@@ -6557,6 +7398,8 @@ function _applyViewPermissions(){
     const btn=document.getElementById('vt-'+s);
     if(btn) btn.style.display=_userSections.includes(s)?'':'none';
   });
+  const planningBtn=document.getElementById('snav-planning');
+  if(planningBtn) planningBtn.style.display=_userSections.includes('planning')?'':'none';
 }
 
 function _showNoAccessScreen(){
@@ -12834,7 +13677,7 @@ function boqOpenCostModal(itemId){
   const comps = _boqComponentsByItemId[itemId]||[];
   _boqCostDraft = {
     itemId,
-    rows: comps.map(c=>({label:c.label, price:c.unit_price||0, currency:c.currency||'ILS', qty:c.quantity||1}))
+    rows: comps.map(c=>({label:c.label, price:c.unit_price||0, currency:c.currency||'ILS', qty:c.quantity||1, formula:c.quantity_formula||null}))
   };
   // Header
   document.getElementById('boq-cost-title').textContent = (item.item_number?item.item_number+' — ':'')+item.description;
@@ -13255,17 +14098,19 @@ function _boqRenderCostRows(){
   const item = _boqItems.find(i=>i.id===_boqCostDraft?.itemId);
   let grandTotal = 0;
   tbody.innerHTML = (_boqCostDraft?.rows||[]).map((r,i)=>{
-    const total = (r.price||0)*(r.qty||1)*_boqRate(r.currency||'ILS');
+    const isVar = r.formula === '__variable__';
+    const total = isVar ? 0 : (r.price||0)*(r.qty||1)*_boqRate(r.currency||'ILS');
     grandTotal += total;
     const sign = r.currency==='USD'?'$':r.currency==='EUR'?'€':'₪';
-    return `<tr style="border-bottom:1px solid var(--border)">
+    return `<tr style="border-bottom:1px solid var(--border)${isVar?';background:#fffbeb':''}">
       <td style="padding:4px 6px">
+        ${isVar?'<span class="boq-var-badge">📋 לפי תיאור</span>':''}
         <input value="${r.label.replace(/"/g,'&quot;')}" oninput="_boqCostDraftSync(${i},'label',this.value)"
           style="width:100%;border:1px solid var(--border);border-radius:5px;padding:4px 7px;font-size:.8rem;font-family:inherit"/>
       </td>
       <td style="padding:4px 4px">
         <input type="number" value="${r.price}" min="0" step="any" oninput="_boqCostDraftSync(${i},'price',parseFloat(this.value)||0)"
-          style="width:74px;border:1px solid var(--border);border-radius:5px;padding:4px 6px;font-size:.8rem;text-align:right"/>
+          style="width:74px;border:1px solid ${isVar?'#fcd34d':'var(--border)'};border-radius:5px;padding:4px 6px;font-size:.8rem;text-align:right;${isVar?'background:#fef9c3;':''}"/>
       </td>
       <td style="padding:4px 4px;text-align:center">
         <select onchange="_boqCostDraftSync(${i},'currency',this.value)"
@@ -13277,7 +14122,7 @@ function _boqRenderCostRows(){
       </td>
       <td style="padding:4px 4px">
         <input type="number" value="${r.qty}" min="0.01" step="any" oninput="_boqCostDraftSync(${i},'qty',parseFloat(this.value)||1)"
-          style="width:50px;border:1px solid var(--border);border-radius:5px;padding:4px 6px;font-size:.8rem;text-align:right"/>
+          style="width:80px;border:1px solid var(--border);border-radius:5px;padding:4px 6px;font-size:.8rem;text-align:right"/>
       </td>
       <td style="padding:4px 6px;text-align:right;color:#15803d;font-weight:600;font-size:.78rem;white-space:nowrap">${Math.round(total).toLocaleString('he-IL')}</td>
       <td style="padding:4px 2px;text-align:center">
@@ -13319,7 +14164,7 @@ async function boqCostSave(){
       if(!label) continue;
       await fetch('/api/boq/items/'+itemId+'/components',{
         method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({label, unitPrice:r.price||0, currency:r.currency||'ILS', quantity:r.qty||1, quantityFormula:null})
+        body:JSON.stringify({label, unitPrice:r.price||0, currency:r.currency||'ILS', quantity:r.qty||1, quantityFormula:r.formula||null})
       });
     }
     _toast('עלויות נשמרו ✓','success');

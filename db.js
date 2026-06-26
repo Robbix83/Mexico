@@ -91,6 +91,35 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_doc_pack_shares_pack  ON doc_pack_shares(pack_id);
   CREATE INDEX IF NOT EXISTS idx_doc_pack_shares_token ON doc_pack_shares(token);
 
+  -- Planning portfolios (תיק תכנון / תיעוד) --
+  CREATE TABLE IF NOT EXISTS planning_portfolios (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    name                TEXT    NOT NULL,
+    project_number      TEXT,
+    client              TEXT,
+    site                TEXT,
+    date                TEXT,
+    mode                TEXT    NOT NULL DEFAULT 'planning',
+    sections_data       TEXT    NOT NULL DEFAULT '{}',
+    created_at          TEXT    NOT NULL DEFAULT (datetime('now')),
+    updated_at          TEXT    NOT NULL DEFAULT (datetime('now')),
+    created_by_username TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_planning_portfolios_updated ON planning_portfolios(updated_at DESC);
+
+  CREATE TABLE IF NOT EXISTS planning_files (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    portfolio_id  INTEGER NOT NULL REFERENCES planning_portfolios(id) ON DELETE CASCADE,
+    section       TEXT    NOT NULL,
+    filename      TEXT    NOT NULL,
+    original_name TEXT    NOT NULL,
+    mime          TEXT,
+    size          INTEGER NOT NULL DEFAULT 0,
+    caption       TEXT,
+    created_at    TEXT    NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_planning_files_portfolio ON planning_files(portfolio_id, created_at ASC);
+
   -- Background datasheet finder queue --
   CREATE TABLE IF NOT EXISTS ds_queue (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -467,6 +496,10 @@ try {
   `);
 } catch(e) {}
 
+// Migration: learning columns on boq_component_templates
+try { db.exec("ALTER TABLE boq_component_templates ADD COLUMN trained_count INTEGER DEFAULT 0"); } catch(e) {}
+try { db.exec("ALTER TABLE boq_component_templates ADD COLUMN review_status TEXT DEFAULT 'active'"); } catch(e) {}
+
 // Seed admin user from env vars if no users exist
 const userCount = db.prepare('SELECT COUNT(*) as n FROM users').get().n;
 if (userCount === 0) {
@@ -567,6 +600,28 @@ const stmts = {
   getDocPackShareByToken: db.prepare('SELECT * FROM doc_pack_shares WHERE token = ?'),
   revokeDocPackShare:   db.prepare("UPDATE doc_pack_shares SET revoked_at = datetime('now') WHERE id = ?"),
   touchDocPackShare:    db.prepare("UPDATE doc_pack_shares SET last_used_at = datetime('now') WHERE id = ?"),
+
+  // Planning portfolios
+  listPlanningPortfolios:  db.prepare('SELECT id, name, project_number, client, site, date, mode, created_at, updated_at, created_by_username FROM planning_portfolios ORDER BY updated_at DESC'),
+  getPlanningPortfolio:    db.prepare('SELECT * FROM planning_portfolios WHERE id = ?'),
+  createPlanningPortfolio: db.prepare('INSERT INTO planning_portfolios (name, project_number, client, site, date, created_by_username) VALUES (?, ?, ?, ?, ?, ?)'),
+  updatePlanningPortfolio: db.prepare(`UPDATE planning_portfolios SET
+    name          = COALESCE(?, name),
+    project_number= COALESCE(?, project_number),
+    client        = COALESCE(?, client),
+    site          = COALESCE(?, site),
+    date          = COALESCE(?, date),
+    mode          = COALESCE(?, mode),
+    sections_data = COALESCE(?, sections_data),
+    updated_at    = datetime('now')
+    WHERE id = ?`),
+  deletePlanningPortfolio: db.prepare('DELETE FROM planning_portfolios WHERE id = ?'),
+  // Planning files
+  addPlanningFile:    db.prepare('INSERT INTO planning_files (portfolio_id, section, filename, original_name, mime, size, caption) VALUES (?, ?, ?, ?, ?, ?, ?)'),
+  listPlanningFiles:  db.prepare('SELECT * FROM planning_files WHERE portfolio_id = ? ORDER BY created_at ASC, id ASC'),
+  getPlanningFile:    db.prepare('SELECT * FROM planning_files WHERE id = ?'),
+  deletePlanningFile: db.prepare('DELETE FROM planning_files WHERE id = ?'),
+  sumPlanningFileSize:db.prepare('SELECT COALESCE(SUM(size),0) AS total FROM planning_files WHERE portfolio_id = ?'),
 
   // DS Finder queue
   createDsQueueItem: db.prepare(
@@ -703,6 +758,10 @@ const stmts = {
   updateBoqTemplate:    db.prepare("UPDATE boq_component_templates SET name=?, keywords_json=?, components_json=?, city=?, updated_at=datetime('now') WHERE id=?"),
   deleteBoqTemplate:  db.prepare('DELETE FROM boq_component_templates WHERE id = ? AND is_system = 0'),
   countBoqTemplates:  db.prepare('SELECT COUNT(*) AS n FROM boq_component_templates'),
+  listBoqTemplatesForReview: db.prepare(`SELECT * FROM boq_component_templates ORDER BY CASE review_status WHEN 'proposed' THEN 0 ELSE 1 END ASC, trained_count DESC, name ASC`),
+  updateBoqTemplateTraining: db.prepare("UPDATE boq_component_templates SET components_json=?, trained_count=?, updated_at=datetime('now') WHERE id=?"),
+  confirmBoqTemplate:        db.prepare("UPDATE boq_component_templates SET components_json=?, review_status='active', updated_at=datetime('now') WHERE id=?"),
+  createBoqTemplateProposed: db.prepare("INSERT INTO boq_component_templates (name, keywords_json, components_json, is_system, city, trained_count, review_status) VALUES (?,?,?,0,?,?,?)"),
 
   // BOQ: Projects
   listBoqProjects:    db.prepare('SELECT id,name,project_number,description,site,status,currency,notes,created_at,updated_at,created_by,order_id,billing_status,billing_is_partial FROM boq_projects ORDER BY updated_at DESC'),
@@ -734,6 +793,20 @@ const stmts = {
   countBoqItems:           db.prepare('SELECT COUNT(*) AS n FROM boq_items WHERE project_id = ?'),
 
   // BOQ: Components
+  listAllItemsWithComponents: db.prepare(`
+    SELECT i.id AS item_id, i.description, i.template_id,
+           c.component_key, c.label, c.unit_price, c.currency, c.quantity, c.quantity_formula, c.sort_order
+    FROM boq_items i
+    JOIN boq_components c ON c.item_id = i.id
+    WHERE i.is_section = 0
+    ORDER BY i.id ASC, c.sort_order ASC
+  `),
+  listBoqItemsWithoutComponents: db.prepare(`
+    SELECT i.* FROM boq_items i
+    LEFT JOIN boq_components c ON c.item_id = i.id
+    WHERE i.project_id = ? AND i.is_section = 0 AND c.id IS NULL
+    ORDER BY i.sort_order ASC
+  `),
   listBoqComponents:             db.prepare('SELECT * FROM boq_components WHERE item_id = ? ORDER BY sort_order ASC'),
   listBoqComponentsByProject:    db.prepare(`
     SELECT c.* FROM boq_components c
@@ -936,6 +1009,31 @@ module.exports = {
   revokeDocPackShare:       (id)     => stmts.revokeDocPackShare.run(id),
   touchDocPackShare:        (id)     => stmts.touchDocPackShare.run(id),
 
+  // Planning portfolios
+  listPlanningPortfolios: () => stmts.listPlanningPortfolios.all(),
+  getPlanningPortfolio:   (id) => stmts.getPlanningPortfolio.get(id),
+  createPlanningPortfolio: (name, projectNumber, client, site, date, username) =>
+    stmts.createPlanningPortfolio.run(name, projectNumber||null, client||null, site||null, date||null, username||null),
+  updatePlanningPortfolio: (id, fields = {}) => stmts.updatePlanningPortfolio.run(
+    fields.name          ?? null,
+    fields.project_number?? null,
+    fields.client        ?? null,
+    fields.site          ?? null,
+    fields.date          ?? null,
+    fields.mode          ?? null,
+    fields.sections_data ?? null,
+    id,
+  ),
+  deletePlanningPortfolio: (id) => stmts.deletePlanningPortfolio.run(id),
+  addPlanningFile: (opts) => stmts.addPlanningFile.run(
+    opts.portfolioId, opts.section, opts.filename, opts.originalName,
+    opts.mime||null, opts.size||0, opts.caption||null,
+  ),
+  listPlanningFiles:   (portfolioId) => stmts.listPlanningFiles.all(portfolioId),
+  getPlanningFile:     (id)          => stmts.getPlanningFile.get(id),
+  deletePlanningFile:  (id)          => stmts.deletePlanningFile.run(id),
+  sumPlanningFileSize: (portfolioId) => stmts.sumPlanningFileSize.get(portfolioId).total,
+
   // DS Finder queue
   createDsQueueItem: (model, manufacturer, source) =>
     stmts.createDsQueueItem.run(model, manufacturer, source || 'pricelist'),
@@ -1012,6 +1110,13 @@ module.exports = {
     stmts.updateBoqTemplate.run(name, keywordsJson || '[]', componentsJson || '[]', city || null, id),
   deleteBoqTemplate: (id) => stmts.deleteBoqTemplate.run(id),
   countBoqTemplates: () => stmts.countBoqTemplates.get().n,
+  listBoqTemplatesForReview: () => stmts.listBoqTemplatesForReview.all(),
+  updateBoqTemplateTraining: (id, componentsJson, trainedCount) =>
+    stmts.updateBoqTemplateTraining.run(componentsJson, trainedCount, id),
+  confirmBoqTemplate: (id, componentsJson) =>
+    stmts.confirmBoqTemplate.run(componentsJson, id),
+  createBoqTemplateProposed: ({ name, keywordsJson, componentsJson, city, trainedCount }) =>
+    stmts.createBoqTemplateProposed.run(name, keywordsJson || '[]', componentsJson || '[]', city || null, trainedCount || 0, 'proposed'),
 
   // BOQ: Projects
   listBoqProjects:   () => stmts.listBoqProjects.all(),
@@ -1061,6 +1166,8 @@ module.exports = {
   countBoqItems:  (projectId) => stmts.countBoqItems.get(projectId).n,
 
   // BOQ: Components
+  listAllItemsWithComponents:    ()          => stmts.listAllItemsWithComponents.all(),
+  listBoqItemsWithoutComponents: (projectId) => stmts.listBoqItemsWithoutComponents.all(projectId),
   listBoqComponents:          (itemId)    => stmts.listBoqComponents.all(itemId),
   listBoqComponentsByProject: (projectId) => stmts.listBoqComponentsByProject.all(projectId),
   createBoqComponent: (opts) => stmts.createBoqComponent.run(
