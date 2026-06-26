@@ -4791,7 +4791,7 @@ function learnRenderCard(){
       unitPrice: c.unit_price||0,
       currency: c.currency||'ILS',
       quantity: c.quantity_formula==='__variable__' ? 1
-               : Math.round((c.quantity||1) / itemQty * 1000) / 1000,
+               : ((c.quantity||1) % itemQty === 0 ? (c.quantity||1) / itemQty : (c.quantity||1)),
       formula: c.quantity_formula||null,
       variable: c.quantity_formula==='__variable__'
     }));
