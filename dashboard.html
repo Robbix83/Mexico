@@ -4782,15 +4782,17 @@ function learnRenderCard(){
   if(prev) prev.disabled=_learnIdx===0;
   if(next) next.disabled=_learnIdx===list.length-1;
 
-  const comps=(item.components||[]).map(c=>({
-    key: c.component_key||'comp',
-    label: c.label||'',
-    unitPrice: c.unit_price||0,
-    currency: c.currency||'ILS',
-    quantity: c.quantity||1,
-    formula: c.quantity_formula||null,
-    variable: c.quantity_formula==='__variable__'
-  }));
+  const comps=(item.components||[])
+    .filter(c=>c.label||(c.unit_price>0)||c.quantity_formula==='__variable__')
+    .map(c=>({
+      key: c.component_key||'comp',
+      label: c.label||'',
+      unitPrice: c.unit_price||0,
+      currency: c.currency||'ILS',
+      quantity: c.quantity||1,
+      formula: c.quantity_formula||null,
+      variable: c.quantity_formula==='__variable__'
+    }));
   _learnDraft={id:item.id, templateId:item.template_id, components:comps};
 
   const tplBadge=item.template_name
