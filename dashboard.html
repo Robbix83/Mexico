@@ -13253,12 +13253,16 @@ function renderBoqItems(){
       <td style="padding:6px 8px;text-align:right;font-size:.82rem;line-height:1.3">${profitStr}</td>
       <td style="padding:6px 4px;text-align:center">${indicators}</td>
       <td style="padding:4px 6px;text-align:center">
-        ${item.is_section ? '' : `<button onclick="event.stopPropagation();boqOpenCostModal(${item.id})"
-          style="border:none;border-radius:6px;cursor:pointer;padding:3px 8px;font-size:.75rem;font-weight:600;white-space:nowrap;
-          ${comps.length ? 'background:#dcfce7;color:#15803d' : 'background:#f1f5f9;color:#64748b'}"
-          title="${comps.length ? comps.length+' רכיבים' : 'הגדר עלויות'}">
-          ${comps.length ? '✓ '+comps.length : '+ עלויות'}
-        </button>`}
+        ${item.is_section ? '' : `<div style="display:flex;gap:3px;justify-content:center;align-items:center">
+          <button onclick="event.stopPropagation();boqOpenCostModal(${item.id})"
+            style="border:none;border-radius:6px;cursor:pointer;padding:3px 8px;font-size:.75rem;font-weight:600;white-space:nowrap;
+            ${comps.length ? 'background:#dcfce7;color:#15803d' : 'background:#f1f5f9;color:#64748b'}"
+            title="${comps.length ? comps.length+' רכיבים' : 'הגדר עלויות'}">
+            ${comps.length ? '✓ '+comps.length : '+ עלויות'}
+          </button>
+          ${comps.length ? `<button onclick="event.stopPropagation();boqResetCosts(${item.id})"
+            style="border:none;background:none;cursor:pointer;color:#fca5a5;padding:2px 3px;font-size:.72rem;line-height:1" title="אפס עלויות">↺</button>` : ''}
+        </div>`}
       </td>
       <td style="padding:6px 4px;text-align:center;white-space:nowrap">
         <button onclick="event.stopPropagation();boqEditItem(${item.id})" style="border:none;background:none;cursor:pointer;color:#94a3b8;padding:2px 4px;font-size:.78rem" title="עריכת פריט">✏️</button>
@@ -14139,6 +14143,19 @@ function _boqCostDraftSync(idx,field,val){
   _boqCostDraft.rows.forEach(row=>{ grand+=(row.price||0)*(row.qty||1)*_boqRate(row.currency||'ILS'); });
   document.getElementById('boq-cost-total').innerHTML =
     `<span style="direction:ltr;unicode-bidi:isolate">${Math.round(grand).toLocaleString('he-IL')} ש"ח</span>`;
+}
+
+async function boqResetCosts(itemId){
+  const ok = await _confirm('פעולה זו תמחק את כל רכיבי העלות של הפריט.',{title:'איפוס עלויות',ok:'אפס',type:'delete'});
+  if(!ok) return;
+  try {
+    const r = await fetch('/api/boq/items/'+itemId+'/components',{method:'DELETE'});
+    if(!r.ok) throw new Error(r.status);
+    showToast('עלויות אופסו','success');
+    await _boqReloadProject();
+    renderBoqItems();
+    renderBoqSummary();
+  } catch(e){ showToast('שגיאה: '+e.message,'error'); }
 }
 
 async function boqCostSave(){
