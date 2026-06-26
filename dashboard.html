@@ -4782,6 +4782,7 @@ function learnRenderCard(){
   if(prev) prev.disabled=_learnIdx===0;
   if(next) next.disabled=_learnIdx===list.length-1;
 
+  const itemQty = item.quantity || 1;
   const comps=(item.components||[])
     .filter(c=>c.label||(c.unit_price>0)||c.quantity_formula==='__variable__')
     .map(c=>({
@@ -4789,7 +4790,8 @@ function learnRenderCard(){
       label: c.label||'',
       unitPrice: c.unit_price||0,
       currency: c.currency||'ILS',
-      quantity: c.quantity||1,
+      quantity: c.quantity_formula==='__variable__' ? 1
+               : Math.round((c.quantity||1) / itemQty * 1000) / 1000,
       formula: c.quantity_formula||null,
       variable: c.quantity_formula==='__variable__'
     }));
