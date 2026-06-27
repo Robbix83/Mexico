@@ -2997,12 +2997,14 @@ function _findBestTemplate(desc, templateId, templates, itemNumber) {
 }
 
 // Direct item_number lookup across projects — bypasses templates entirely
-function _findComponentsByItemNumber(itemNumber, excludeProjectId) {
+function _findComponentsByItemNumber(itemNumber, excludeProjectId, sourceProjectIds) {
   if (!itemNumber) return null;
+  const srcFilter = sourceProjectIds && sourceProjectIds.length
+    ? `AND i.project_id IN (${sourceProjectIds.map(Number).filter(Boolean).join(',')})` : '';
   const srcItem = db.db.prepare(`
     SELECT i.id, i.quantity, i.description FROM boq_items i
     JOIN boq_components c ON c.item_id = i.id
-    WHERE i.item_number = ? AND i.project_id != ? AND i.is_section = 0
+    WHERE i.item_number = ? AND i.project_id != ? AND i.is_section = 0 ${srcFilter}
     GROUP BY i.id
     ORDER BY i.updated_at DESC
     LIMIT 1
@@ -3028,6 +3030,7 @@ function _findComponentsByItemNumber(itemNumber, excludeProjectId) {
 app.post('/api/boq/projects/:id/auto-price', requireAdmin, (req, res) => {
   const project = db.getBoqProject(parseInt(req.params.id));
   if (!project) return res.status(404).json({ error: 'Not found' });
+  const sourceProjectIds = Array.isArray(req.body && req.body.sourceProjectIds) ? req.body.sourceProjectIds : null;
   const items = db.listBoqItemsWithoutComponents(project.id);
   const templates = db.listBoqTemplatesForReview();
   const proposals = items.map(item => {
@@ -3039,8 +3042,8 @@ app.post('/api/boq/projects/:id/auto-price', requireAdmin, (req, res) => {
       templateId   = match.template.id;
       confidence   = match.confidence;
     } else {
-      // Fallback: direct item_number lookup across other projects
-      const direct = _findComponentsByItemNumber(item.item_number, project.id);
+      // Fallback: direct item_number lookup across other projects (filtered by sourceProjectIds if given)
+      const direct = _findComponentsByItemNumber(item.item_number, project.id, sourceProjectIds);
       if (!direct) return { itemId: item.id, itemDesc: item.description, templateName: null, confidence: 'none', components: [] };
       comps = direct.components;
       templateName = direct.name;
@@ -3064,7 +3067,8 @@ app.post('/api/boq/projects/:id/auto-price', requireAdmin, (req, res) => {
 app.post('/api/boq/projects/:id/auto-price/apply', requireAdmin, (req, res) => {
   const project = db.getBoqProject(parseInt(req.params.id));
   if (!project) return res.status(404).json({ error: 'Not found' });
-  const { itemIds } = req.body;
+  const { itemIds, sourceProjectIds } = req.body;
+  const srcIds = Array.isArray(sourceProjectIds) ? sourceProjectIds : null;
   if (!Array.isArray(itemIds) || !itemIds.length) return res.status(400).json({ error: 'itemIds required' });
   const templates = db.listBoqTemplatesForReview();
   let applied = 0;
@@ -3079,7 +3083,7 @@ app.post('/api/boq/projects/:id/auto-price/apply', requireAdmin, (req, res) => {
         try { comps = JSON.parse(match.template.components_json || '[]'); } catch { comps = []; }
         tmplId = match.template.id;
       } else {
-        const direct = _findComponentsByItemNumber(item.item_number, project.id);
+        const direct = _findComponentsByItemNumber(item.item_number, project.id, srcIds);
         if (!direct) continue;
         comps = direct.components;
         tmplId = null;
