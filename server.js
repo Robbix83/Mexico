@@ -3034,21 +3034,22 @@ app.post('/api/boq/projects/:id/auto-price', requireAdmin, (req, res) => {
   const items = db.listBoqItemsWithoutComponents(project.id);
   const templates = db.listBoqTemplatesForReview();
   const proposals = items.map(item => {
-    const match = _findBestTemplate(item.description, item.template_id, templates, item.item_number);
     let comps, templateName, templateId, confidence;
-    if (match) {
-      try { comps = JSON.parse(match.template.components_json || '[]'); } catch { comps = []; }
-      templateName = match.template.name;
-      templateId   = match.template.id;
-      confidence   = match.confidence;
-    } else {
-      // Fallback: direct item_number lookup across other projects (filtered by sourceProjectIds if given)
+    // When source projects are explicitly specified, skip global templates and look directly in those projects
+    if (sourceProjectIds && sourceProjectIds.length) {
       const direct = _findComponentsByItemNumber(item.item_number, project.id, sourceProjectIds);
       if (!direct) return { itemId: item.id, itemDesc: item.description, templateName: null, confidence: 'none', components: [] };
-      comps = direct.components;
-      templateName = direct.name;
-      templateId   = null;
-      confidence   = 'medium';
+      comps = direct.components; templateName = direct.name; templateId = null; confidence = 'high';
+    } else {
+      const match = _findBestTemplate(item.description, item.template_id, templates, item.item_number);
+      if (match) {
+        try { comps = JSON.parse(match.template.components_json || '[]'); } catch { comps = []; }
+        templateName = match.template.name; templateId = match.template.id; confidence = match.confidence;
+      } else {
+        const direct = _findComponentsByItemNumber(item.item_number, project.id, null);
+        if (!direct) return { itemId: item.id, itemDesc: item.description, templateName: null, confidence: 'none', components: [] };
+        comps = direct.components; templateName = direct.name; templateId = null; confidence = 'medium';
+      }
     }
     const itemQty = item.quantity || 1;
     const resolved = comps.map(c => {
@@ -3077,16 +3078,21 @@ app.post('/api/boq/projects/:id/auto-price/apply', requireAdmin, (req, res) => {
       const itemId = parseInt(rawId);
       const item = db.getBoqItem(itemId);
       if (!item || item.project_id !== project.id) continue;
-      const match = _findBestTemplate(item.description, item.template_id, templates, item.item_number);
       let comps, tmplId;
-      if (match) {
-        try { comps = JSON.parse(match.template.components_json || '[]'); } catch { comps = []; }
-        tmplId = match.template.id;
-      } else {
+      if (srcIds && srcIds.length) {
         const direct = _findComponentsByItemNumber(item.item_number, project.id, srcIds);
         if (!direct) continue;
-        comps = direct.components;
-        tmplId = null;
+        comps = direct.components; tmplId = null;
+      } else {
+        const match = _findBestTemplate(item.description, item.template_id, templates, item.item_number);
+        if (match) {
+          try { comps = JSON.parse(match.template.components_json || '[]'); } catch { comps = []; }
+          tmplId = match.template.id;
+        } else {
+          const direct = _findComponentsByItemNumber(item.item_number, project.id, null);
+          if (!direct) continue;
+          comps = direct.components; tmplId = null;
+        }
       }
       db.deleteBoqComponentsByItem(itemId);
       const itemQty = item.quantity || 1;
