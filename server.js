@@ -2984,7 +2984,7 @@ function _templateHasRealComponents(t) {
 }
 
 function _findBestTemplate(desc, templateId, templates, itemNumber) {
-  // 1. Match by item_number (most reliable — set during learning confirm)
+  // 1. Match by item_number via templates (set during learning confirm / sync)
   if (itemNumber) {
     const byCode = templates.find(t => t.item_code === itemNumber && _templateHasRealComponents(t));
     if (byCode) return { template: byCode, confidence: 'high' };
@@ -2996,6 +2996,34 @@ function _findBestTemplate(desc, templateId, templates, itemNumber) {
   return { template: t, confidence: 'high' };
 }
 
+// Direct item_number lookup across projects — bypasses templates entirely
+function _findComponentsByItemNumber(itemNumber, excludeProjectId) {
+  if (!itemNumber) return null;
+  const srcItem = db.db.prepare(`
+    SELECT i.id, i.quantity, i.description FROM boq_items i
+    JOIN boq_components c ON c.item_id = i.id
+    WHERE i.item_number = ? AND i.project_id != ? AND i.is_section = 0
+    GROUP BY i.id
+    ORDER BY i.updated_at DESC
+    LIMIT 1
+  `).get(itemNumber, excludeProjectId);
+  if (!srcItem) return null;
+  const comps = db.db.prepare('SELECT * FROM boq_components WHERE item_id=? ORDER BY sort_order').all(srcItem.id);
+  const srcQty = srcItem.quantity || 1;
+  const perUnit = comps
+    .filter(c => c.label && (c.unit_price > 0 || c.quantity_formula === '__variable__'))
+    .map(c => ({
+      key: c.component_key, label: c.label, unitPrice: c.unit_price,
+      currency: c.currency || 'ILS',
+      quantity: c.quantity_formula === '__variable__' ? 1
+        : (c.quantity % srcQty === 0 ? c.quantity / srcQty : c.quantity),
+      formula: c.quantity_formula !== '__variable__' ? c.quantity_formula : null,
+      variable: c.quantity_formula === '__variable__'
+    }));
+  if (!perUnit.length) return null;
+  return { name: (srcItem.description || '').slice(0, 50), components: perUnit };
+}
+
 // POST /api/boq/projects/:id/auto-price — propose component fills (read-only)
 app.post('/api/boq/projects/:id/auto-price', requireAdmin, (req, res) => {
   const project = db.getBoqProject(parseInt(req.params.id));
@@ -3004,9 +3032,21 @@ app.post('/api/boq/projects/:id/auto-price', requireAdmin, (req, res) => {
   const templates = db.listBoqTemplatesForReview();
   const proposals = items.map(item => {
     const match = _findBestTemplate(item.description, item.template_id, templates, item.item_number);
-    if (!match) return { itemId: item.id, itemDesc: item.description, templateName: null, confidence: 'none', components: [] };
-    let comps; try { comps = JSON.parse(match.template.components_json || '[]'); } catch { comps = []; }
-    // Resolve quantity formulas using item.quantity
+    let comps, templateName, templateId, confidence;
+    if (match) {
+      try { comps = JSON.parse(match.template.components_json || '[]'); } catch { comps = []; }
+      templateName = match.template.name;
+      templateId   = match.template.id;
+      confidence   = match.confidence;
+    } else {
+      // Fallback: direct item_number lookup across other projects
+      const direct = _findComponentsByItemNumber(item.item_number, project.id);
+      if (!direct) return { itemId: item.id, itemDesc: item.description, templateName: null, confidence: 'none', components: [] };
+      comps = direct.components;
+      templateName = direct.name;
+      templateId   = null;
+      confidence   = 'medium';
+    }
     const itemQty = item.quantity || 1;
     const resolved = comps.map(c => {
       let qty = (c.quantity || 1) * itemQty;
@@ -3015,7 +3055,7 @@ app.post('/api/boq/projects/:id/auto-price', requireAdmin, (req, res) => {
       }
       return { ...c, resolvedQty: qty };
     });
-    return { itemId: item.id, itemDesc: item.description, templateId: match.template.id, templateName: match.template.name, confidence: match.confidence, components: resolved };
+    return { itemId: item.id, itemDesc: item.description, templateId, templateName, confidence, components: resolved };
   });
   res.json({ proposals });
 });
@@ -3034,20 +3074,26 @@ app.post('/api/boq/projects/:id/auto-price/apply', requireAdmin, (req, res) => {
       const item = db.getBoqItem(itemId);
       if (!item || item.project_id !== project.id) continue;
       const match = _findBestTemplate(item.description, item.template_id, templates, item.item_number);
-      if (!match) continue;
-      let comps; try { comps = JSON.parse(match.template.components_json || '[]'); } catch { comps = []; }
+      let comps, tmplId;
+      if (match) {
+        try { comps = JSON.parse(match.template.components_json || '[]'); } catch { comps = []; }
+        tmplId = match.template.id;
+      } else {
+        const direct = _findComponentsByItemNumber(item.item_number, project.id);
+        if (!direct) continue;
+        comps = direct.components;
+        tmplId = null;
+      }
       db.deleteBoqComponentsByItem(itemId);
       const itemQty = item.quantity || 1;
       comps.forEach((c, idx) => {
         let qty = (c.quantity || 1) * itemQty;
         if (c.formula && !c.variable) { try { qty = Function('item_qty', `return ${c.formula}`)(itemQty); } catch { qty = (c.quantity || 1) * itemQty; } }
-        // variable components: price=0, formula='__variable__' as a persistent flag
         const formula = c.variable ? '__variable__' : (c.formula || null);
         const price   = c.variable ? 0 : (c.unitPrice || 0);
         db.createBoqComponent({ itemId, componentKey: c.key || 'custom', label: c.label || '', unitPrice: price, currency: c.currency || 'ILS', quantity: qty, quantityFormula: formula, sortOrder: idx });
       });
-      // Link template if not already linked
-      if (!item.template_id) db.updateBoqItemTemplate(itemId, match.template.id);
+      if (tmplId && !item.template_id) db.updateBoqItemTemplate(itemId, tmplId);
       applied++;
     }
   });
