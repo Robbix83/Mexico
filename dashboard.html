@@ -3169,9 +3169,15 @@ tr:hover .pl-row-ds-btn{opacity:.6}
       <button class="bl-filter-btn"        id="bl-f-filled" onclick="learnSetFilter('filled')">עם עלויות</button>
     </div>
     <div class="bl-nav-bar">
-      <button class="bl-nav-btn" id="bl-prev-btn" onclick="learnNav(-1)" disabled>→ הקודם</button>
+      <div style="display:flex;gap:4px">
+        <button id="bl-vm-list" onclick="learnSetViewMode('list')"
+          style="border:1px solid #3b82f6;background:#1d4ed8;color:#fff;border-radius:7px;padding:3px 10px;font-size:.72rem;font-weight:600;cursor:pointer">☰ רשימה</button>
+        <button id="bl-vm-card" onclick="learnSetViewMode('card')"
+          style="border:1px solid #3b82f6;background:#eff6ff;color:#1d4ed8;border-radius:7px;padding:3px 10px;font-size:.72rem;font-weight:600;cursor:pointer">▣ כרטיס</button>
+      </div>
+      <button class="bl-nav-btn" id="bl-prev-btn" onclick="learnNav(-1)" disabled style="visibility:hidden">→ הקודם</button>
       <span class="bl-nav-counter" id="bl-nav-counter">—</span>
-      <button class="bl-nav-btn" id="bl-next-btn" onclick="learnNav(1)"  disabled>הבא ←</button>
+      <button class="bl-nav-btn" id="bl-next-btn" onclick="learnNav(1)"  disabled style="visibility:hidden">הבא ←</button>
     </div>
     <div class="bl-body" id="bl-body">
       <div class="bl-empty">טוען פריטים...</div>
@@ -4723,6 +4729,7 @@ var _learnItems  = [];
 var _learnIdx    = 0;
 var _learnFilter    = 'all';  // 'all' | 'empty' | 'filled'
 var _learnDraft     = null;
+var _learnViewMode  = 'list'; // 'list' | 'card'
 var _learnProjIds   = [];     // selected project IDs (empty = all)
 
 async function learnSyncItemCodes(){
@@ -4777,9 +4784,8 @@ async function loadLearnView(){
     const r = await fetch('/api/boq/insights/items'+qs);
     if(!r.ok) throw new Error(r.status);
     _learnItems = await r.json();
-    _learnIdx = 0;
     _learnUpdateStats();
-    learnRenderCard();
+    learnRender();
   } catch(e){ showToast('שגיאת טעינה: '+e.message,'error'); }
 }
 
@@ -4787,6 +4793,89 @@ function _learnFiltered(){
   if(_learnFilter==='empty')  return _learnItems.filter(t=>!t.components||t.components.length===0);
   if(_learnFilter==='filled') return _learnItems.filter(t=>t.components&&t.components.length>0);
   return _learnItems;
+}
+
+function learnSetViewMode(mode){
+  _learnViewMode=mode;
+  learnRender();
+}
+
+function learnEditItem(idx){
+  _learnIdx=idx;
+  _learnViewMode='card';
+  learnRender();
+}
+
+function learnRender(){
+  // sync toggle button styles
+  const lBtn=document.getElementById('bl-vm-list');
+  const cBtn=document.getElementById('bl-vm-card');
+  const isList=_learnViewMode==='list';
+  if(lBtn){lBtn.style.background=isList?'#1d4ed8':'#eff6ff';lBtn.style.color=isList?'#fff':'#1d4ed8';}
+  if(cBtn){cBtn.style.background=isList?'#eff6ff':'#1d4ed8';cBtn.style.color=isList?'#1d4ed8':'#fff';}
+  // show/hide prev/next
+  const prev=document.getElementById('bl-prev-btn');
+  const next=document.getElementById('bl-next-btn');
+  if(prev) prev.style.visibility=isList?'hidden':'visible';
+  if(next) next.style.visibility=isList?'hidden':'visible';
+  if(isList) learnRenderList(); else learnRenderCard();
+}
+
+function learnRenderList(){
+  const body=document.getElementById('bl-body');
+  if(!body) return;
+  const list=_learnFiltered();
+  const ctr=document.getElementById('bl-nav-counter');
+  if(ctr) ctr.textContent=list.length+' פריטים';
+  body.style.alignItems='flex-start';
+  if(!list.length){
+    body.innerHTML='<div class="bl-empty">אין פריטים להצגה בפילטר הנוכחי</div>';
+    return;
+  }
+  const rows=list.map((item,idx)=>{
+    const comps=item.components||[];
+    const hasComps=comps.length>0;
+    const itemQty=item.quantity||1;
+    const totalPerUnit=comps.reduce((s,c)=>{
+      if(c.quantity_formula==='__variable__') return s;
+      const q=(c.quantity||1)%itemQty===0?(c.quantity||1)/itemQty:(c.quantity||1);
+      return s+(c.unit_price||0)*q;
+    },0);
+    const compBadge=hasComps
+      ?`<span style="background:#dcfce7;color:#15803d;border-radius:10px;padding:2px 8px;font-size:.72rem;font-weight:600">${comps.length}</span>`
+      :`<span style="background:#fef9c3;color:#854d0e;border-radius:10px;padding:2px 8px;font-size:.72rem">—</span>`;
+    const costStr=hasComps&&totalPerUnit>0?Math.round(totalPerUnit).toLocaleString('he-IL')+' ₪':'—';
+    return `<tr style="border-bottom:1px solid #f1f5f9;${hasComps?'':'background:#fffbeb'}"
+      onmouseover="this.style.background='${hasComps?'#f8fafc':'#fef3c7'}'"
+      onmouseout="this.style.background='${hasComps?'':'#fffbeb'}'">
+      <td style="padding:7px 10px;color:#6366f1;font-weight:700;font-size:.75rem;white-space:nowrap">${_esc(String(item.item_number||'—'))}</td>
+      <td style="padding:7px 10px;max-width:300px">
+        <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${_esc(item.description||'')}">${_esc(item.description||'')}</div>
+      </td>
+      <td style="padding:7px 10px;font-size:.72rem;color:#64748b;white-space:nowrap">${_esc(item.project_name||'')}</td>
+      <td style="padding:7px 10px;text-align:center">${compBadge}</td>
+      <td style="padding:7px 10px;text-align:right;font-weight:600;color:#15803d;font-size:.8rem">${_esc(costStr)}</td>
+      <td style="padding:4px 8px">
+        <button onclick="learnEditItem(${idx})"
+          style="border:1px solid #3b82f6;background:#eff6ff;color:#1d4ed8;border-radius:6px;padding:3px 10px;font-size:.72rem;cursor:pointer;font-weight:600">ערוך</button>
+      </td>
+    </tr>`;
+  }).join('');
+  body.innerHTML=`<div style="width:100%;max-width:940px">
+    <table style="width:100%;border-collapse:collapse;font-size:.82rem">
+      <thead>
+        <tr style="background:#f1f5f9;border-bottom:2px solid #e2e8f0;text-align:right;position:sticky;top:0">
+          <th style="padding:8px 10px;font-weight:600;color:#475569;width:60px">מס'</th>
+          <th style="padding:8px 10px;font-weight:600;color:#475569">תיאור</th>
+          <th style="padding:8px 10px;font-weight:600;color:#475569;width:130px">פרויקט</th>
+          <th style="padding:8px 10px;font-weight:600;color:#475569;width:70px;text-align:center">רכיבים</th>
+          <th style="padding:8px 10px;font-weight:600;color:#475569;width:100px;text-align:right">עלות ליח'</th>
+          <th style="width:60px"></th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>`;
 }
 
 function _learnUpdateStats(){
@@ -4804,13 +4893,13 @@ function learnSetFilter(f){
     const b=document.getElementById('bl-f-'+k);
     if(b) b.classList.toggle('active',k===f);
   });
-  learnRenderCard();
+  learnRender();
 }
 
 function learnNav(dir){
   const list=_learnFiltered();
   _learnIdx=Math.max(0,Math.min(list.length-1,_learnIdx+dir));
-  learnRenderCard();
+  learnRender();
 }
 
 function _learnRowHtml(c,i){
@@ -4892,6 +4981,8 @@ function learnRenderCard(){
       <button class="bl-add-comp" onclick="_learnCompAdd()">+ הוסף רכיב</button>
       <div class="bl-card-footer">
         <button class="bl-btn-skip" onclick="learnNav(1)">דלג ←</button>
+        <button onclick="learnSetViewMode('list')"
+          style="border:1px solid #94a3b8;background:#f8fafc;color:#475569;border-radius:8px;padding:7px 14px;font-size:.8rem;cursor:pointer">← רשימה</button>
         <button class="bl-btn-confirm" onclick="learnConfirm(${item.id})">✓ שמור ועבור הבא →</button>
       </div>
     </div>`;
@@ -4955,7 +5046,12 @@ async function learnConfirm(itemId){
       if(!r.ok) throw new Error(r.status);
     }
     showToast('למידה נשמרה ✓','success');
-    learnNav(1);
+    if(_learnViewMode==='list'){
+      _learnViewMode='list';
+      await loadLearnView();
+    } else {
+      learnNav(1);
+    }
   } catch(e){ showToast('שגיאת שמירה: '+e.message,'error'); }
   finally{ if(btn){ btn.disabled=false; btn.textContent='✓ שמור ועבור הבא →'; } }
 }
