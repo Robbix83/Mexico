@@ -3150,6 +3150,9 @@ tr:hover .pl-row-ds-btn{opacity:.6}
     <div class="bl-toolbar">
       <h2>🎓 בסיס ידע עלויות</h2>
       <span class="bl-stat" id="bl-stat-text">טוען...</span>
+      <button onclick="learnSyncItemCodes()"
+        style="border:1px solid #a3e635;background:#f7fee7;color:#3f6212;border-radius:7px;padding:4px 10px;font-size:.72rem;font-weight:600;cursor:pointer"
+        title="ממלא item_code בתבניות מהפריטים המקושרים">⇄ סנכרן מספרי סעיף</button>
       <button onclick="learnClearTemplateLinks()"
         style="border:1px solid #fca5a5;background:#fff5f5;color:#dc2626;border-radius:7px;padding:4px 10px;font-size:.72rem;font-weight:600;cursor:pointer"
         title="מאפס את כל קישורי התבנית — פריטים יחזרו ל׳ללא התאמה׳ עד להשמלה מחדש">🔗 נקה קישורים</button>
@@ -4358,6 +4361,8 @@ function setView(v){
   }
   else if(v==='boqlearn'){
     learnLoadProjects();
+    // silently backfill item_code on templates from linked items
+    fetch('/api/boq/sync-item-codes',{method:'POST'}).catch(()=>{});
     loadLearnView();
   }
   else {
@@ -4715,6 +4720,16 @@ var _learnIdx    = 0;
 var _learnFilter    = 'all';  // 'all' | 'empty' | 'filled'
 var _learnDraft     = null;
 var _learnProjIds   = [];     // selected project IDs (empty = all)
+
+async function learnSyncItemCodes(){
+  try {
+    const r = await fetch('/api/boq/sync-item-codes',{method:'POST'});
+    if(!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    if(d.updated > 0) showToast('סונכרנו '+d.updated+' מספרי סעיף','success');
+    loadLearnView();
+  } catch(e){ showToast('שגיאה: '+e.message,'error'); }
+}
 
 async function learnClearTemplateLinks(){
   const ok = await _confirm('פעולה זו תנתק את כל הפריטים מהתבניות שלהם.\nאחר כך תצטרך לעבור שוב בתהליך הלמידה כדי לקשר אותם מחדש.',{title:'נקה קישורי תבנית',ok:'נקה הכל',type:'delete'});

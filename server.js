@@ -2667,6 +2667,21 @@ app.post('/api/boq/items/:itemId/apply-template/:templateId', requireSection('bo
   res.json({ ok: true, applied: comps.length });
 });
 
+// Backfill item_code on templates from linked items (one-time sync after feature addition)
+app.post('/api/boq/sync-item-codes', requireAdmin, (req, res) => {
+  const info = db.db.prepare(`
+    UPDATE boq_component_templates
+    SET item_code = (
+      SELECT i.item_number FROM boq_items i
+      WHERE i.template_id = boq_component_templates.id
+        AND i.item_number IS NOT NULL AND i.item_number != ''
+      LIMIT 1
+    )
+    WHERE item_code IS NULL
+  `).run();
+  res.json({ ok: true, updated: info.changes });
+});
+
 // Clear all template_id links from all boq_items (reset before re-learning)
 app.delete('/api/boq/template-links', requireAdmin, (req, res) => {
   const info = db.db.prepare('UPDATE boq_items SET template_id=NULL WHERE template_id IS NOT NULL').run();
