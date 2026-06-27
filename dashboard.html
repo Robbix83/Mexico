@@ -4923,10 +4923,9 @@ async function learnConfirm(itemId){
   const btn=document.querySelector('.bl-btn-confirm');
   if(btn){ btn.disabled=true; btn.textContent='שומר...'; }
   try {
+    const _learnItem=_learnItems.find(x=>x.id===itemId);
     if(_learnDraft.templateId){
-      // save per-unit costs to template + store item_number for reliable future matching
-      const _learnItem=_learnItems.find(x=>x.id===itemId);
-      // get project city for city-keyed knowledge base
+      // update existing template with per-unit costs + item_code + city
       let _learnCity=null;
       if(_learnItem?.project_id){
         const _lp=(_boqProjects||[]).find(p=>p.id===_learnItem.project_id);
@@ -4941,12 +4940,23 @@ async function learnConfirm(itemId){
         })
       });
       if(!r.ok) throw new Error(r.status);
-      // link item to this template so auto-price can find it
       await fetch('/api/boq/items/'+itemId+'/link-template/'+_learnDraft.templateId,{method:'PUT'});
+    } else {
+      // no template yet — save components to item (server auto-learns and creates template)
+      // per-unit → multiply by quantity so server can divide back correctly
+      const itemQty=_learnItem?.quantity||1;
+      const absComps=_learnDraft.components.map(c=>({
+        ...c, quantity: c.variable ? 1 : (c.quantity||1)*itemQty
+      }));
+      const r=await fetch('/api/boq/items/'+itemId+'/components',{
+        method:'PUT',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({components:absComps})
+      });
+      if(!r.ok) throw new Error(r.status);
     }
     showToast('למידה נשמרה ✓','success');
     learnNav(1);
-  } catch(e){ showToast('שגיאת שמירה','error'); }
+  } catch(e){ showToast('שגיאת שמירה: '+e.message,'error'); }
   finally{ if(btn){ btn.disabled=false; btn.textContent='✓ שמור ועבור הבא →'; } }
 }
 
