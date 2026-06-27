@@ -499,6 +499,7 @@ try {
 // Migration: learning columns on boq_component_templates
 try { db.exec("ALTER TABLE boq_component_templates ADD COLUMN trained_count INTEGER DEFAULT 0"); } catch(e) {}
 try { db.exec("ALTER TABLE boq_component_templates ADD COLUMN review_status TEXT DEFAULT 'active'"); } catch(e) {}
+try { db.exec("ALTER TABLE boq_component_templates ADD COLUMN item_code TEXT"); } catch(e) {}
 
 // Seed admin user from env vars if no users exist
 const userCount = db.prepare('SELECT COUNT(*) as n FROM users').get().n;

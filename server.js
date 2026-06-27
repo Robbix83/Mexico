@@ -2667,6 +2667,12 @@ app.post('/api/boq/items/:itemId/apply-template/:templateId', requireSection('bo
   res.json({ ok: true, applied: comps.length });
 });
 
+// Clear all template_id links from all boq_items (reset before re-learning)
+app.delete('/api/boq/template-links', requireAdmin, (req, res) => {
+  const info = db.db.prepare('UPDATE boq_items SET template_id=NULL WHERE template_id IS NOT NULL').run();
+  res.json({ ok: true, cleared: info.changes });
+});
+
 // Link a template to an item WITHOUT replacing its components
 app.put('/api/boq/items/:itemId/link-template/:templateId', requireSection('boq'), (req, res) => {
   const item = db.getBoqItem(parseInt(req.params.itemId));
@@ -2736,7 +2742,13 @@ app.put('/api/boq/items/:id/components', requireAdmin, (req, res) => {
 });
 
 // GET /api/boq/insights/items — all BOQ items with their current components (for item-level learning)
+// Optional query param: ?project_ids=1,2,3  — filter to specific projects only
 app.get('/api/boq/insights/items', requireAdmin, (req, res) => {
+  const projectIds = req.query.project_ids
+    ? req.query.project_ids.split(',').map(Number).filter(Boolean)
+    : null;
+  const projectFilter = projectIds && projectIds.length
+    ? `AND i.project_id IN (${projectIds.join(',')})` : '';
   const items = db.db.prepare(`
     SELECT i.id, i.description, i.item_number, i.quantity, i.unit, i.template_id,
            p.id AS project_id, p.name AS project_name,
@@ -2744,13 +2756,14 @@ app.get('/api/boq/insights/items', requireAdmin, (req, res) => {
     FROM boq_items i
     JOIN boq_projects p ON p.id = i.project_id
     LEFT JOIN boq_component_templates t ON t.id = i.template_id
-    WHERE i.is_section = 0
+    WHERE i.is_section = 0 ${projectFilter}
     ORDER BY p.updated_at DESC, i.sort_order ASC
   `).all();
+  const itemIds = items.map(i => i.id);
+  if (!itemIds.length) return res.json([]);
   const allComps = db.db.prepare(`
     SELECT c.* FROM boq_components c
-    JOIN boq_items i ON i.id = c.item_id
-    WHERE i.is_section = 0
+    WHERE c.item_id IN (${itemIds.join(',')})
     ORDER BY c.sort_order ASC
   `).all();
   const compMap = {};
@@ -2884,9 +2897,10 @@ app.put('/api/boq/templates/:id/confirm', requireAdmin, (req, res) => {
   const id = parseInt(req.params.id);
   const tmpl = db.getBoqTemplate(id);
   if (!tmpl) return res.status(404).json({ error: 'Not found' });
-  const { components_json, name, keywords_json } = req.body;
+  const { components_json, name, keywords_json, item_code } = req.body;
   if (components_json !== undefined) db.confirmBoqTemplate(id, components_json);
   if (name || keywords_json) db.updateBoqTemplate(id, { name: name || tmpl.name, keywordsJson: keywords_json || tmpl.keywords_json, componentsJson: components_json || tmpl.components_json, city: tmpl.city });
+  if (item_code !== undefined) db.db.prepare('UPDATE boq_component_templates SET item_code=? WHERE id=?').run(item_code || null, id);
   res.json({ ok: true });
 });
 
@@ -2896,14 +2910,13 @@ function _templateHasRealComponents(t) {
   return comps.some(c => c.label && (c.unitPrice > 0 || c.variable));
 }
 
-function _templateHasRealComponents(t) {
-  let comps; try { comps = JSON.parse(t.components_json || '[]'); } catch { comps = []; }
-  return comps.some(c => c.label && (c.unitPrice > 0 || c.variable));
-}
-
-function _findBestTemplate(desc, templateId, templates) {
-  // Only match via explicit template_id set from the learning flow.
-  // Keyword fuzzy-matching is too error-prone and causes wrong assignments.
+function _findBestTemplate(desc, templateId, templates, itemNumber) {
+  // 1. Match by item_number (most reliable — set during learning confirm)
+  if (itemNumber) {
+    const byCode = templates.find(t => t.item_code === itemNumber && _templateHasRealComponents(t));
+    if (byCode) return { template: byCode, confidence: 'high' };
+  }
+  // 2. Fall back to explicit template_id
   if (!templateId) return null;
   const t = templates.find(t => t.id === templateId);
   if (!t || !_templateHasRealComponents(t)) return null;
@@ -2917,7 +2930,7 @@ app.post('/api/boq/projects/:id/auto-price', requireAdmin, (req, res) => {
   const items = db.listBoqItemsWithoutComponents(project.id);
   const templates = db.listBoqTemplatesForReview();
   const proposals = items.map(item => {
-    const match = _findBestTemplate(item.description, item.template_id, templates);
+    const match = _findBestTemplate(item.description, item.template_id, templates, item.item_number);
     if (!match) return { itemId: item.id, itemDesc: item.description, templateName: null, confidence: 'none', components: [] };
     let comps; try { comps = JSON.parse(match.template.components_json || '[]'); } catch { comps = []; }
     // Resolve quantity formulas using item.quantity
@@ -2947,7 +2960,7 @@ app.post('/api/boq/projects/:id/auto-price/apply', requireAdmin, (req, res) => {
       const itemId = parseInt(rawId);
       const item = db.getBoqItem(itemId);
       if (!item || item.project_id !== project.id) continue;
-      const match = _findBestTemplate(item.description, item.template_id, templates);
+      const match = _findBestTemplate(item.description, item.template_id, templates, item.item_number);
       if (!match) continue;
       let comps; try { comps = JSON.parse(match.template.components_json || '[]'); } catch { comps = []; }
       db.deleteBoqComponentsByItem(itemId);

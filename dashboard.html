@@ -3150,6 +3150,14 @@ tr:hover .pl-row-ds-btn{opacity:.6}
     <div class="bl-toolbar">
       <h2>🎓 בסיס ידע עלויות</h2>
       <span class="bl-stat" id="bl-stat-text">טוען...</span>
+      <button onclick="learnClearTemplateLinks()"
+        style="border:1px solid #fca5a5;background:#fff5f5;color:#dc2626;border-radius:7px;padding:4px 10px;font-size:.72rem;font-weight:600;cursor:pointer"
+        title="מאפס את כל קישורי התבנית — פריטים יחזרו ל׳ללא התאמה׳ עד להשמלה מחדש">🔗 נקה קישורים</button>
+    </div>
+    <div class="bl-filter-bar" style="flex-wrap:wrap;gap:6px">
+      <span style="font-size:.72rem;color:#64748b;font-weight:600;margin-left:4px">פרויקטים:</span>
+      <div id="bl-proj-chips" style="display:flex;flex-wrap:wrap;gap:4px;flex:1"></div>
+      <button onclick="learnLoadProjects()" style="border:1px solid #3b82f6;background:#eff6ff;color:#1d4ed8;border-radius:7px;padding:3px 10px;font-size:.72rem;font-weight:600;cursor:pointer">↻ רענן</button>
     </div>
     <div class="bl-filter-bar">
       <span style="font-size:.72rem;color:#64748b;font-weight:600;margin-left:4px">הצג:</span>
@@ -4349,6 +4357,7 @@ function setView(v){
     renderPlanning();
   }
   else if(v==='boqlearn'){
+    learnLoadProjects();
     loadLearnView();
   }
   else {
@@ -4703,12 +4712,50 @@ function planningExportPDF(){
 
 var _learnItems  = [];
 var _learnIdx    = 0;
-var _learnFilter = 'all';  // 'all' | 'empty' | 'filled'
-var _learnDraft  = null;
+var _learnFilter    = 'all';  // 'all' | 'empty' | 'filled'
+var _learnDraft     = null;
+var _learnProjIds   = [];     // selected project IDs (empty = all)
+
+async function learnClearTemplateLinks(){
+  const ok = await _confirm('פעולה זו תנתק את כל הפריטים מהתבניות שלהם.\nאחר כך תצטרך לעבור שוב בתהליך הלמידה כדי לקשר אותם מחדש.',{title:'נקה קישורי תבנית',ok:'נקה הכל',type:'delete'});
+  if(!ok) return;
+  try {
+    const r = await fetch('/api/boq/template-links',{method:'DELETE'});
+    if(!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    showToast('נוקו '+d.cleared+' קישורים','success');
+    loadLearnView();
+  } catch(e){ showToast('שגיאה: '+e.message,'error'); }
+}
+
+async function learnLoadProjects(){
+  try {
+    const r = await fetch('/api/boq/projects');
+    if(!r.ok) throw new Error(r.status);
+    const projects = await r.json();
+    const cont = document.getElementById('bl-proj-chips');
+    if(!cont) return;
+    cont.innerHTML = projects.map(p=>{
+      const sel = _learnProjIds.includes(p.id);
+      return `<button onclick="learnToggleProj(${p.id})"
+        style="border:1px solid ${sel?'#1d4ed8':'#cbd5e1'};background:${sel?'#dbeafe':'#f8fafc'};
+        color:${sel?'#1d4ed8':'#475569'};border-radius:20px;padding:3px 10px;font-size:.7rem;font-weight:600;cursor:pointer">
+        ${p.name}</button>`;
+    }).join('');
+  } catch(e){ /* ignore */ }
+}
+
+function learnToggleProj(id){
+  const idx = _learnProjIds.indexOf(id);
+  if(idx>=0) _learnProjIds.splice(idx,1); else _learnProjIds.push(id);
+  learnLoadProjects();
+  loadLearnView();
+}
 
 async function loadLearnView(){
   try {
-    const r = await fetch('/api/boq/insights/items');
+    const qs = _learnProjIds.length ? '?project_ids='+_learnProjIds.join(',') : '';
+    const r = await fetch('/api/boq/insights/items'+qs);
     if(!r.ok) throw new Error(r.status);
     _learnItems = await r.json();
     _learnIdx = 0;
@@ -4858,10 +4905,14 @@ async function learnConfirm(itemId){
   if(btn){ btn.disabled=true; btn.textContent='שומר...'; }
   try {
     if(_learnDraft.templateId){
-      // save per-unit costs to template
+      // save per-unit costs to template + store item_number for reliable future matching
+      const _learnItem=_learnItems.find(x=>x.id===itemId);
       const r=await fetch('/api/boq/templates/'+_learnDraft.templateId+'/confirm',{
         method:'PUT',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({components_json:JSON.stringify(_learnDraft.components)})
+        body:JSON.stringify({
+          components_json:JSON.stringify(_learnDraft.components),
+          item_code:_learnItem?.item_number||null
+        })
       });
       if(!r.ok) throw new Error(r.status);
       // link item to this template so auto-price can find it
