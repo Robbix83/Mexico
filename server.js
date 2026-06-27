@@ -2667,46 +2667,30 @@ app.post('/api/boq/items/:itemId/apply-template/:templateId', requireSection('bo
   res.json({ ok: true, applied: comps.length });
 });
 
-// Sync item_code: backfill from linked items AND create templates from items with manual costs
+// Sync knowledge base: build per-city templates from items with existing costs
+// Key: (item_code, city) — each city has its own per-unit costs for each item number
 app.post('/api/boq/sync-item-codes', requireAdmin, (req, res) => {
-  // Step 1: backfill item_code on existing templates from linked items
-  db.db.prepare(`
-    UPDATE boq_component_templates
-    SET item_code = (
-      SELECT i.item_number FROM boq_items i
-      WHERE i.template_id = boq_component_templates.id
-        AND i.item_number IS NOT NULL AND i.item_number != ''
-      LIMIT 1
-    )
-    WHERE item_code IS NULL
-  `).run();
-
-  // Step 2: find items that have components but no template — create templates from them
   const itemsWithCosts = db.db.prepare(`
-    SELECT DISTINCT i.id, i.item_number, i.description, i.quantity, i.template_id
+    SELECT DISTINCT i.id, i.item_number, i.description, i.quantity, i.template_id,
+           p.site AS city
     FROM boq_items i
     JOIN boq_components c ON c.item_id = i.id
+    JOIN boq_projects p ON p.id = i.project_id
     WHERE i.is_section = 0
       AND i.item_number IS NOT NULL AND i.item_number != ''
   `).all();
 
-  let created = 0, linked = 0;
+  let created = 0, updated = 0;
   const tx = db.db.transaction(() => {
     for (const item of itemsWithCosts) {
-      // Check if a template with this item_code already exists
-      let tmpl = db.db.prepare('SELECT * FROM boq_component_templates WHERE item_code=?').get(item.item_number);
-      if (!tmpl && item.template_id) {
-        tmpl = db.db.prepare('SELECT * FROM boq_component_templates WHERE id=?').get(item.template_id);
-      }
-      // Build per-unit components from this item
+      const city = item.city || null;
+      // Build per-unit components
       const rawComps = db.db.prepare('SELECT * FROM boq_components WHERE item_id=? ORDER BY sort_order').all(item.id);
       const itemQty = item.quantity || 1;
       const perUnit = rawComps
         .filter(c => c.label && (c.unit_price > 0 || c.quantity_formula === '__variable__'))
         .map(c => ({
-          key: c.component_key,
-          label: c.label,
-          unitPrice: c.unit_price,
+          key: c.component_key, label: c.label, unitPrice: c.unit_price,
           currency: c.currency || 'ILS',
           quantity: c.quantity_formula === '__variable__' ? 1
             : (c.quantity % itemQty === 0 ? c.quantity / itemQty : c.quantity),
@@ -2715,29 +2699,29 @@ app.post('/api/boq/sync-item-codes', requireAdmin, (req, res) => {
         }));
       if (!perUnit.length) continue;
       const componentsJson = JSON.stringify(perUnit);
+      // Find template by (item_code, city)
+      let tmpl = city
+        ? db.db.prepare('SELECT * FROM boq_component_templates WHERE item_code=? AND city=?').get(item.item_number, city)
+        : db.db.prepare('SELECT * FROM boq_component_templates WHERE item_code=? AND city IS NULL').get(item.item_number);
       if (tmpl) {
-        // Update existing template with latest costs and set item_code
-        db.db.prepare('UPDATE boq_component_templates SET components_json=?, item_code=?, review_status=? WHERE id=?')
-          .run(componentsJson, item.item_number, 'active', tmpl.id);
-        if (!item.template_id) {
-          db.db.prepare('UPDATE boq_items SET template_id=? WHERE id=?').run(tmpl.id, item.id);
-          linked++;
-        }
+        db.db.prepare('UPDATE boq_component_templates SET components_json=?, review_status=? WHERE id=?')
+          .run(componentsJson, 'active', tmpl.id);
+        updated++;
       } else {
-        // Create new template keyed by item_number
         const name = (item.description || '').slice(0, 60);
         const r = db.db.prepare(`INSERT INTO boq_component_templates
-          (name, keywords_json, components_json, item_code, review_status, trained_count)
-          VALUES (?,?,?,?,'active',1)`)
-          .run(name, JSON.stringify([]), componentsJson, item.item_number);
-        db.db.prepare('UPDATE boq_items SET template_id=? WHERE id=?').run(r.lastInsertRowid, item.id);
+          (name, keywords_json, components_json, item_code, city, review_status, trained_count)
+          VALUES (?,?,?,?,?,'active',1)`)
+          .run(name, '[]', componentsJson, item.item_number, city);
+        tmpl = { id: r.lastInsertRowid };
         created++;
-        linked++;
       }
+      // Link item to its template
+      db.db.prepare('UPDATE boq_items SET template_id=? WHERE id=?').run(tmpl.id, item.id);
     }
   });
   tx();
-  res.json({ ok: true, created, linked });
+  res.json({ ok: true, created, updated });
 });
 
 // Clear all template_id links from all boq_items (reset before re-learning)
@@ -2970,10 +2954,11 @@ app.put('/api/boq/templates/:id/confirm', requireAdmin, (req, res) => {
   const id = parseInt(req.params.id);
   const tmpl = db.getBoqTemplate(id);
   if (!tmpl) return res.status(404).json({ error: 'Not found' });
-  const { components_json, name, keywords_json, item_code } = req.body;
+  const { components_json, name, keywords_json, item_code, city } = req.body;
   if (components_json !== undefined) db.confirmBoqTemplate(id, components_json);
-  if (name || keywords_json) db.updateBoqTemplate(id, { name: name || tmpl.name, keywordsJson: keywords_json || tmpl.keywords_json, componentsJson: components_json || tmpl.components_json, city: tmpl.city });
+  if (name || keywords_json) db.updateBoqTemplate(id, { name: name || tmpl.name, keywordsJson: keywords_json || tmpl.keywords_json, componentsJson: components_json || tmpl.components_json, city: city !== undefined ? city : tmpl.city });
   if (item_code !== undefined) db.db.prepare('UPDATE boq_component_templates SET item_code=? WHERE id=?').run(item_code || null, id);
+  if (city !== undefined) db.db.prepare('UPDATE boq_component_templates SET city=? WHERE id=?').run(city || null, id);
   res.json({ ok: true });
 });
 
@@ -2983,32 +2968,42 @@ function _templateHasRealComponents(t) {
   return comps.some(c => c.label && (c.unitPrice > 0 || c.variable));
 }
 
-function _findBestTemplate(desc, templateId, templates, itemNumber) {
-  // 1. Match by item_number via templates (set during learning confirm / sync)
+function _findBestTemplate(desc, templateId, templates, itemNumber, city) {
+  // 1. Match by (item_number + city) — most reliable
+  if (itemNumber && city) {
+    const byCodeCity = templates.find(t => t.item_code === itemNumber && t.city === city && _templateHasRealComponents(t));
+    if (byCodeCity) return { template: byCodeCity, confidence: 'high' };
+  }
+  // 2. Match by item_number only (no city stored yet)
   if (itemNumber) {
-    const byCode = templates.find(t => t.item_code === itemNumber && _templateHasRealComponents(t));
+    const byCode = templates.find(t => t.item_code === itemNumber && !t.city && _templateHasRealComponents(t));
     if (byCode) return { template: byCode, confidence: 'high' };
   }
-  // 2. Fall back to explicit template_id
+  // 3. Fall back to explicit template_id
   if (!templateId) return null;
   const t = templates.find(t => t.id === templateId);
   if (!t || !_templateHasRealComponents(t)) return null;
   return { template: t, confidence: 'high' };
 }
 
-// Direct item_number lookup across projects — bypasses templates entirely
-function _findComponentsByItemNumber(itemNumber, excludeProjectId, sourceProjectIds) {
+// Direct item_number + city lookup across projects — bypasses templates entirely
+function _findComponentsByItemNumber(itemNumber, excludeProjectId, city) {
   if (!itemNumber) return null;
-  const srcFilter = sourceProjectIds && sourceProjectIds.length
-    ? `AND i.project_id IN (${sourceProjectIds.map(Number).filter(Boolean).join(',')})` : '';
-  const srcItem = db.db.prepare(`
-    SELECT i.id, i.quantity, i.description FROM boq_items i
-    JOIN boq_components c ON c.item_id = i.id
-    WHERE i.item_number = ? AND i.project_id != ? AND i.is_section = 0 ${srcFilter}
-    GROUP BY i.id
-    ORDER BY i.updated_at DESC
-    LIMIT 1
-  `).get(itemNumber, excludeProjectId);
+  const cityFilter = city ? `AND p.site = ${db.db.prepare('SELECT ?').pluck() ? '' : ''}` : '';
+  // Use parameterized city filter
+  const query = city
+    ? `SELECT i.id, i.quantity, i.description FROM boq_items i
+       JOIN boq_components c ON c.item_id = i.id
+       JOIN boq_projects p ON p.id = i.project_id
+       WHERE i.item_number = ? AND i.project_id != ? AND i.is_section = 0 AND p.site = ?
+       GROUP BY i.id ORDER BY i.updated_at DESC LIMIT 1`
+    : `SELECT i.id, i.quantity, i.description FROM boq_items i
+       JOIN boq_components c ON c.item_id = i.id
+       WHERE i.item_number = ? AND i.project_id != ? AND i.is_section = 0
+       GROUP BY i.id ORDER BY i.updated_at DESC LIMIT 1`;
+  const srcItem = city
+    ? db.db.prepare(query).get(itemNumber, excludeProjectId, city)
+    : db.db.prepare(query).get(itemNumber, excludeProjectId);
   if (!srcItem) return null;
   const comps = db.db.prepare('SELECT * FROM boq_components WHERE item_id=? ORDER BY sort_order').all(srcItem.id);
   const srcQty = srcItem.quantity || 1;
@@ -3030,26 +3025,21 @@ function _findComponentsByItemNumber(itemNumber, excludeProjectId, sourceProject
 app.post('/api/boq/projects/:id/auto-price', requireAdmin, (req, res) => {
   const project = db.getBoqProject(parseInt(req.params.id));
   if (!project) return res.status(404).json({ error: 'Not found' });
-  const sourceProjectIds = Array.isArray(req.body && req.body.sourceProjectIds) ? req.body.sourceProjectIds : null;
+  const city = project.site || null;
   const items = db.listBoqItemsWithoutComponents(project.id);
   const templates = db.listBoqTemplatesForReview();
   const proposals = items.map(item => {
     let comps, templateName, templateId, confidence;
-    // When source projects are explicitly specified, skip global templates and look directly in those projects
-    if (sourceProjectIds && sourceProjectIds.length) {
-      const direct = _findComponentsByItemNumber(item.item_number, project.id, sourceProjectIds);
-      if (!direct) return { itemId: item.id, itemDesc: item.description, templateName: null, confidence: 'none', components: [] };
-      comps = direct.components; templateName = direct.name; templateId = null; confidence = 'high';
+    // 1. Try city-aware template lookup
+    const match = _findBestTemplate(item.description, item.template_id, templates, item.item_number, city);
+    if (match) {
+      try { comps = JSON.parse(match.template.components_json || '[]'); } catch { comps = []; }
+      templateName = match.template.name; templateId = match.template.id; confidence = match.confidence;
     } else {
-      const match = _findBestTemplate(item.description, item.template_id, templates, item.item_number);
-      if (match) {
-        try { comps = JSON.parse(match.template.components_json || '[]'); } catch { comps = []; }
-        templateName = match.template.name; templateId = match.template.id; confidence = match.confidence;
-      } else {
-        const direct = _findComponentsByItemNumber(item.item_number, project.id, null);
-        if (!direct) return { itemId: item.id, itemDesc: item.description, templateName: null, confidence: 'none', components: [] };
-        comps = direct.components; templateName = direct.name; templateId = null; confidence = 'medium';
-      }
+      // 2. Direct item lookup in same city
+      const direct = _findComponentsByItemNumber(item.item_number, project.id, city);
+      if (!direct) return { itemId: item.id, itemDesc: item.description, templateName: null, confidence: 'none', components: [] };
+      comps = direct.components; templateName = direct.name; templateId = null; confidence = 'medium';
     }
     const itemQty = item.quantity || 1;
     const resolved = comps.map(c => {
@@ -3068,8 +3058,8 @@ app.post('/api/boq/projects/:id/auto-price', requireAdmin, (req, res) => {
 app.post('/api/boq/projects/:id/auto-price/apply', requireAdmin, (req, res) => {
   const project = db.getBoqProject(parseInt(req.params.id));
   if (!project) return res.status(404).json({ error: 'Not found' });
-  const { itemIds, sourceProjectIds } = req.body;
-  const srcIds = Array.isArray(sourceProjectIds) ? sourceProjectIds : null;
+  const { itemIds } = req.body;
+  const city = project.site || null;
   if (!Array.isArray(itemIds) || !itemIds.length) return res.status(400).json({ error: 'itemIds required' });
   const templates = db.listBoqTemplatesForReview();
   let applied = 0;
@@ -3079,20 +3069,14 @@ app.post('/api/boq/projects/:id/auto-price/apply', requireAdmin, (req, res) => {
       const item = db.getBoqItem(itemId);
       if (!item || item.project_id !== project.id) continue;
       let comps, tmplId;
-      if (srcIds && srcIds.length) {
-        const direct = _findComponentsByItemNumber(item.item_number, project.id, srcIds);
+      const match = _findBestTemplate(item.description, item.template_id, templates, item.item_number, city);
+      if (match) {
+        try { comps = JSON.parse(match.template.components_json || '[]'); } catch { comps = []; }
+        tmplId = match.template.id;
+      } else {
+        const direct = _findComponentsByItemNumber(item.item_number, project.id, city);
         if (!direct) continue;
         comps = direct.components; tmplId = null;
-      } else {
-        const match = _findBestTemplate(item.description, item.template_id, templates, item.item_number);
-        if (match) {
-          try { comps = JSON.parse(match.template.components_json || '[]'); } catch { comps = []; }
-          tmplId = match.template.id;
-        } else {
-          const direct = _findComponentsByItemNumber(item.item_number, project.id, null);
-          if (!direct) continue;
-          comps = direct.components; tmplId = null;
-        }
       }
       db.deleteBoqComponentsByItem(itemId);
       const itemQty = item.quantity || 1;
