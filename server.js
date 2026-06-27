@@ -1699,6 +1699,12 @@ const dsfCatalogLimiter = rateLimit({
 });
 
 // Status: pending/found/not_found/error counts + last-run timestamps
+// TEMP: download production DB — remove after use
+app.get('/api/admin/download-db', requireAdmin, (req, res) => {
+  const dbPath = process.env.DB_PATH || require('path').join(__dirname, 'data', 'db.sqlite');
+  res.download(dbPath, 'nuvo.db');
+});
+
 app.get('/api/admin/ds-finder/status', requireAdmin, (_req, res) => {
   res.json(dsFinder.getStatus());
 });
@@ -2923,10 +2929,11 @@ app.post('/api/boq/projects/:id/auto-price', requireAdmin, (req, res) => {
     if (!match) return { itemId: item.id, itemDesc: item.description, templateName: null, confidence: 'none', components: [] };
     let comps; try { comps = JSON.parse(match.template.components_json || '[]'); } catch { comps = []; }
     // Resolve quantity formulas using item.quantity
+    const itemQty = item.quantity || 1;
     const resolved = comps.map(c => {
-      let qty = c.quantity || 1;
-      if (c.formula) {
-        try { qty = Function('item_qty', `return ${c.formula}`)(item.quantity || 1); } catch { qty = 1; }
+      let qty = (c.quantity || 1) * itemQty;
+      if (c.formula && !c.variable) {
+        try { qty = Function('item_qty', `return ${c.formula}`)(itemQty); } catch { qty = (c.quantity || 1) * itemQty; }
       }
       return { ...c, resolvedQty: qty };
     });
