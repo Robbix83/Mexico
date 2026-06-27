@@ -1699,12 +1699,6 @@ const dsfCatalogLimiter = rateLimit({
 });
 
 // Status: pending/found/not_found/error counts + last-run timestamps
-// TEMP: download production DB — remove after use
-app.get('/api/admin/download-db', requireAdmin, (req, res) => {
-  const dbPath = process.env.DB_PATH || require('path').join(__dirname, 'data', 'db.sqlite');
-  res.download(dbPath, 'nuvo.db');
-});
-
 app.get('/api/admin/ds-finder/status', requireAdmin, (_req, res) => {
   res.json(dsFinder.getStatus());
 });
