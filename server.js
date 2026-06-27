@@ -2876,7 +2876,7 @@ app.get('/api/boq/insights/items', requireAdmin, (req, res) => {
           ${innerFilter}
         GROUP BY ii.item_number, pp.site
       )
-    ORDER BY i.item_number, p.site
+    ORDER BY p.site, CAST(i.item_number AS REAL)
   `).all();
   const itemIds = items.map(i => i.id);
   if (!itemIds.length) return res.json([]);
