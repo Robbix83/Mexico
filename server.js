@@ -2891,21 +2891,29 @@ app.put('/api/boq/templates/:id/confirm', requireAdmin, (req, res) => {
 });
 
 // Helper: find best template match for an item description
+function _templateHasRealComponents(t) {
+  let comps; try { comps = JSON.parse(t.components_json || '[]'); } catch { comps = []; }
+  return comps.some(c => c.label && (c.unitPrice > 0 || c.variable));
+}
+
 function _findBestTemplate(desc, templateId, templates) {
   if (templateId) {
     const t = templates.find(t => t.id === templateId);
-    if (t) return { template: t, confidence: 'high' };
+    // Only trust template_id if the template has real components with prices
+    if (t && _templateHasRealComponents(t)) return { template: t, confidence: 'high' };
   }
   const lower = (desc || '').toLowerCase();
   for (const t of templates) {
     if (t.review_status !== 'active') continue;
+    if (!_templateHasRealComponents(t)) continue;
     let kws; try { kws = JSON.parse(t.keywords_json || '[]'); } catch { kws = []; }
     if (kws.some(k => lower.includes(k.toLowerCase()))) return { template: t, confidence: 'medium' };
   }
-  // Partial word match
+  // Partial word match — only templates with real components
   const words = (desc || '').replace(/[\d\-./()]/g, ' ').split(/\s+/).filter(w => w.length > 2);
   for (const t of templates) {
     if (t.review_status !== 'active') continue;
+    if (!_templateHasRealComponents(t)) continue;
     const tLower = t.name.toLowerCase();
     if (words.some(w => tLower.includes(w.toLowerCase()))) return { template: t, confidence: 'low' };
   }
