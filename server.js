@@ -2667,9 +2667,10 @@ app.post('/api/boq/items/:itemId/apply-template/:templateId', requireSection('bo
   res.json({ ok: true, applied: comps.length });
 });
 
-// Backfill item_code on templates from linked items (one-time sync after feature addition)
+// Sync item_code: backfill from linked items AND create templates from items with manual costs
 app.post('/api/boq/sync-item-codes', requireAdmin, (req, res) => {
-  const info = db.db.prepare(`
+  // Step 1: backfill item_code on existing templates from linked items
+  db.db.prepare(`
     UPDATE boq_component_templates
     SET item_code = (
       SELECT i.item_number FROM boq_items i
@@ -2679,7 +2680,64 @@ app.post('/api/boq/sync-item-codes', requireAdmin, (req, res) => {
     )
     WHERE item_code IS NULL
   `).run();
-  res.json({ ok: true, updated: info.changes });
+
+  // Step 2: find items that have components but no template — create templates from them
+  const itemsWithCosts = db.db.prepare(`
+    SELECT DISTINCT i.id, i.item_number, i.description, i.quantity, i.template_id
+    FROM boq_items i
+    JOIN boq_components c ON c.item_id = i.id
+    WHERE i.is_section = 0
+      AND i.item_number IS NOT NULL AND i.item_number != ''
+  `).all();
+
+  let created = 0, linked = 0;
+  const tx = db.db.transaction(() => {
+    for (const item of itemsWithCosts) {
+      // Check if a template with this item_code already exists
+      let tmpl = db.db.prepare('SELECT * FROM boq_component_templates WHERE item_code=?').get(item.item_number);
+      if (!tmpl && item.template_id) {
+        tmpl = db.db.prepare('SELECT * FROM boq_component_templates WHERE id=?').get(item.template_id);
+      }
+      // Build per-unit components from this item
+      const rawComps = db.db.prepare('SELECT * FROM boq_components WHERE item_id=? ORDER BY sort_order').all(item.id);
+      const itemQty = item.quantity || 1;
+      const perUnit = rawComps
+        .filter(c => c.label && (c.unit_price > 0 || c.quantity_formula === '__variable__'))
+        .map(c => ({
+          key: c.component_key,
+          label: c.label,
+          unitPrice: c.unit_price,
+          currency: c.currency || 'ILS',
+          quantity: c.quantity_formula === '__variable__' ? 1
+            : (c.quantity % itemQty === 0 ? c.quantity / itemQty : c.quantity),
+          formula: c.quantity_formula !== '__variable__' ? c.quantity_formula : null,
+          variable: c.quantity_formula === '__variable__'
+        }));
+      if (!perUnit.length) continue;
+      const componentsJson = JSON.stringify(perUnit);
+      if (tmpl) {
+        // Update existing template with latest costs and set item_code
+        db.db.prepare('UPDATE boq_component_templates SET components_json=?, item_code=?, review_status=? WHERE id=?')
+          .run(componentsJson, item.item_number, 'active', tmpl.id);
+        if (!item.template_id) {
+          db.db.prepare('UPDATE boq_items SET template_id=? WHERE id=?').run(tmpl.id, item.id);
+          linked++;
+        }
+      } else {
+        // Create new template keyed by item_number
+        const name = (item.description || '').slice(0, 60);
+        const r = db.db.prepare(`INSERT INTO boq_component_templates
+          (name, keywords_json, components_json, item_code, review_status, trained_count)
+          VALUES (?,?,?,?,'active',1)`)
+          .run(name, JSON.stringify([]), componentsJson, item.item_number);
+        db.db.prepare('UPDATE boq_items SET template_id=? WHERE id=?').run(r.lastInsertRowid, item.id);
+        created++;
+        linked++;
+      }
+    }
+  });
+  tx();
+  res.json({ ok: true, created, linked });
 });
 
 // Clear all template_id links from all boq_items (reset before re-learning)
