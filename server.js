@@ -2845,23 +2845,38 @@ app.put('/api/boq/items/:id/components', requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
-// GET /api/boq/insights/items — all BOQ items with their current components (for item-level learning)
-// Optional query param: ?project_ids=1,2,3  — filter to specific projects only
+// GET /api/boq/insights/items — deduplicated by (item_number, city): one row per unique item+city
+// Optional query param: ?project_ids=1,2,3  — filter source projects
 app.get('/api/boq/insights/items', requireAdmin, (req, res) => {
   const projectIds = req.query.project_ids
     ? req.query.project_ids.split(',').map(Number).filter(Boolean)
     : null;
-  const projectFilter = projectIds && projectIds.length
+  const innerFilter = projectIds && projectIds.length
+    ? `AND ii.project_id IN (${projectIds.join(',')})` : '';
+  const outerFilter = projectIds && projectIds.length
     ? `AND i.project_id IN (${projectIds.join(',')})` : '';
+  // Pick best item per (item_number, city): prefer item with template_id, else min id
   const items = db.db.prepare(`
     SELECT i.id, i.description, i.item_number, i.quantity, i.unit, i.template_id,
-           p.id AS project_id, p.name AS project_name,
+           p.id AS project_id, p.site AS project_name,
            t.name AS template_name
     FROM boq_items i
     JOIN boq_projects p ON p.id = i.project_id
     LEFT JOIN boq_component_templates t ON t.id = i.template_id
-    WHERE i.is_section = 0 ${projectFilter}
-    ORDER BY p.updated_at DESC, i.sort_order ASC
+    WHERE i.is_section = 0 AND i.item_number IS NOT NULL AND i.item_number != ''
+      ${outerFilter}
+      AND i.id IN (
+        SELECT COALESCE(
+          MAX(CASE WHEN ii.template_id IS NOT NULL THEN ii.id END),
+          MIN(ii.id)
+        )
+        FROM boq_items ii
+        JOIN boq_projects pp ON pp.id = ii.project_id
+        WHERE ii.is_section = 0 AND ii.item_number IS NOT NULL AND ii.item_number != ''
+          ${innerFilter}
+        GROUP BY ii.item_number, pp.site
+      )
+    ORDER BY i.item_number, p.site
   `).all();
   const itemIds = items.map(i => i.id);
   if (!itemIds.length) return res.json([]);
