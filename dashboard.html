@@ -5125,33 +5125,16 @@ async function learnConfirmInline(itemId){
   if(btn){ btn.disabled=true; btn.textContent='שומר...'; }
   try {
     const _learnItem=_learnItems.find(x=>x.id===itemId);
-    if(_learnDraft.templateId){
-      let _learnCity=null;
-      if(_learnItem?.project_id){
-        const _lp=(_boqProjects||[]).find(p=>p.id===_learnItem.project_id);
-        _learnCity=_lp?.site||null;
-      }
-      const r=await fetch('/api/boq/templates/'+_learnDraft.templateId+'/confirm',{
-        method:'PUT',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({
-          components_json:JSON.stringify(_learnDraft.components),
-          item_code:_learnItem?.item_number||null,
-          city:_learnCity
-        })
-      });
-      if(!r.ok) throw new Error(r.status);
-      await fetch('/api/boq/items/'+itemId+'/link-template/'+_learnDraft.templateId,{method:'PUT'});
-    } else {
-      const itemQty=_learnItem?.quantity||1;
-      const absComps=_learnDraft.components.map(c=>({
-        ...c, quantity: c.variable ? 1 : (c.quantity||1)*itemQty
-      }));
-      const r=await fetch('/api/boq/items/'+itemId+'/components',{
-        method:'PUT',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({components:absComps})
-      });
-      if(!r.ok) throw new Error(r.status);
-    }
+    const itemQty=_learnItem?.quantity||1;
+    // Always save to boq_components (server auto-learns → updates template automatically)
+    const absComps=_learnDraft.components.map(c=>({
+      ...c, quantity: c.variable ? 1 : (c.quantity||1)*itemQty
+    }));
+    const r=await fetch('/api/boq/items/'+itemId+'/components',{
+      method:'PUT',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({components:absComps})
+    });
+    if(!r.ok) throw new Error(r.status);
     showToast('למידה נשמרה ✓','success');
     document.getElementById('bl-inline-edit-row')?.remove();
     await loadLearnView();
