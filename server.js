@@ -2620,6 +2620,48 @@ app.patch('/api/boq/items/:itemId/rfq-price', requireSection('boq'), (req, res) 
 
 // ── Components ──
 
+// Auto-learn: called after any component add/edit/delete to keep (item_code, city) knowledge base current
+function _autoLearnFromItem(itemId) {
+  try {
+    const item = db.db.prepare(`
+      SELECT i.*, p.site AS city
+      FROM boq_items i JOIN boq_projects p ON p.id = i.project_id
+      WHERE i.id = ?
+    `).get(itemId);
+    if (!item || item.is_section || !item.item_number) return;
+    const city = item.city || null;
+    const rawComps = db.db.prepare('SELECT * FROM boq_components WHERE item_id=? ORDER BY sort_order').all(itemId);
+    const itemQty = item.quantity || 1;
+    const perUnit = rawComps
+      .filter(c => c.label && (c.unit_price > 0 || c.quantity_formula === '__variable__'))
+      .map(c => ({
+        key: c.component_key, label: c.label, unitPrice: c.unit_price,
+        currency: c.currency || 'ILS',
+        quantity: c.quantity_formula === '__variable__' ? 1
+          : (c.quantity % itemQty === 0 ? c.quantity / itemQty : c.quantity),
+        formula: c.quantity_formula !== '__variable__' ? c.quantity_formula : null,
+        variable: c.quantity_formula === '__variable__'
+      }));
+    if (!perUnit.length) return;
+    const componentsJson = JSON.stringify(perUnit);
+    let tmpl = city
+      ? db.db.prepare('SELECT * FROM boq_component_templates WHERE item_code=? AND city=?').get(item.item_number, city)
+      : db.db.prepare('SELECT * FROM boq_component_templates WHERE item_code=? AND city IS NULL').get(item.item_number);
+    if (tmpl) {
+      db.db.prepare('UPDATE boq_component_templates SET components_json=?, review_status=? WHERE id=?')
+        .run(componentsJson, 'active', tmpl.id);
+      db.db.prepare('UPDATE boq_items SET template_id=? WHERE id=?').run(tmpl.id, itemId);
+    } else {
+      const name = (item.description || '').slice(0, 60);
+      const r = db.db.prepare(`INSERT INTO boq_component_templates
+        (name, keywords_json, components_json, item_code, city, review_status, trained_count)
+        VALUES (?,?,?,?,?,'active',1)`)
+        .run(name, '[]', componentsJson, item.item_number, city);
+      db.db.prepare('UPDATE boq_items SET template_id=? WHERE id=?').run(r.lastInsertRowid, itemId);
+    }
+  } catch(e) { console.error('[autoLearn]', e); }
+}
+
 app.post('/api/boq/items/:itemId/components', requireSection('boq'), (req, res) => {
   try {
     const item = db.getBoqItem(parseInt(req.params.itemId));
@@ -2628,6 +2670,7 @@ app.post('/api/boq/items/:itemId/components', requireSection('boq'), (req, res) 
     if (!label) return res.status(400).json({ error: 'label required' });
     const existing = db.listBoqComponents(item.id);
     const r = db.createBoqComponent({ itemId: item.id, componentKey: componentKey || 'custom', label, unitPrice: parseFloat(unitPrice) || 0, currency: currency || 'ILS', quantity: parseFloat(quantity) || 1, quantityFormula: quantityFormula || null, sortOrder: existing.length });
+    _autoLearnFromItem(item.id);
     res.json({ id: r.lastInsertRowid });
   } catch(e) { console.error('[boq POST comp]', e); res.status(500).json({ error: e.message }); }
 });
@@ -2639,6 +2682,7 @@ app.put('/api/boq/components/:compId', requireSection('boq'), (req, res) => {
     const { componentKey, label, unitPrice, currency, quantity, quantityFormula, sortOrder } = req.body;
     if (!label) return res.status(400).json({ error: 'label required' });
     db.updateBoqComponent(comp.id, { componentKey: componentKey || 'custom', label, unitPrice: parseFloat(unitPrice) || 0, currency: currency || 'ILS', quantity: parseFloat(quantity) || 1, quantityFormula: quantityFormula || null, sortOrder: sortOrder != null ? parseInt(sortOrder) : comp.sort_order });
+    _autoLearnFromItem(comp.item_id);
     res.json({ ok: true });
   } catch(e) { console.error('[boq PUT comp]', e); res.status(500).json({ error: e.message }); }
 });
@@ -2647,7 +2691,9 @@ app.delete('/api/boq/components/:compId', requireSection('boq'), (req, res) => {
   try {
     const comp = db.db.prepare('SELECT * FROM boq_components WHERE id=?').get(parseInt(req.params.compId));
     if (!comp) return res.status(404).json({ error: 'Not found' });
+    const itemId = comp.item_id;
     db.deleteBoqComponent(comp.id);
+    _autoLearnFromItem(itemId);
     res.json({ ok: true });
   } catch(e) { console.error('[boq DELETE comp]', e); res.status(500).json({ error: e.message }); }
 });
@@ -2795,6 +2841,7 @@ app.put('/api/boq/items/:id/components', requireAdmin, (req, res) => {
       ) WHERE id=?`).run(item.template_id, item.template_id);
     }
   })();
+  _autoLearnFromItem(itemId);
   res.json({ ok: true });
 });
 
