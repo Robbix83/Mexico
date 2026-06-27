@@ -2896,28 +2896,18 @@ function _templateHasRealComponents(t) {
   return comps.some(c => c.label && (c.unitPrice > 0 || c.variable));
 }
 
+function _templateHasRealComponents(t) {
+  let comps; try { comps = JSON.parse(t.components_json || '[]'); } catch { comps = []; }
+  return comps.some(c => c.label && (c.unitPrice > 0 || c.variable));
+}
+
 function _findBestTemplate(desc, templateId, templates) {
-  if (templateId) {
-    const t = templates.find(t => t.id === templateId);
-    // Only trust template_id if the template has real components with prices
-    if (t && _templateHasRealComponents(t)) return { template: t, confidence: 'high' };
-  }
-  const lower = (desc || '').toLowerCase();
-  for (const t of templates) {
-    if (t.review_status !== 'active') continue;
-    if (!_templateHasRealComponents(t)) continue;
-    let kws; try { kws = JSON.parse(t.keywords_json || '[]'); } catch { kws = []; }
-    if (kws.some(k => lower.includes(k.toLowerCase()))) return { template: t, confidence: 'medium' };
-  }
-  // Partial word match — only templates with real components
-  const words = (desc || '').replace(/[\d\-./()]/g, ' ').split(/\s+/).filter(w => w.length > 2);
-  for (const t of templates) {
-    if (t.review_status !== 'active') continue;
-    if (!_templateHasRealComponents(t)) continue;
-    const tLower = t.name.toLowerCase();
-    if (words.some(w => tLower.includes(w.toLowerCase()))) return { template: t, confidence: 'low' };
-  }
-  return null;
+  // Only match via explicit template_id set from the learning flow.
+  // Keyword fuzzy-matching is too error-prone and causes wrong assignments.
+  if (!templateId) return null;
+  const t = templates.find(t => t.id === templateId);
+  if (!t || !_templateHasRealComponents(t)) return null;
+  return { template: t, confidence: 'high' };
 }
 
 // POST /api/boq/projects/:id/auto-price — propose component fills (read-only)
