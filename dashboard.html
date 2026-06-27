@@ -2288,6 +2288,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
           <button class="btn-cat" onclick="boqResetAndReimport()" style="background:#fff5f5;color:#e53e3e;border-color:#fed7d7" title="מחק את כל הסעיפים ויבא מחדש">🔄 אפס ויבא מחדש</button>
           <button class="btn-cat" onclick="boqOpenCostSummary()" style="background:#f5f3ff;color:#6d28d9;border-color:#c4b5fd">📊 סיכום עלויות</button>
           <button class="btn-cat" onclick="boqAutoPrice()" style="background:#f0fdfa;color:#0f766e;border-color:#99f6e4" title="מלא עלויות אוטומטית לפי בסיס הידע">🤖 מחיר אוטומטי</button>
+          <button class="btn-cat" onclick="boqResetAllCosts()" style="background:#fff5f5;color:#c53030;border-color:#fca5a5" title="אפס את כל העלויות בפרויקט">↺ אפס כל עלויות</button>
         </div>
       </div>
 
@@ -14143,6 +14144,22 @@ function _boqCostDraftSync(idx,field,val){
   _boqCostDraft.rows.forEach(row=>{ grand+=(row.price||0)*(row.qty||1)*_boqRate(row.currency||'ILS'); });
   document.getElementById('boq-cost-total').innerHTML =
     `<span style="direction:ltr;unicode-bidi:isolate">${Math.round(grand).toLocaleString('he-IL')} ש"ח</span>`;
+}
+
+async function boqResetAllCosts(){
+  const projId = _boqCurrentProjectId;
+  if(!projId) return;
+  const proj = _boqProjects?.find(p=>p.id===projId);
+  const ok = await _confirm(`פעולה זו תמחק את כל רכיבי העלות של כל הסעיפים ב"${proj?.name||''}".`,{title:'איפוס כל העלויות',ok:'אפס הכל',type:'delete'});
+  if(!ok) return;
+  try {
+    const r = await fetch('/api/boq/projects/'+projId+'/components',{method:'DELETE'});
+    if(!r.ok) throw new Error(r.status);
+    showToast('כל העלויות אופסו','success');
+    await _boqReloadProject();
+    renderBoqItems();
+    renderBoqSummary();
+  } catch(e){ showToast('שגיאה: '+e.message,'error'); }
 }
 
 async function boqResetCosts(itemId){

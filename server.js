@@ -2560,6 +2560,13 @@ app.put('/api/boq/items/:itemId', requireSection('boq'), (req, res) => {
   res.json({ ok: true });
 });
 
+app.delete('/api/boq/projects/:projectId/components', requireAdmin, (req, res) => {
+  const project = db.getBoqProject(parseInt(req.params.projectId));
+  if (!project) return res.status(404).json({ error: 'Not found' });
+  db.db.prepare(`DELETE FROM boq_components WHERE item_id IN (SELECT id FROM boq_items WHERE project_id=?)`).run(project.id);
+  res.json({ ok: true });
+});
+
 app.delete('/api/boq/items/:itemId/components', requireSection('boq'), (req, res) => {
   try {
     const item = db.getBoqItem(parseInt(req.params.itemId));
