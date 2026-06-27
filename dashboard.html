@@ -5257,8 +5257,9 @@ async function bapApply(){
     const d=await r.json();
     document.getElementById('boq-auto-price-overlay').style.display='none';
     showToast(`${d.applied} פריטים עודכנו בהצלחה ✓`,'success');
-    // Refresh the current BOQ project view
-    if(typeof boqOpenProject==='function') boqOpenProject(_bapProjectId);
+    const activeTab=document.querySelector('.boq-stab.active')?.id?.replace('boq-stab-','')||'items';
+    if(typeof boqOpenProject==='function') await boqOpenProject(_bapProjectId);
+    if(typeof setBoqSubTab==='function') setBoqSubTab(activeTab);
   } catch(e){ showToast('שגיאת שמירה','error'); }
 }
 
