@@ -3051,7 +3051,6 @@ function _findBestTemplate(desc, templateId, templates, itemNumber, city) {
 // Direct item_number + city lookup across projects — bypasses templates entirely
 function _findComponentsByItemNumber(itemNumber, excludeProjectId, city) {
   if (!itemNumber) return null;
-  const cityFilter = city ? `AND p.site = ${db.db.prepare('SELECT ?').pluck() ? '' : ''}` : '';
   // Use parameterized city filter
   const query = city
     ? `SELECT i.id, i.quantity, i.description FROM boq_items i
