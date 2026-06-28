@@ -2824,9 +2824,10 @@ app.put('/api/boq/items/:id/components', requireAdmin, (req, res) => {
   if (!Array.isArray(components)) return res.status(400).json({ error: 'components array required' });
   const item = db.db.prepare('SELECT * FROM boq_items WHERE id=?').get(itemId);
   if (!item) return res.status(404).json({ error: 'item not found' });
+  const validComps = components.filter(c => c.label && String(c.label).trim());
   db.db.transaction(() => {
     db.db.prepare('DELETE FROM boq_components WHERE item_id=?').run(itemId);
-    components.forEach((c, i) => {
+    validComps.forEach((c, i) => {
       const isVar = !!c.variable;
       db.db.prepare(`INSERT INTO boq_components
         (item_id, component_key, label, unit_price, currency, quantity, quantity_formula, sort_order)
@@ -2849,7 +2850,7 @@ app.put('/api/boq/items/:id/components', requireAdmin, (req, res) => {
 // Optional query param: ?project_ids=1,2,3  — filter source projects
 app.get('/api/boq/insights/items', requireAdmin, (req, res) => {
   const projectIds = req.query.project_ids
-    ? req.query.project_ids.split(',').map(Number).filter(Boolean)
+    ? req.query.project_ids.split(',').map(Number).filter(n => Number.isFinite(n) && n > 0)
     : null;
   const innerFilter = projectIds && projectIds.length
     ? `AND ii.project_id IN (${projectIds.join(',')})` : '';
