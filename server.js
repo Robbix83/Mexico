@@ -4798,15 +4798,21 @@ app.use((err, req, res, _next) => {
       const removedDupes  = deduped.length < cleaned.length ? cleaned.length - deduped.length : 0;
 
       // Detect column types from data
+      const dateRe = /^\d{1,4}[\/\-\.]\d{1,2}[\/\-\.]\d{1,4}$/;
       const colTypes = headers.map((_, ci) => {
         const vals = deduped.map(r => r[ci]).filter(v => v !== '' && v !== null && v !== undefined);
         if (vals.length === 0) return 'empty';
-        const numericCount = vals.filter(v => !isNaN(parseFloat(String(v).replace(/[,₪$%]/g, '')))).length;
-        const ratio = numericCount / vals.length;
-        if (ratio > 0.7) return 'number';
-        const dateRe = /^\d{1,4}[\/\-\.]\d{1,2}[\/\-\.]\d{1,4}$/;
+        // Date check before number — dates like 2/11/2025 would otherwise parse as 2
         const dateCount = vals.filter(v => dateRe.test(String(v).trim())).length;
         if (dateCount / vals.length > 0.6) return 'date';
+        // Number check — exclude IP-like values (multiple dots) and CIDR notation (/24)
+        const numericCount = vals.filter(v => {
+          const s = String(v).replace(/[,₪$%]/g, '');
+          if (/\d+\.\d+\.\d+/.test(s) || /\/\d+$/.test(s)) return false;
+          if (dateRe.test(s.trim())) return false;
+          return !isNaN(parseFloat(s)) && isFinite(parseFloat(s));
+        }).length;
+        if (numericCount / vals.length > 0.7) return 'number';
         return 'text';
       });
 
