@@ -11118,6 +11118,7 @@ async function dpReloadShares(){
   body.innerHTML='<div style="color:#a0aec0;font-size:.85rem;padding:14px;text-align:center">טוען…</div>';
   try{
     const r=await fetch('/api/docpacks/'+_currentDocPack.id+'/shares');
+    if(!r.ok) throw new Error(r.status);
     const j=await r.json();
     const shares=(j.shares||[]).filter(s=>!s.revoked_at);
     if(!shares.length){
