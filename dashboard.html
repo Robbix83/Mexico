@@ -5086,9 +5086,9 @@ async function learnConfirm(itemId){
       body:JSON.stringify({components:absComps})
     });
     if(!r.ok) throw new Error(r.status);
-    showToast('למידה נשמרה ✓','success');
     await loadLearnView();
     if(_learnViewMode==='card') learnNav(1);
+    showToast('למידה נשמרה ✓','success');
   } catch(e){ showToast('שגיאת שמירה: '+e.message,'error'); }
   finally{ if(btn){ btn.disabled=false; btn.textContent='✓ שמור ועבור הבא →'; } }
 }
@@ -5109,11 +5109,12 @@ async function learnConfirmInline(itemId){
       body:JSON.stringify({components:absComps})
     });
     if(!r.ok) throw new Error(r.status);
-    showToast('למידה נשמרה ✓','success');
-    document.getElementById('bl-inline-edit-row')?.remove();
+    _learnDraft=null;
     await loadLearnView();
+    showToast('למידה נשמרה ✓','success');
   } catch(e){
     showToast('שגיאת שמירה: '+e.message,'error');
+  } finally {
     if(btn){ btn.disabled=false; btn.textContent='✓ שמור'; }
   }
 }

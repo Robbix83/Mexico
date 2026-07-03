@@ -4810,7 +4810,8 @@ app.use((err, req, res, _next) => {
           const s = String(v).replace(/[,₪$%]/g, '');
           if (/\d+\.\d+\.\d+/.test(s) || /\/\d+$/.test(s)) return false;
           if (dateRe.test(s.trim())) return false;
-          return !isNaN(parseFloat(s)) && isFinite(parseFloat(s));
+          const n = Number(s.trim());
+          return !isNaN(n) && isFinite(n);
         }).length;
         if (numericCount / vals.length > 0.7) return 'number';
         return 'text';
@@ -4821,7 +4822,7 @@ app.use((err, req, res, _next) => {
         r.map((v, ci) => {
           if (v === '' || v === null || v === undefined) return '';
           if (colTypes[ci] === 'number') {
-            const n = parseFloat(String(v).replace(/[,₪$%\s]/g, ''));
+            const n = Number(String(v).replace(/[,₪$%\s]/g, ''));
             return isNaN(n) ? v : n;
           }
           if (typeof v === 'string') return v.trim();
