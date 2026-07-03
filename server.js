@@ -2825,6 +2825,8 @@ app.put('/api/boq/items/:id/components', requireAdmin, (req, res) => {
   const item = db.db.prepare('SELECT * FROM boq_items WHERE id=?').get(itemId);
   if (!item) return res.status(404).json({ error: 'item not found' });
   const validComps = components.filter(c => c.label && String(c.label).trim());
+  if (components.length > 0 && validComps.length === 0)
+    return res.status(400).json({ error: 'כל הרכיבים חסרי תיאור — נדרש לפחות רכיב אחד עם תיאור' });
   db.db.transaction(() => {
     db.db.prepare('DELETE FROM boq_components WHERE item_id=?').run(itemId);
     validComps.forEach((c, i) => {
@@ -4808,7 +4810,7 @@ app.use((err, req, res, _next) => {
         // Number check — exclude IP-like values (multiple dots) and CIDR notation (/24)
         const numericCount = vals.filter(v => {
           const s = String(v).replace(/[,₪$%]/g, '');
-          if (/\d+\.\d+\.\d+/.test(s) || /\/\d+$/.test(s)) return false;
+          if (/\d+\.\d+\.\d+/.test(s) || /\/\d{1,3}$/.test(s)) return false;
           if (dateRe.test(s.trim())) return false;
           const n = Number(s.trim());
           return !isNaN(n) && isFinite(n);

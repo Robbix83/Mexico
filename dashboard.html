@@ -5012,7 +5012,8 @@ function learnRenderCard(){
       formula: c.quantity_formula||null,
       variable: c.quantity_formula==='__variable__'
     }));
-  _learnDraft={id:item.id, templateId:item.template_id, components:comps};
+  if(!_learnDraft || _learnDraft.id!==item.id)
+    _learnDraft={id:item.id, templateId:item.template_id, components:comps};
 
   const tplBadge=item.template_name
     ?`<span class="bl-badge bl-badge-active" style="white-space:nowrap">← ${_esc(item.template_name)}</span>`:'';
@@ -5086,6 +5087,7 @@ async function learnConfirm(itemId){
       body:JSON.stringify({components:absComps})
     });
     if(!r.ok) throw new Error(r.status);
+    _learnDraft=null;
     await loadLearnView();
     if(_learnViewMode==='card') learnNav(1);
     showToast('למידה נשמרה ✓','success');
@@ -5132,27 +5134,6 @@ document.addEventListener('keydown', function(e){
 
 var _bapProposals     = [];
 var _bapProjectId     = null;
-var _bapSourceProjIds = [];  // empty = all projects
-
-async function _bapRenderSrcChips(){
-  const cont=document.getElementById('bap-src-chips');
-  if(!cont) return;
-  let projects=_boqProjects||[];
-  if(!projects.length){ try{ const r=await fetch('/api/boq/projects'); projects=await r.json(); }catch{} }
-  cont.innerHTML=projects.filter(p=>p.id!==_bapProjectId).map(p=>{
-    const sel=_bapSourceProjIds.includes(p.id);
-    return `<button onclick="bapToggleSrc(${p.id})"
-      style="border:1px solid ${sel?'#1d4ed8':'#cbd5e1'};background:${sel?'#dbeafe':'#f8fafc'};
-      color:${sel?'#1d4ed8':'#475569'};border-radius:20px;padding:2px 9px;font-size:.68rem;font-weight:600;cursor:pointer">${p.name}</button>`;
-  }).join('');
-}
-
-async function bapToggleSrc(id){
-  const idx=_bapSourceProjIds.indexOf(id);
-  if(idx>=0) _bapSourceProjIds.splice(idx,1); else _bapSourceProjIds.push(id);
-  _bapRenderSrcChips();
-  await _bapFetch();
-}
 
 async function _bapFetch(){
   document.getElementById('bap-summary').textContent='טוען הצעות...';
@@ -5170,11 +5151,9 @@ async function boqAutoPrice(){
   const projId=_boqCurrentProjectId;
   if(!projId) return;
   _bapProjectId=projId;
-  _bapSourceProjIds=[];
   const proj=_boqProjects?.find(p=>p.id===projId);
   document.getElementById('bap-title').textContent=proj?proj.name:'';
   document.getElementById('boq-auto-price-overlay').style.display='flex';
-  _bapRenderSrcChips();
   await _bapFetch();
 }
 
