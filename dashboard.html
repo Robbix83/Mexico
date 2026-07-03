@@ -6517,7 +6517,7 @@ function renderCmPlLink(item){
       const isExact=cands.exact.includes(p);
       return`<div onclick="_cmPlKey='${k}';renderCmPlLink()" style="cursor:pointer;padding:4px 10px;border-radius:6px;background:#f8fafc;border:1px solid #e2e8f0;font-size:.78rem;display:flex;align-items:center;gap:6px;transition:background .1s" onmouseover="this.style.background='#e0f2fe'" onmouseout="this.style.background='#f8fafc'">
         ${isExact?'<span style="color:#059669;font-size:.7rem">✓ מדויק</span>':'<span style="color:#94a3b8;font-size:.7rem">~דומה</span>'}
-        <b>${p.mfr} ${p.model}</b>
+        <b>${_esc(p.mfr)} ${_esc(p.model)}</b>
         ${ep.price!=null?`<span style="color:#0d9488;margin-right:auto">${ep.price} ${ep.cur||''}</span>`:''}
       </div>`;
     }).join('');
@@ -8307,7 +8307,7 @@ function openPlEdit(mfr,model){
   const ov=plOverrides[_pleKey]||{};
   const mfrObj=PRICE_LIST_MFR.find(m=>m.id===mfr)||{};
   // Header info
-  document.getElementById('ple-mfr-svg').innerHTML=mfrObj.logoSvg||mfr;
+  document.getElementById('ple-mfr-svg').innerHTML=mfrObj.logoSvg||_esc(mfr);
   document.getElementById('ple-model-label').textContent=model;
   // show catalog link
   const _pleLinkedCat=catalogItems.find(c=>c.plKey===_pleKey);
@@ -9467,11 +9467,11 @@ function _buildPlDiscInputs(){
   wrap.innerHTML=mfrs.map(mfr=>{
     const val=plMfrDiscounts[mfr]||0;
     return `<div class="pl-disc-item">
-      <label>${mfr}:</label>
+      <label>${_esc(mfr)}:</label>
       <input type="number" min="0" max="100" step="1" value="${val}"
         class="disc-inp${val>0?' disc-active':''}"
-        data-mfr="${mfr}"
-        oninput="plMfrDiscounts['${mfr}']=+this.value||0;savePlMfrDiscounts();
+        data-mfr="${_esc(mfr)}"
+        oninput="plMfrDiscounts[this.dataset.mfr]=+this.value||0;savePlMfrDiscounts();
           this.classList.toggle('disc-active',+this.value>0);renderPriceList()"
         placeholder="0"/>
       <span class="pl-disc-pct">%</span>
@@ -15214,7 +15214,7 @@ function boqImportFileChanged(input){
   const nameEl = document.getElementById('boq-import-filename');
   const dz = document.getElementById('boq-import-dropzone');
   if(f){
-    nameEl.innerHTML = `<span style="color:#1e3a5f;font-weight:600">✓ ${f.name}</span> <span style="color:#a0aec0;font-size:.75rem">(${(f.size/1024).toFixed(0)} KB)</span>`;
+    nameEl.innerHTML = `<span style="color:#1e3a5f;font-weight:600">✓ ${_esc(f.name)}</span> <span style="color:#a0aec0;font-size:.75rem">(${(f.size/1024).toFixed(0)} KB)</span>`;
     dz.style.borderColor='#3b82f6'; dz.style.background='#eff6ff';
   } else {
     nameEl.textContent='לחץ לבחירת קובץ — או גרור לכאן';
