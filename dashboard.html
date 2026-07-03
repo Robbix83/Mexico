@@ -2514,7 +2514,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
           </div>
           <div style="flex:1">
             <label style="font-size:.78rem;font-weight:600;color:#4a5568;display:block;margin-bottom:3px">כמות</label>
-            <input type="number" id="boq-item-qty" placeholder="1" min="0" step="any"
+            <input type="number" id="boq-item-qty" placeholder="1" min="0.001" step="any"
               style="width:100%;padding:7px 10px;border:1.5px solid #e2e8f0;border-radius:7px;font-size:.88rem;box-sizing:border-box"/>
           </div>
           <div style="flex:1">
@@ -2591,7 +2591,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
         </div>
         <div>
           <label style="font-size:.78rem;font-weight:600;color:#4a5568;display:block;margin-bottom:3px">כמות</label>
-          <input type="number" id="boq-comp-qty" placeholder="1" min="0" step="any"
+          <input type="number" id="boq-comp-qty" placeholder="1" min="0.001" step="any"
             style="width:100%;padding:7px 10px;border:1.5px solid #e2e8f0;border-radius:7px;font-size:.88rem;box-sizing:border-box"/>
         </div>
       </div>
@@ -4726,6 +4726,7 @@ var _learnItems  = [];
 var _learnIdx    = 0;
 var _learnFilter    = 'all';  // 'all' | 'empty' | 'filled'
 var _learnDraft     = null;
+var _learnLoadGen   = 0;
 var _learnViewMode  = 'list'; // 'list' | 'card'
 var _learnEditingIdx = null;  // index of inline-expanded row in list view
 var _learnProjIds   = [];     // selected project IDs (empty = all)
@@ -4777,14 +4778,16 @@ function learnToggleProj(id){
 }
 
 async function loadLearnView(){
+  const gen = ++_learnLoadGen;
   try {
     const qs = _learnProjIds.length ? '?project_ids='+_learnProjIds.join(',') : '';
     const r = await fetch('/api/boq/insights/items'+qs);
     if(!r.ok) throw new Error(r.status);
+    if(gen !== _learnLoadGen) return;
     _learnItems = await r.json();
     _learnUpdateStats();
     learnRender();
-  } catch(e){ showToast('שגיאת טעינה: '+e.message,'error'); }
+  } catch(e){ if(gen===_learnLoadGen) showToast('שגיאת טעינה: '+e.message,'error'); }
 }
 
 function _learnFiltered(){
@@ -4974,7 +4977,7 @@ function _learnRowHtml(c,i){
         <option value="EUR"${c.currency==='EUR'?' selected':''}>€</option>
       </select>
     </td>
-    <td><input class="bl-comp-inp bl-comp-num" type="number" value="${c.quantity??1}" oninput="_learnCompChange(${i},'quantity',parseFloat(this.value)||1)" min="0" step="any"/></td>
+    <td><input class="bl-comp-inp bl-comp-num" type="number" value="${c.quantity??1}" oninput="_learnCompChange(${i},'quantity',parseFloat(this.value)||1)" min="0.001" step="any"/></td>
     <td style="text-align:center" title="מחיר לפי תיאור — ייקבע ידנית בכל פריט"><input type="checkbox" class="bl-var-chk" ${c.variable?'checked':''} onchange="_learnCompChange(${i},'variable',this.checked);_learnRebuildTable()" title="מחיר לפי תיאור"/></td>
     <td><button class="bl-comp-del" onclick="_learnCompDel(${i})">✕</button></td>
   </tr>`;

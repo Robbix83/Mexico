@@ -950,9 +950,9 @@ app.post('/api/requisitions', requireAuth, (req, res) => {
   try {
     db.createRequisition({
       id, reqNumber,
-      supplier:  supplier  ? String(supplier).trim()  : null,
-      requester: requester ? String(requester).trim() : null,
-      notes:     notes     ? String(notes).trim()     : null,
+      supplier:  supplier  ? String(supplier).trim().slice(0, 200)  : null,
+      requester: requester ? String(requester).trim().slice(0, 100) : null,
+      notes:     notes     ? String(notes).trim().slice(0, 5000)    : null,
       itemsJson: JSON.stringify(normItems),
       showPrices: show_prices !== false,
       status: VALID_REQ_STATUSES.includes(status) ? status : 'draft',
@@ -974,9 +974,9 @@ app.put('/api/requisitions/:id', requireAuth, (req, res) => {
   const normItems = normalizeReqItems(items);
   try {
     db.updateRequisition(req.params.id, {
-      supplier:  supplier  ? String(supplier).trim()  : null,
-      requester: requester ? String(requester).trim() : null,
-      notes:     notes     ? String(notes).trim()     : null,
+      supplier:  supplier  ? String(supplier).trim().slice(0, 200)  : null,
+      requester: requester ? String(requester).trim().slice(0, 100) : null,
+      notes:     notes     ? String(notes).trim().slice(0, 5000)    : null,
       itemsJson: JSON.stringify(normItems),
       showPrices: show_prices !== false,
     });
@@ -2472,7 +2472,14 @@ app.get('/api/boq/projects', requireSection('boq'), (_req, res) => {
 app.post('/api/boq/projects', requireSection('boq'), (req, res) => {
   const { name, description, site, status, currency, notes } = req.body;
   if (!name) return res.status(400).json({ error: 'name required' });
-  const r = db.createBoqProject({ name, description, site, status, currency, notes, createdBy: req.user.username });
+  const r = db.createBoqProject({
+    name:        String(name).trim().slice(0, 200),
+    description: description ? String(description).trim().slice(0, 500) : null,
+    site:        site        ? String(site).trim().slice(0, 200)        : null,
+    status, currency,
+    notes:       notes       ? String(notes).trim().slice(0, 5000)      : null,
+    createdBy: req.user.username,
+  });
   db.logAudit(req.user.id, req.user.username, 'boq_create_project', name, getClientIp(req), '');
   res.json({ id: r.lastInsertRowid });
 });
@@ -2492,7 +2499,14 @@ app.put('/api/boq/projects/:id', requireSection('boq'), (req, res) => {
   if (!project) return res.status(404).json({ error: 'Not found' });
   const { name, project_number, description, site, status, currency, notes } = req.body;
   if (!name) return res.status(400).json({ error: 'name required' });
-  db.updateBoqProject(project.id, { name, projectNumber: project_number, description, site, status, currency, notes });
+  db.updateBoqProject(project.id, {
+    name:          String(name).trim().slice(0, 200),
+    projectNumber: project_number || null,
+    description:   description ? String(description).trim().slice(0, 500) : null,
+    site:          site        ? String(site).trim().slice(0, 200)        : null,
+    status, currency,
+    notes:         notes       ? String(notes).trim().slice(0, 5000)      : null,
+  });
   res.json({ ok: true });
 });
 
