@@ -1981,7 +1981,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
       </p>
       <div id="dp-share-list"></div>
       <div style="display:flex;gap:8px;justify-content:space-between;margin-top:14px">
-        <button onclick="dpCreateShare()" style="background:#CC1A1A;color:#fff;border:none;padding:8px 18px;border-radius:7px;font-size:.85rem;font-weight:700;cursor:pointer">+ צור קישור חדש</button>
+        <button onclick="dpCreateShare(this)" style="background:#CC1A1A;color:#fff;border:none;padding:8px 18px;border-radius:7px;font-size:.85rem;font-weight:700;cursor:pointer">+ צור קישור חדש</button>
         <button class="pl-step-cancel" onclick="dpCloseShareModal()">סגור</button>
       </div>
     </div>
@@ -11137,7 +11137,7 @@ async function dpReloadShares(){
           <input type="text" readonly value="${_escDp(url)}" onclick="this.select()"
             style="flex:1;padding:6px 8px;border:1px solid #e2e8f0;border-radius:5px;font-size:.78rem;background:#f8fafc;font-family:monospace"/>
           <button onclick="dpCopyShareUrl(this,'${_escDp(url)}')" style="background:#CC1A1A;color:#fff;border:none;padding:6px 12px;border-radius:5px;font-size:.78rem;cursor:pointer">העתק</button>
-          <button onclick="dpRevokeShare(${s.id})" style="background:#fee2e2;color:#b91c1c;border:1px solid #fecaca;padding:6px 10px;border-radius:5px;font-size:.78rem;cursor:pointer">בטל</button>
+          <button onclick="dpRevokeShare(${s.id},this)" style="background:#fee2e2;color:#b91c1c;border:1px solid #fecaca;padding:6px 10px;border-radius:5px;font-size:.78rem;cursor:pointer">בטל</button>
         </div>
         <div style="font-size:.7rem;color:#94a3b8;margin-top:6px">נוצר ${date} · ${lastUsed}</div>
       </div>`;
@@ -11146,19 +11146,23 @@ async function dpReloadShares(){
     body.innerHTML='<div style="color:#c53030;font-size:.85rem;padding:14px;text-align:center">שגיאה בטעינה</div>';
   }
 }
-async function dpCreateShare(){
+async function dpCreateShare(btn){
+  if(btn){btn.disabled=true;btn.textContent='יוצר...';}
   try{
     const r=await fetch('/api/docpacks/'+_currentDocPack.id+'/shares',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
     if(!r.ok) throw new Error('fail');
     await dpReloadShares();
   }catch(e){_toast('שגיאה ביצירת קישור','error');}
+  finally{if(btn){btn.disabled=false;btn.textContent='+ צור קישור חדש';}}
 }
-async function dpRevokeShare(id){
+async function dpRevokeShare(id,btn){
   if(!await _confirm('לבטל את הקישור? לאחר ביטול הוא לא יעבוד יותר.',{title:'ביטול קישור',ok:'בטל קישור',type:'warn'})) return;
+  if(btn){btn.disabled=true;}
   try{
-    await fetch('/api/docpacks/'+_currentDocPack.id+'/shares/'+id,{method:'DELETE'});
-    dpReloadShares();
-  }catch(e){_toast('שגיאה','error');}
+    const r=await fetch('/api/docpacks/'+_currentDocPack.id+'/shares/'+id,{method:'DELETE'});
+    if(!r.ok) throw new Error('fail');
+    await dpReloadShares();
+  }catch(e){_toast('שגיאה בביטול קישור','error');if(btn){btn.disabled=false;}}
 }
 function dpCopyShareUrl(btn,url){
   navigator.clipboard.writeText(url).then(()=>{
