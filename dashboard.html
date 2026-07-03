@@ -5657,10 +5657,10 @@ function renderSites(){
       return `<div class="site-card" onclick="openProjectTasks(${p.id})" title="לחץ לצפייה במשימות האתר">
         <div class="site-top">
           <div class="site-rag" style="background:${ragColor[s.rag]}" title="${ragLabel[s.rag]}"></div>
-          <div class="site-name">${p.name}</div>
-          <div class="site-num">${p.num||''}</div>
+          <div class="site-name">${_esc(p.name)}</div>
+          <div class="site-num">${_esc(p.num||'')}</div>
         </div>
-        ${city?`<div class="site-city">🏙️ ${city.name}</div>`:'<div class="site-city">—</div>'}
+        ${city?`<div class="site-city">🏙️ ${_esc(city.name)}</div>`:'<div class="site-city">—</div>'}
         <div class="site-prog"><div class="site-prog-fill" style="width:${s.pct}%;background:${barColor}"></div></div>
         <div class="site-pct">${s.pct}% · ${s.done}/${s.total} בוצעו</div>
         <div class="site-badges">
@@ -6162,7 +6162,7 @@ function askDelete(id){
   pendingDelId=id;
   const t=tasks.find(x=>x.id===id);
   const kids=tasks.filter(c=>c.parentId===id);
-  let msg=`למחוק את "<b>${t.name}</b>"?`;
+  let msg=`למחוק את "<b>${_esc(t.name)}</b>"?`;
   if(kids.length) msg+=`<br><small style="color:var(--muted)">גם ${kids.length} תת-משימות יימחקו.</small>`;
   document.getElementById('confirm-msg').innerHTML=msg;
   document.getElementById('confirm').classList.add('open');
@@ -6254,7 +6254,7 @@ function renderCatList(){
       li.innerHTML=`
         <span class="cat-dot" id="edit-dot-${i}" style="background:${catEditColor?.dot||c.dot}"></span>
         <div style="flex:1">
-          <input class="cat-edit-input" id="cat-edit-name-${i}" value="${c.name}" placeholder="שם קטגוריה"/>
+          <input class="cat-edit-input" id="cat-edit-name-${i}" value="${_esc(c.name)}" placeholder="שם קטגוריה"/>
           <div class="color-swatches" id="edit-swatches-${i}" style="margin-top:7px"></div>
         </div>
         <div class="cat-actions">
@@ -6266,7 +6266,7 @@ function renderCatList(){
     } else {
       li.innerHTML=`
         <span class="cat-dot" style="background:${c.dot}"></span>
-        <span class="cat-name-val">${c.name}</span>
+        <span class="cat-name-val">${_esc(c.name)}</span>
         <span style="font-size:.7rem;color:var(--muted)">${usedBy} משימות</span>
         <div class="cat-actions">
           <button class="sm-btn" onclick="startCatEdit(${i})">✏️ ערוך</button>
@@ -6352,8 +6352,8 @@ function renderProjList(){
     if(projEditingId===p.id){
       li.innerHTML=`
         <div style="flex:1;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <input class="cat-edit-input" id="proj-edit-name-${p.id}" value="${p.name}" placeholder="שם הפרויקט" style="flex:2;min-width:100px"/>
-          <input class="proj-num-input" id="proj-edit-num-${p.id}" value="${p.num}" placeholder="מספר"/>
+          <input class="cat-edit-input" id="proj-edit-name-${p.id}" value="${_esc(p.name)}" placeholder="שם הפרויקט" style="flex:2;min-width:100px"/>
+          <input class="proj-num-input" id="proj-edit-num-${p.id}" value="${_esc(p.num)}" placeholder="מספר"/>
           <select class="city-select-sm" id="proj-edit-city-${p.id}">${citySelectOpts(p.cityId||null)}</select>
         </div>
         <div class="cat-actions">
@@ -6363,9 +6363,9 @@ function renderProjList(){
     } else {
       const cityName=p.cityId?getCity(p.cityId)?.name||'':'';
       li.innerHTML=`
-        <span class="proj-badge">${p.num}</span>
-        <span class="cat-name-val">${p.name}</span>
-        ${cityName?`<span class="city-badge">🏙️ ${cityName}</span>`:''}
+        <span class="proj-badge">${_esc(p.num)}</span>
+        <span class="cat-name-val">${_esc(p.name)}</span>
+        ${cityName?`<span class="city-badge">🏙️ ${_esc(cityName)}</span>`:''}
         <span style="font-size:.7rem;color:var(--muted)">${usedBy} משימות</span>
         <div class="cat-actions">
           <button class="sm-btn" onclick="startProjEdit(${p.id})">✏️ ערוך</button>
@@ -6426,14 +6426,14 @@ function renderCityList(){
     const usedBy=projects.filter(p=>p.cityId===c.id).length;
     if(cityEditingId===c.id){
       li.innerHTML=`
-        <input class="cat-edit-input" id="city-edit-name-${c.id}" value="${c.name}" placeholder="שם העיר" style="flex:1"/>
+        <input class="cat-edit-input" id="city-edit-name-${c.id}" value="${_esc(c.name)}" placeholder="שם העיר" style="flex:1"/>
         <div class="cat-actions">
           <button class="sm-btn" onclick="saveCityEdit(${c.id})" style="background:var(--blue);color:#fff;border:none">שמור</button>
           <button class="sm-btn" onclick="cancelCityEdit()">ביטול</button>
         </div>`;
     } else {
       li.innerHTML=`
-        <span class="city-badge">🏙️ ${c.name}</span>
+        <span class="city-badge">🏙️ ${_esc(c.name)}</span>
         <span style="font-size:.7rem;color:var(--muted)">${usedBy} פרויקטים</span>
         <div class="cat-actions">
           <button class="sm-btn" onclick="startCityEdit(${c.id})">✏️ ערוך</button>
@@ -6624,7 +6624,7 @@ function renderCatalog(){
       const ds=[
         ...(item.datasheetUrl?[`<a class="ci-datasheet" href="${item.datasheetUrl}" target="_blank" rel="noopener" title="Datasheet">📄</a>`]:[]),
         ...(item.files||[]).map((f,_i)=>
-          `<a class="ci-datasheet" href="#" onclick="event.preventDefault();openCatalogFile(${item.id},${_i})" title="${f.name}${f.url?'':' — קובץ ישן, מומלץ להעלות מחדש'}">${f.url?'📄':'⚠️'}</a>`)
+          `<a class="ci-datasheet" href="#" onclick="event.preventDefault();openCatalogFile(${item.id},${_i})" title="${_esc(f.name)}${f.url?'':' — קובץ ישן, מומלץ להעלות מחדש'}">${f.url?'📄':'⚠️'}</a>`)
       ].join(' ');
       const skuSafe=String(item.sku||'').replace(/'/g,"\\'");
       // Cross-data badges under cost (warehouse / pricelist)
@@ -6701,8 +6701,8 @@ function renderCatalog(){
     const files=item.files||[];
     const fileChips=exp?files.map((f,i)=>`
       <span class="ci-file-chip" onclick="toggleCatalogFilePreview(event,${item.id},${i})"
-            ondblclick="downloadCatalogFile(${item.id},${i})" title="${f.name} — לחץ להצגה, כפול להורדה">
-        ${fileIcon(f.type)} ${f.name}
+            ondblclick="downloadCatalogFile(${item.id},${i})" title="${_esc(f.name)} — לחץ להצגה, כפול להורדה">
+        ${fileIcon(f.type)} ${_esc(f.name)}
       </span>`).join(''):
       (files.length?`<span style="font-size:.74rem;color:#94a3b8;cursor:default">📎 ${files.length} קבצים</span>`:'');
 
@@ -7058,9 +7058,9 @@ function renderCatalogModalFiles(){
   el.innerHTML=catalogModalFiles.map((f,i)=>`
     <div class="file-item">
       <span style="flex-shrink:0">${f.uploading?'⏳':fileIcon(f.type)}</span>
-      <span class="file-item-name" title="${f.name}">${f.name}${f.uploading?' (מעלה...)':''}</span>
+      <span class="file-item-name" title="${_esc(f.name)}">${_esc(f.name)}${f.uploading?' (מעלה...)':''}</span>
       <span class="file-item-size">${fmtSize(f.size)}</span>
-      ${f.uploading?'':`<a href="${_catFileHref(f)}" download="${f.name}" title="הורד" style="color:#3730a3;text-decoration:none;font-size:.9rem;flex-shrink:0">⬇️</a>`}
+      ${f.uploading?'':`<a href="${_catFileHref(f)}" download="${_esc(f.name)}" title="הורד" style="color:#3730a3;text-decoration:none;font-size:.9rem;flex-shrink:0">⬇️</a>`}
       <button onclick="catalogModalFiles.splice(${i},1);renderCatalogModalFiles()" title="הסר"
               style="background:none;border:none;cursor:pointer;color:#e53e3e;font-size:.85rem;padding:0;flex-shrink:0">✕</button>
     </div>`).join('');
@@ -15068,7 +15068,7 @@ function boqShowTemplatePreview(tmplId, itemId){
 
   // replace body content with template preview
   const banner = `<div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:5px 9px;font-size:.74rem;color:#92400e;margin-bottom:6px;display:flex;align-items:center;gap:5px">
-    👁 תצוגה מקדימה — <strong>${tmpl.name}</strong> <span style="color:#a0aec0">(לא הוחל עדיין)</span>
+    👁 תצוגה מקדימה — <strong>${_esc(tmpl.name)}</strong> <span style="color:#a0aec0">(לא הוחל עדיין)</span>
   </div>`;
 
   if(!comps.length){
@@ -15384,18 +15384,18 @@ function ordRenderCityTree() {
       const pEsc = p.name.replace(/'/g,"\\'");
       return `<div class="ord-proj-row${isActive?' active':''}" onclick="ordSelectProject(${p.id})">
         <div class="ord-proj-dot"></div>
-        <span class="ord-proj-name">${p.name}</span>
+        <span class="ord-proj-name">${_esc(p.name)}</span>
         <div class="ord-row-acts">
           <button onclick="event.stopPropagation();ordOpenProjModal(${city.id},${p.id})" title="ערוך">✏️</button>
           <button class="del" onclick="event.stopPropagation();ordDeleteProject(${p.id},'${pEsc}')" title="מחק">🗑</button>
         </div>
       </div>
-      ${p.client?`<div class="ord-proj-client">${p.client}</div>`:''}`;
+      ${p.client?`<div class="ord-proj-client">${_esc(p.client)}</div>`:''}`;
     }).join('');
     return `<div class="ord-city-group">
       <div class="ord-city-row${isCityActive?' active':''}" onclick="ordSelectCity(${city.id})">
         <span style="width:3px;height:12px;background:#CC1A1A;border-radius:2px;flex-shrink:0;display:inline-block"></span>
-        <span class="ord-city-name">${city.name}</span>
+        <span class="ord-city-name">${_esc(city.name)}</span>
         <button class="ord-city-plus" onclick="event.stopPropagation();ordOpenProjModal(${city.id})" title="+ פרויקט">+</button>
         <div class="ord-row-acts">
           <button onclick="event.stopPropagation();ordRenameCity(${city.id},'${cEsc}')" title="שנה שם">✏️</button>
@@ -15573,8 +15573,8 @@ function ordRenderOrders(project) {
       <div style="padding:12px 16px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
         <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
           <div>
-            <span style="font-size:.9rem;font-weight:700;color:#1e3a5f">📁 ${project.name}</span>
-            ${project.client?`<span style="font-size:.72rem;color:#718096;margin-right:8px">— ${project.client}</span>`:''}
+            <span style="font-size:.9rem;font-weight:700;color:#1e3a5f">📁 ${_esc(project.name)}</span>
+            ${project.client?`<span style="font-size:.72rem;color:#718096;margin-right:8px">— ${_esc(project.client)}</span>`:''}
           </div>
           ${projTotal > 0 ? `
           <div style="background:#f0f7ff;border:1px solid #bfdbfe;border-radius:8px;padding:4px 12px;font-size:.78rem">
