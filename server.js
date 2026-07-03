@@ -550,7 +550,7 @@ app.get('/api/auth/me', requireAuth, (req, res) => {
   // sections: null = all access (admin), array = specific allowed views (viewer)
   let sections = null;
   if (user.role !== 'admin') {
-    sections = user.sections ? JSON.parse(user.sections) : [];
+    try { sections = user.sections ? JSON.parse(user.sections) : []; } catch { sections = []; }
   }
   res.json({ id: user.id, username: user.username, role: user.role, sections, totp_enabled: !!user.totp_enabled });
 });
@@ -704,39 +704,40 @@ app.post('/api/user-requests', requestLimiter, async (req, res) => {
   const fullName = `${String(firstName).trim()} ${String(lastName || '').trim()}`.trim();
 
   // Send confirmation to requester (best-effort)
-  await sendMail(
-    String(email).trim(),
-    'בקשתך התקבלה — מערכת ניהול פרויקטים',
-    `<div dir="rtl" style="font-family:Arial,sans-serif;max-width:520px;margin:auto">
-      <h2 style="color:#1a2a4a">בקשתך התקבלה ✅</h2>
-      <p>שלום ${fullName},</p>
-      <p>קיבלנו את בקשתך לפתיחת משתמש במערכת ניהול הפרויקטים.</p>
-      <p>הבקשה נמצאת בבדיקה — נחזור אליך בהקדם.</p>
-      <br><p style="color:#64748b;font-size:.88em">מערכת ניהול פרויקטים</p>
-    </div>`
-  );
-
-  // Notify admin(s) if configured
-  if (process.env.ADMIN_NOTIFY_EMAIL) {
-    for (const adminEmail of process.env.ADMIN_NOTIFY_EMAIL.split(',').map(e => e.trim()).filter(Boolean)) {
-      await sendMail(
-        adminEmail,
-        `בקשת הצטרפות חדשה — ${fullName}`,
-        `<div dir="rtl" style="font-family:Arial,sans-serif;max-width:520px;margin:auto">
-          <h2 style="color:#1a2a4a">בקשת הצטרפות חדשה 📋</h2>
-          <table style="border-collapse:collapse;width:100%">
-            <tr><td style="padding:6px 12px;font-weight:700;color:#475569">שם:</td><td style="padding:6px 12px">${fullName}</td></tr>
-            <tr style="background:#f8fafc"><td style="padding:6px 12px;font-weight:700;color:#475569">מייל:</td><td style="padding:6px 12px">${String(email).trim()}</td></tr>
-            <tr><td style="padding:6px 12px;font-weight:700;color:#475569">טלפון:</td><td style="padding:6px 12px">${String(phone).trim()}</td></tr>
-            <tr style="background:#f8fafc"><td style="padding:6px 12px;font-weight:700;color:#475569">תפקיד:</td><td style="padding:6px 12px">${String(roleTitle).trim()}</td></tr>
-            <tr><td style="padding:6px 12px;font-weight:700;color:#475569">חטיבה:</td><td style="padding:6px 12px">${String(division).trim()}</td></tr>
-          </table>
-          <br>
-          <a href="${APP_URL}/admin" style="background:#4f86f7;color:#fff;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:700">לניהול הבקשה ←</a>
-        </div>`
-      );
+  try {
+    await sendMail(
+      String(email).trim(),
+      'בקשתך התקבלה — מערכת ניהול פרויקטים',
+      `<div dir="rtl" style="font-family:Arial,sans-serif;max-width:520px;margin:auto">
+        <h2 style="color:#1a2a4a">בקשתך התקבלה ✅</h2>
+        <p>שלום ${fullName},</p>
+        <p>קיבלנו את בקשתך לפתיחת משתמש במערכת ניהול הפרויקטים.</p>
+        <p>הבקשה נמצאת בבדיקה — נחזור אליך בהקדם.</p>
+        <br><p style="color:#64748b;font-size:.88em">מערכת ניהול פרויקטים</p>
+      </div>`
+    );
+    // Notify admin(s) if configured
+    if (process.env.ADMIN_NOTIFY_EMAIL) {
+      for (const adminEmail of process.env.ADMIN_NOTIFY_EMAIL.split(',').map(e => e.trim()).filter(Boolean)) {
+        await sendMail(
+          adminEmail,
+          `בקשת הצטרפות חדשה — ${fullName}`,
+          `<div dir="rtl" style="font-family:Arial,sans-serif;max-width:520px;margin:auto">
+            <h2 style="color:#1a2a4a">בקשת הצטרפות חדשה 📋</h2>
+            <table style="border-collapse:collapse;width:100%">
+              <tr><td style="padding:6px 12px;font-weight:700;color:#475569">שם:</td><td style="padding:6px 12px">${fullName}</td></tr>
+              <tr style="background:#f8fafc"><td style="padding:6px 12px;font-weight:700;color:#475569">מייל:</td><td style="padding:6px 12px">${String(email).trim()}</td></tr>
+              <tr><td style="padding:6px 12px;font-weight:700;color:#475569">טלפון:</td><td style="padding:6px 12px">${String(phone).trim()}</td></tr>
+              <tr style="background:#f8fafc"><td style="padding:6px 12px;font-weight:700;color:#475569">תפקיד:</td><td style="padding:6px 12px">${String(roleTitle).trim()}</td></tr>
+              <tr><td style="padding:6px 12px;font-weight:700;color:#475569">חטיבה:</td><td style="padding:6px 12px">${String(division).trim()}</td></tr>
+            </table>
+            <br>
+            <a href="${APP_URL}/admin" style="background:#4f86f7;color:#fff;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:700">לניהול הבקשה ←</a>
+          </div>`
+        );
+      }
     }
-  }
+  } catch { /* email failure must not block the response */ }
 
   res.json({ ok: true, id: reqId });
 });
@@ -779,28 +780,30 @@ app.put('/api/user-requests/:id/approve', requireAdmin, async (req, res) => {
 
   const fullName = `${request.first_name} ${request.last_name}`;
 
-  // Send approval email with credentials
-  await sendMail(
-    request.email,
-    'בקשתך אושרה — פרטי כניסה למערכת',
-    `<div dir="rtl" style="font-family:Arial,sans-serif;max-width:520px;margin:auto">
-      <h2 style="color:#166534">בקשתך אושרה ✅</h2>
-      <p>שלום ${fullName},</p>
-      <p>בקשתך לפתיחת משתמש אושרה! להלן פרטי הכניסה שלך:</p>
-      <table style="border-collapse:collapse;width:100%;margin:16px 0;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">
-        <tr style="background:#f0fdf4"><td style="padding:10px 16px;font-weight:700;color:#166534">כתובת המערכת:</td>
-          <td style="padding:10px 16px"><a href="${APP_URL}">${APP_URL}</a></td></tr>
-        <tr><td style="padding:10px 16px;font-weight:700;color:#475569">שם משתמש:</td>
-          <td style="padding:10px 16px;font-family:monospace;font-size:1.1em">${username}</td></tr>
-        <tr style="background:#f8fafc"><td style="padding:10px 16px;font-weight:700;color:#475569">סיסמה זמנית:</td>
-          <td style="padding:10px 16px;font-family:monospace;font-size:1.1em">${tempPw}</td></tr>
-      </table>
-      <p style="background:#fef3c7;border:1px solid #fde68a;border-radius:8px;padding:10px 14px;font-size:.9em;color:#92400e">
-        ⚠️ בכניסה הראשונה תתבקש להחליף את הסיסמה הזמנית לסיסמה אישית.
-      </p>
-      <br><p style="color:#64748b;font-size:.88em">מערכת ניהול פרויקטים</p>
-    </div>`
-  );
+  // Send approval email with credentials (best-effort — user already created)
+  try {
+    await sendMail(
+      request.email,
+      'בקשתך אושרה — פרטי כניסה למערכת',
+      `<div dir="rtl" style="font-family:Arial,sans-serif;max-width:520px;margin:auto">
+        <h2 style="color:#166534">בקשתך אושרה ✅</h2>
+        <p>שלום ${fullName},</p>
+        <p>בקשתך לפתיחת משתמש אושרה! להלן פרטי הכניסה שלך:</p>
+        <table style="border-collapse:collapse;width:100%;margin:16px 0;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">
+          <tr style="background:#f0fdf4"><td style="padding:10px 16px;font-weight:700;color:#166534">כתובת המערכת:</td>
+            <td style="padding:10px 16px"><a href="${APP_URL}">${APP_URL}</a></td></tr>
+          <tr><td style="padding:10px 16px;font-weight:700;color:#475569">שם משתמש:</td>
+            <td style="padding:10px 16px;font-family:monospace;font-size:1.1em">${username}</td></tr>
+          <tr style="background:#f8fafc"><td style="padding:10px 16px;font-weight:700;color:#475569">סיסמה זמנית:</td>
+            <td style="padding:10px 16px;font-family:monospace;font-size:1.1em">${tempPw}</td></tr>
+        </table>
+        <p style="background:#fef3c7;border:1px solid #fde68a;border-radius:8px;padding:10px 14px;font-size:.9em;color:#92400e">
+          ⚠️ בכניסה הראשונה תתבקש להחליף את הסיסמה הזמנית לסיסמה אישית.
+        </p>
+        <br><p style="color:#64748b;font-size:.88em">מערכת ניהול פרויקטים</p>
+      </div>`
+    );
+  } catch { /* email failure must not block the response */ }
 
   res.json({ ok: true, username });
 });
@@ -820,19 +823,21 @@ app.put('/api/user-requests/:id/reject', requireAdmin, async (req, res) => {
 
   const fullName = `${request.first_name} ${request.last_name}`;
 
-  // Send rejection email
-  await sendMail(
-    request.email,
-    'עדכון בקשת הצטרפות',
-    `<div dir="rtl" style="font-family:Arial,sans-serif;max-width:520px;margin:auto">
-      <h2 style="color:#1a2a4a">עדכון לגבי בקשתך</h2>
-      <p>שלום ${fullName},</p>
-      <p>לצערנו, בקשתך לפתיחת משתמש במערכת לא אושרה בשלב זה.</p>
-      ${note ? `<p style="background:#f1f5f9;border-radius:8px;padding:10px 14px;color:#374151"><strong>הערת המנהל:</strong> ${note}</p>` : ''}
-      <p>לשאלות, ניתן לפנות ישירות לאחראי המערכת.</p>
-      <br><p style="color:#64748b;font-size:.88em">מערכת ניהול פרויקטים</p>
-    </div>`
-  );
+  // Send rejection email (best-effort)
+  try {
+    await sendMail(
+      request.email,
+      'עדכון בקשת הצטרפות',
+      `<div dir="rtl" style="font-family:Arial,sans-serif;max-width:520px;margin:auto">
+        <h2 style="color:#1a2a4a">עדכון לגבי בקשתך</h2>
+        <p>שלום ${fullName},</p>
+        <p>לצערנו, בקשתך לפתיחת משתמש במערכת לא אושרה בשלב זה.</p>
+        ${note ? `<p style="background:#f1f5f9;border-radius:8px;padding:10px 14px;color:#374151"><strong>הערת המנהל:</strong> ${note}</p>` : ''}
+        <p>לשאלות, ניתן לפנות ישירות לאחראי המערכת.</p>
+        <br><p style="color:#64748b;font-size:.88em">מערכת ניהול פרויקטים</p>
+      </div>`
+    );
+  } catch { /* email failure must not block the response */ }
 
   res.json({ ok: true });
 });
@@ -2419,11 +2424,13 @@ async function _getBoqRates() {
 
 app.get('/api/boq/templates', requireSection('boq'), (_req, res) => {
   const templates = db.listBoqTemplates();
-  res.json(templates.map(t => ({
-    ...t,
-    keywords:   JSON.parse(t.keywords_json   || '[]'),
-    components: JSON.parse(t.components_json || '[]'),
-  })));
+  try {
+    res.json(templates.map(t => ({
+      ...t,
+      keywords:   JSON.parse(t.keywords_json   || '[]'),
+      components: JSON.parse(t.components_json || '[]'),
+    })));
+  } catch(e) { res.status(500).json({ error: 'malformed template data' }); }
 });
 
 app.post('/api/boq/templates', requireSection('boq'), (req, res) => {
@@ -4508,7 +4515,9 @@ app.use((err, req, res, _next) => {
   // GET /api/boq/quotes/suppliers — list known suppliers + their mappings
   app.get('/api/boq/quotes/suppliers', requireAuth, (req, res) => {
     const rows = db.listQuoteSuppliers();
-    res.json(rows.map(r => ({ ...r, column_map: JSON.parse(r.column_map || '{}') })));
+    try {
+      res.json(rows.map(r => ({ ...r, column_map: JSON.parse(r.column_map || '{}') })));
+    } catch(e) { res.status(500).json({ error: 'malformed supplier data' }); }
   });
 
   // POST /api/boq/quotes/suppliers — create or update supplier mapping
