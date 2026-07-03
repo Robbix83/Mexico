@@ -344,7 +344,7 @@ async function buildContext(pack, files, opts = {}) {
   let data = {};
   try { data = JSON.parse(pack.data || '{}'); } catch { data = {}; }
 
-  const scope_items = (data.scope_items || []).filter(s => s && s.trim()).map(text => ({ text }));
+  const scope_items = (data.scope_items || []).filter(s => s != null && String(s).trim()).map(s => ({ text: String(s) }));
 
   const cameras = (data.cameras || []).map((r, i) => ({
     idx:      r.idx      || (i + 1),

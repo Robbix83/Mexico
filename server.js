@@ -4770,7 +4770,7 @@ app.use((err, req, res, _next) => {
         await wb.xlsx.readFile(tmpPath);
       }
       const ws = wb.worksheets[0];
-      if (!ws) return res.status(400).json({ error: 'הגיליון ריק' });
+      if (!ws) { try { fs.unlinkSync(tmpPath); } catch {} return res.status(400).json({ error: 'הגיליון ריק' }); }
 
       // ── Read all rows into JS arrays ──
       const rawRows = [];
@@ -4783,7 +4783,7 @@ app.use((err, req, res, _next) => {
         }));
       });
 
-      if (rawRows.length === 0) return res.status(400).json({ error: 'אין נתונים בקובץ' });
+      if (rawRows.length === 0) { try { fs.unlinkSync(tmpPath); } catch {} return res.status(400).json({ error: 'אין נתונים בקובץ' }); }
 
       // ── Find header row heuristic: row with most non-empty string cells ──
       let headerIdx = 0;
