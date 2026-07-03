@@ -4765,7 +4765,7 @@ async function learnLoadProjects(){
       return `<button onclick="learnToggleProj(${p.id})"
         style="border:1px solid ${sel?'#1d4ed8':'#cbd5e1'};background:${sel?'#dbeafe':'#f8fafc'};
         color:${sel?'#1d4ed8':'#475569'};border-radius:20px;padding:3px 10px;font-size:.7rem;font-weight:600;cursor:pointer">
-        ${p.name}</button>`;
+        ${_esc(p.name)}</button>`;
     }).join('');
   } catch(e){ /* ignore */ }
 }
@@ -5405,7 +5405,7 @@ function renderList(){
       // detail row: notes + files
       const detailRow=document.createElement('tr');
       detailRow.className='detail-row';
-      const fChips=(t.files||[]).map((f,i)=>`<span class="detail-file-chip" style="gap:6px"><span class="file-chip-click" title="${f.name} — לחץ להצגה | כפול להורדה" onclick="toggleFilePreview(event,${t.id},${i})" ondblclick="downloadFile(${t.id},${i})" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px;cursor:default">${fileIcon(f.type)} ${f.name}</span><button onclick="removeTaskFile(event,${t.id},${i})" title="הסר קובץ" style="background:none;border:none;color:#e53e3e;cursor:pointer;font-size:.75rem;line-height:1;padding:0;flex-shrink:0">✕</button></span>`).join('');
+      const fChips=(t.files||[]).map((f,i)=>`<span class="detail-file-chip" style="gap:6px"><span class="file-chip-click" title="${_esc(f.name)} — לחץ להצגה | כפול להורדה" onclick="toggleFilePreview(event,${t.id},${i})" ondblclick="downloadFile(${t.id},${i})" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px;cursor:default">${fileIcon(f.type)} ${_esc(f.name)}</span><button onclick="removeTaskFile(event,${t.id},${i})" title="הסר קובץ" style="background:none;border:none;color:#e53e3e;cursor:pointer;font-size:.75rem;line-height:1;padding:0;flex-shrink:0">✕</button></span>`).join('');
       detailRow.innerHTML=`<td colspan="8" style="padding:0"><div class="task-detail-panel">
         ${t.note?`<div class="detail-note">📝 ${_esc(t.note)}</div>`:''}
         <div class="detail-files-bar">
@@ -5905,9 +5905,9 @@ function renderModalFiles(){
   el.innerHTML=modalFiles.map((f,i)=>`
     <div class="file-item">
       <span style="flex-shrink:0">${fileIcon(f.type)}</span>
-      <span class="file-item-name" title="${f.name}">${f.name}</span>
+      <span class="file-item-name" title="${_esc(f.name)}">${_esc(f.name)}</span>
       <span class="file-item-size">${fmtSize(f.size)}</span>
-      <a href="${f.dataUrl}" download="${f.name}" title="הורד" style="color:#3730a3;text-decoration:none;font-size:.9rem;flex-shrink:0">⬇️</a>
+      <a href="${f.dataUrl}" download="${_esc(f.name)}" title="הורד" style="color:#3730a3;text-decoration:none;font-size:.9rem;flex-shrink:0">⬇️</a>
       <button onclick="modalFiles.splice(${i},1);renderModalFiles()" title="הסר" style="background:none;border:none;cursor:pointer;color:#e53e3e;font-size:.85rem;padding:0;flex-shrink:0">✕</button>
     </div>`).join('');
 }
@@ -5919,9 +5919,9 @@ function renderFilePanel(){
   body.innerHTML=t.files.map((f,i)=>`
     <div class="file-item" onmouseenter="showFilePreview(event,${i})" onmouseleave="hideFilePreview()">
       <span style="flex-shrink:0">${fileIcon(f.type)}</span>
-      <span class="file-item-name" title="${f.name}">${f.name}</span>
+      <span class="file-item-name" title="${_esc(f.name)}">${_esc(f.name)}</span>
       <span class="file-item-size">${fmtSize(f.size)}</span>
-      <a href="${f.dataUrl}" download="${f.name}" title="הורד" style="color:#3730a3;text-decoration:none;font-size:.9rem;flex-shrink:0" onclick="event.stopPropagation()">⬇️</a>
+      <a href="${f.dataUrl}" download="${_esc(f.name)}" title="הורד" style="color:#3730a3;text-decoration:none;font-size:.9rem;flex-shrink:0" onclick="event.stopPropagation()">⬇️</a>
     </div>`).join('');
 }
 function showFilePanel(e,taskId){
@@ -6027,7 +6027,7 @@ function showFilePreviewAt(e,taskId,idx){
   } else if(isXl&&typeof XLSX!=='undefined'){
     tt.innerHTML=xlPreviewHtml(f.dataUrl);
   } else {
-    tt.innerHTML=`<div style="padding:16px;text-align:center;font-size:.82rem;color:#4a5568">${fileIcon(f.type)}<br><b>${f.name}</b><br><small style="color:#94a3b8">${fmtSize(f.size)}</small><br><small style="color:#b0bec5;margin-top:4px;display:block">אין תצוגה מקדימה</small></div>`;
+    tt.innerHTML=`<div style="padding:16px;text-align:center;font-size:.82rem;color:#4a5568">${fileIcon(f.type)}<br><b>${_esc(f.name)}</b><br><small style="color:#94a3b8">${fmtSize(f.size)}</small><br><small style="color:#b0bec5;margin-top:4px;display:block">אין תצוגה מקדימה</small></div>`;
   }
   tt.style.display='block';
   const ttH=tt.offsetHeight||240, ttW=tt.offsetWidth||290;
@@ -6219,7 +6219,7 @@ function renderDeleted(){
   deletedList.forEach((entry,i)=>{
     const d=entry.task;
     const li=document.createElement('li');
-    li.innerHTML=`<span>🗑️</span><span class="dn">${d.name}</span>${catBadge(d.cat)}
+    li.innerHTML=`<span>🗑️</span><span class="dn">${_esc(d.name)}</span>${catBadge(d.cat)}
       <span class="del-date">🗑️ נמחק: ${fmtDate(entry.deletedAt)}</span>
       ${entry.children.length?`<span style="font-size:.75rem;color:var(--muted)">(+${entry.children.length} תת-משימות)</span>`:''}
       <button class="hist-btn" onmouseenter="showHist(event,'${d.id}')" onmouseleave="hideHist()" title="היסטוריית סטטוסים">🕐</button>
@@ -6815,7 +6815,7 @@ function toggleCatalogFilePreview(e,itemId,idx){
   else if(isXl&&f.dataUrl&&typeof XLSX!=='undefined')
     tt.innerHTML=xlPreviewHtml(f.dataUrl);
   else
-    tt.innerHTML=`<div style="padding:16px;text-align:center;font-size:.82rem;color:#4a5568">${fileIcon(f.type)}<br><b>${f.name}</b><br><small style="color:#94a3b8">${fmtSize(f.size)}</small></div>`;
+    tt.innerHTML=`<div style="padding:16px;text-align:center;font-size:.82rem;color:#4a5568">${fileIcon(f.type)}<br><b>${_esc(f.name)}</b><br><small style="color:#94a3b8">${fmtSize(f.size)}</small></div>`;
   tt.style.display='block';
   const ttH=tt.offsetHeight||240, ttW=tt.offsetWidth||290;
   const r=e.currentTarget.getBoundingClientRect();
@@ -13509,12 +13509,12 @@ function renderBoqItems(){
       const mfr = item.manufacturer || '';
       const mdl = item.model || '';
       if (!mfr && !mdl) return '<span style="color:#d1d5db">—</span>';
-      return (mfr ? `<span style="font-size:.72rem;font-weight:600;color:#374151">${mfr}</span>` : '')
-           + (mdl ? `<div style="font-size:.7rem;color:#6b7280;font-family:monospace;margin-top:1px">${mdl}</div>` : '');
+      return (mfr ? `<span style="font-size:.72rem;font-weight:600;color:#374151">${_esc(mfr)}</span>` : '')
+           + (mdl ? `<div style="font-size:.7rem;color:#6b7280;font-family:monospace;margin-top:1px">${_esc(mdl)}</div>` : '');
     })();
     return `<tr class="${rowClass}" style="${bg};cursor:pointer" onclick="boqSelectItem(${item.id})">
-      <td style="padding:6px 8px;color:#718096;font-size:.78rem;white-space:nowrap">${item.item_number||''}</td>
-      <td style="padding:6px 8px;font-weight:${item.is_section?700:400};color:${item.is_section?'#1e3a5f':'#1c1c1e'}">${item.description}${item.notes&&!item.is_section?`<div style="font-size:.7rem;color:#64748b;margin-top:2px;font-style:italic">${item.notes}</div>`:''}</td>
+      <td style="padding:6px 8px;color:#718096;font-size:.78rem;white-space:nowrap">${_esc(item.item_number||'')}</td>
+      <td style="padding:6px 8px;font-weight:${item.is_section?700:400};color:${item.is_section?'#1e3a5f':'#1c1c1e'}">${_esc(item.description)}${item.notes&&!item.is_section?`<div style="font-size:.7rem;color:#64748b;margin-top:2px;font-style:italic">${_esc(item.notes)}</div>`:''}</td>
       <td style="padding:6px 8px;text-align:right;line-height:1.3">${mfrCell}</td>
       <td style="padding:6px 8px;text-align:right;white-space:nowrap">${qtyCell}</td>
       <td style="padding:3px 8px;text-align:right;font-size:.82rem;color:#1e3a5f" ondblclick="event.stopPropagation();boqInlineEditPrice(${item.id},this,${unitPriceRaw||0})">${unitPriceStr}</td>
