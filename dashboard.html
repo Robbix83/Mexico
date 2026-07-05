@@ -5241,6 +5241,8 @@ async function bapApply(){
     if(chk&&chk.checked&&p.confidence!=='none') itemIds.push(p.itemId);
   });
   if(!itemIds.length){ showToast('לא נבחרו פריטים','warning'); return; }
+  const btn=document.getElementById('bap-apply-btn');
+  if(btn){ btn.disabled=true; btn.textContent='שומר...'; }
   try {
     const r=await fetch('/api/boq/projects/'+_bapProjectId+'/auto-price/apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({itemIds})});
     if(!r.ok) throw new Error(r.status);
@@ -5250,7 +5252,11 @@ async function bapApply(){
     const activeTab=document.querySelector('.boq-stab.active')?.id?.replace('boq-stab-','')||'items';
     if(typeof boqOpenProject==='function') await boqOpenProject(_bapProjectId);
     if(typeof setBoqSubTab==='function') setBoqSubTab(activeTab);
-  } catch(e){ showToast('שגיאת שמירה','error'); }
+  } catch(e){
+    showToast('שגיאת שמירה','error');
+  } finally {
+    if(btn){ btn.disabled=false; btn.textContent='החל על נבחרים'; }
+  }
 }
 
 function filterPri(p){
@@ -13502,7 +13508,6 @@ function boqBilling2Recalc(inp){
 
 async function boqBilling2Save(){
   if(!_boqCurrentProjectId) return;
-  // Collect current input values
   document.querySelectorAll('#boq-subtab-billing2 .billing2-exec-input').forEach(el=>{
     const id = parseInt(el.dataset.item);
     _boqPhase2Items[id] = el.value==='' ? null : parseFloat(el.value);
@@ -13516,12 +13521,13 @@ async function boqBilling2Save(){
     is_partial: false,
     items,
   };
+  const saveBtns = document.querySelectorAll('#boq-subtab-billing2 button');
+  saveBtns.forEach(b=>b.disabled=true);
   try {
     let res;
     if(_boqPhase2?.id){
       res = await fetch(`/api/boq/projects/${_boqCurrentProjectId}/billing/phases/${_boqPhase2.id}`,{ method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
     } else {
-      // Create phase first, then patch items
       const cr = await fetch(`/api/boq/projects/${_boqCurrentProjectId}/billing/phases`,{ method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({}) });
       if(!cr.ok) throw new Error(await cr.text());
       const created = await cr.json();
@@ -13535,7 +13541,11 @@ async function boqBilling2Save(){
     updated.items.forEach(it=>{ _boqPhase2Items[it.item_id]=it.executed_qty; });
     _toast('חשבון 2 נשמר ✅','success');
     renderBoqBilling2();
-  } catch(e){ _toast('שגיאה בשמירה: '+e.message,'error'); }
+  } catch(e){
+    _toast('שגיאה בשמירה: '+e.message,'error');
+  } finally {
+    saveBtns.forEach(b=>b.disabled=false);
+  }
 }
 
 async function boqBilling2Delete(){

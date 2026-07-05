@@ -3328,7 +3328,7 @@ app.get('/api/boq/projects/:id/export/pdf', requireSection('boq'), async (req, r
 app.get('/api/orders/all', requireAuth, (_req, res) => {
   const orders = db.getAllOrders().map(o => ({
     ...o,
-    pdf_exists: !!(o.pdf_path && fs.existsSync(o.pdf_path))
+    pdf_exists: !!o.pdf_path
   }));
   res.json(orders);
 });
@@ -4157,7 +4157,7 @@ app.get('/api/orders/projects/:id', requireSection('orders'), (req, res) => {
   if (!project) return res.status(404).json({ error: 'Not found' });
   const orders = db.listOrders(project.id).map(o => ({
     ...o,
-    pdf_exists: !!(o.pdf_path && fs.existsSync(o.pdf_path)),
+    pdf_exists: !!o.pdf_path,
     boq_projects: db.getBoqProjectsByOrderId(o.id),
     invoices: db.listOrderInvoices(o.id)
   }));
