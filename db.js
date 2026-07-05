@@ -766,7 +766,15 @@ const stmts = {
 
   // BOQ: Projects
   listBoqProjects:    db.prepare('SELECT id,name,project_number,description,site,status,currency,notes,created_at,updated_at,created_by,order_id,billing_status,billing_is_partial FROM boq_projects ORDER BY updated_at DESC'),
-  getBoqProjectByOrderId: db.prepare('SELECT id, name FROM boq_projects WHERE order_id = ? LIMIT 1'),
+  getBoqProjectsByOrderId: db.prepare(`
+    SELECT p.id, p.name, p.project_number, p.status, p.billing_status,
+      COALESCE(SUM(CASE WHEN (i.is_section IS NULL OR i.is_section=0)
+        THEN (COALESCE(i.quantity,0)*COALESCE(i.contract_unit_price,0)) ELSE 0 END),0) AS contract_total
+    FROM boq_projects p
+    LEFT JOIN boq_items i ON i.project_id=p.id
+    WHERE p.order_id=?
+    GROUP BY p.id ORDER BY p.id ASC
+  `),
   getBoqProject:      db.prepare('SELECT * FROM boq_projects WHERE id = ?'),
   createBoqProject:   db.prepare("INSERT INTO boq_projects (name,description,site,status,currency,notes,created_by) VALUES (?,?,?,?,?,?,?)"),
   updateBoqProject:   db.prepare("UPDATE boq_projects SET name=?,project_number=?,description=?,site=?,status=?,currency=?,notes=?,updated_at=datetime('now') WHERE id=?"),
@@ -1121,7 +1129,7 @@ module.exports = {
 
   // BOQ: Projects
   listBoqProjects:   () => stmts.listBoqProjects.all(),
-  getBoqProjectByOrderId: (orderId) => stmts.getBoqProjectByOrderId.get(orderId),
+  getBoqProjectsByOrderId: (orderId) => stmts.getBoqProjectsByOrderId.all(orderId),
   getBoqProject:     (id) => stmts.getBoqProject.get(id),
   createBoqProject:  ({ name, description, site, status, currency, notes, createdBy }) =>
     stmts.createBoqProject.run(name, description || null, site || null, status || 'draft', currency || 'ILS', notes || null, createdBy || null),

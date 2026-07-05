@@ -4137,7 +4137,7 @@ app.get('/api/orders/projects/:id', requireSection('orders'), (req, res) => {
   const orders = db.listOrders(project.id).map(o => ({
     ...o,
     pdf_exists: !!(o.pdf_path && fs.existsSync(o.pdf_path)),
-    boq_project: db.getBoqProjectByOrderId(o.id) || null,
+    boq_projects: db.getBoqProjectsByOrderId(o.id),
     invoices: db.listOrderInvoices(o.id)
   }));
   res.json({ project, orders });

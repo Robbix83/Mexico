@@ -13387,12 +13387,7 @@ function renderOrderPickerList(){
   const q = (document.getElementById('boq-order-picker-q')?.value||'').trim().toLowerCase();
   const list = document.getElementById('boq-order-picker-list');
   if(!list) return;
-  // Build set of order_ids already linked to other BOQ projects (not current)
-  const usedOrderIds = new Set(
-    (_boqProjects||[]).filter(p=>p.id!==_boqCurrentProjectId && p.order_id).map(p=>p.order_id)
-  );
   const orders = (_allOrdersCache||[]).filter(o=>{
-    if(usedOrderIds.has(o.id)) return false;
     if(!q) return true;
     return (o.order_number||'').toLowerCase().includes(q)||(o.ordering_entity||'').toLowerCase().includes(q)||(o.project_name||'').toLowerCase().includes(q)||(o.description||'').includes(q);
   });
@@ -15622,7 +15617,17 @@ function ordRenderOrders(project) {
                         ? `<a href="/api/orders/${o.id}/pdf" target="_blank" class="ci-datasheet" style="color:#CC1A1A;text-decoration:none" title="פתח PDF">${o.order_number||'—'} 📄</a>`
                         : (o.order_number||'—')}
                     </div>
-                    ${o.boq_project ? `<a href="#boq/${o.boq_project.id}" onclick="event.preventDefault();setView('boq');boqOpenProject(${o.boq_project.id})" style="font-size:.65rem;color:#6d28d9;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block" title="${_esc(o.boq_project.name)}">📋 ${_esc(o.boq_project.name)}</a>` : ''}
+                    ${(()=>{
+                      const bps = o.boq_projects||[];
+                      if(!bps.length) return '';
+                      if(bps.length===1){
+                        const bp=bps[0];
+                        return `<a href="#" onclick="event.preventDefault();setView('boq');boqOpenProject(${bp.id})" style="font-size:.65rem;color:#6d28d9;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:120px" title="${_esc(bp.name)}">📋 ${_esc(bp.name)}</a>`;
+                      }
+                      const tot = bps.reduce((s,b)=>s+(b.contract_total||0),0);
+                      const totFmt = tot>0?'₪'+Math.round(tot).toLocaleString('he-IL'):'';
+                      return `<button onclick="event.stopPropagation();ordShowBoqProjects(${o.id})" style="border:1px solid #ddd6fe;background:#f5f3ff;color:#6d28d9;border-radius:6px;padding:2px 7px;font-size:.65rem;font-weight:700;cursor:pointer;margin-top:2px;display:block">📋 ${bps.length} כ"כ${totFmt?' · '+totFmt:''}</button>`;
+                    })()}
                   </td>
                   <td style="padding:7px 6px;color:#718096;white-space:nowrap;font-size:.78rem">${o.order_date ? o.order_date.split('-').reverse().join('/') : '—'}</td>
                   <td style="padding:5px 10px;position:relative" class="ord-desc-cell">
@@ -15727,6 +15732,83 @@ function ordShowItems(orderId) {
           סה״כ: ₪${items.reduce((s,it)=>s+(it.total||0),0).toLocaleString('he-IL',{minimumFractionDigits:2})}
         </span>
       </div>
+    </div>`;
+  popup.onclick = e => { if (e.target === popup) popup.remove(); };
+  document.body.appendChild(popup);
+}
+
+// ── BOQ projects linked to an order ──────────────────────────────────────────
+function ordShowBoqProjects(orderId) {
+  const o = _ordOrders.find(x => x.id === orderId);
+  if (!o) return;
+  const bps = o.boq_projects || [];
+  if (!bps.length) return _toast('אין כתבי כמויות מקושרים', 'info');
+
+  const existing = document.getElementById('ord-boq-popup');
+  if (existing) existing.remove();
+
+  const orderAmt = o.amount_pre_vat != null ? o.amount_pre_vat : null;
+  const grandTotal = bps.reduce((s, b) => s + (b.contract_total || 0), 0);
+  const diff = orderAmt != null ? orderAmt - grandTotal : null;
+  const fmt = v => '₪' + Math.round(v).toLocaleString('he-IL');
+
+  const statusLabel = { none:'—', draft:'טיוטה', approved:'מאושר', pending_partial:'חלקי ממתין', pending_final:'סופי ממתין' };
+
+  const rows = bps.map((bp, i) => `
+    <tr style="${i%2===1?'background:#f8fafc':''}">
+      <td style="padding:8px 12px;font-weight:600;color:#1e3a5f;font-size:.82rem">
+        <a href="#" onclick="document.getElementById('ord-boq-popup').remove();setView('boq');boqOpenProject(${bp.id});return false"
+           style="color:#6d28d9;text-decoration:none">${_esc(bp.name)}</a>
+        ${bp.project_number?`<span style="font-size:.68rem;color:#94a3b8;margin-right:5px">${_esc(bp.project_number)}</span>`:''}
+      </td>
+      <td style="padding:8px 10px;text-align:left;direction:ltr;font-weight:700;color:#1e3a5f;font-size:.82rem;white-space:nowrap">
+        ${bp.contract_total > 0 ? fmt(bp.contract_total) : '<span style="color:#cbd5e1">—</span>'}
+      </td>
+      <td style="padding:8px 10px;text-align:center;font-size:.75rem;color:#64748b">${statusLabel[bp.billing_status]||bp.billing_status||'—'}</td>
+    </tr>`).join('');
+
+  const diffRow = diff != null ? `
+    <tr style="background:${diff>=0?'#f0fdf4':'#fef2f2'}">
+      <td style="padding:8px 12px;font-weight:700;font-size:.8rem;color:${diff>=0?'#15803d':'#dc2626'}">
+        ${diff>=0?'יתרה להזמנה':'חריגה מהזמנה'}
+      </td>
+      <td style="padding:8px 10px;text-align:left;direction:ltr;font-weight:700;font-size:.82rem;color:${diff>=0?'#15803d':'#dc2626'};white-space:nowrap">
+        ${fmt(Math.abs(diff))}
+      </td>
+      <td></td>
+    </tr>` : '';
+
+  const popup = document.createElement('div');
+  popup.id = 'ord-boq-popup';
+  popup.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:4000;display:flex;align-items:center;justify-content:center;direction:rtl';
+  popup.innerHTML = `
+    <div style="background:#fff;border-radius:14px;padding:22px;min-width:500px;max-width:90vw;max-height:80vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <div style="font-size:.95rem;font-weight:700;color:#1e3a5f">📋 כתבי כמויות — הזמנה ${_esc(o.order_number||'')}</div>
+        <button onclick="document.getElementById('ord-boq-popup').remove()" style="border:none;background:none;font-size:1.2rem;cursor:pointer;color:#9ca3af">✕</button>
+      </div>
+      ${orderAmt!=null?`<div style="background:#eff6ff;border-radius:8px;padding:8px 14px;margin-bottom:12px;font-size:.8rem;color:#1e40af;display:flex;justify-content:space-between">
+        <span>סכום הזמנה</span>
+        <span style="font-weight:700;direction:ltr">${fmt(orderAmt)}</span>
+      </div>`:''}
+      <table style="width:100%;border-collapse:collapse;font-size:.8rem">
+        <thead>
+          <tr style="background:#f1f5f9;border-bottom:2px solid #e2e8f0">
+            <th style="padding:7px 12px;color:#4a5568;font-weight:600;text-align:right">כתב כמויות</th>
+            <th style="padding:7px 10px;color:#4a5568;font-weight:600;text-align:left">סה"כ חוזה</th>
+            <th style="padding:7px 10px;color:#4a5568;font-weight:600;text-align:center">חשבון</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows}
+          <tr style="background:#f0f7ff;border-top:2px solid #bfdbfe">
+            <td style="padding:8px 12px;font-weight:700;color:#1e3a5f;font-size:.82rem">סה"כ כ"כ מקושרים (${bps.length})</td>
+            <td style="padding:8px 10px;text-align:left;direction:ltr;font-weight:700;color:#1e3a5f;font-size:.85rem;white-space:nowrap">${fmt(grandTotal)}</td>
+            <td></td>
+          </tr>
+          ${diffRow}
+        </tbody>
+      </table>
     </div>`;
   popup.onclick = e => { if (e.target === popup) popup.remove(); };
   document.body.appendChild(popup);
