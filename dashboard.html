@@ -13294,10 +13294,10 @@ async function boqBillingSave(andApprove=false){
 }
 
 function boqBillingExport(){
-  if(!_boqCurrentProjectId) return;
-  // Save current input values first, then export
+  const projId = _boqCurrentProjectId;
+  if(!projId) return;
   boqBillingSave(false).finally(()=>{
-    window.open(`/api/boq/projects/${_boqCurrentProjectId}/billing/export/xlsx`,'_blank');
+    window.open(`/api/boq/projects/${projId}/billing/export/xlsx`,'_blank');
   });
 }
 
@@ -13467,13 +13467,13 @@ async function boqBilling2Delete(){
 }
 
 function boqBilling2Export(){
-  if(!_boqCurrentProjectId || !_boqPhase2?.id) {
+  const projId = _boqCurrentProjectId;
+  const phaseId = _boqPhase2?.id;
+  if(!projId || !phaseId) {
     _toast('יש לשמור את חשבון 2 לפני ייצוא','warning'); return;
   }
-  boqBilling2Save().then(()=>{
-    window.open(`/api/boq/projects/${_boqCurrentProjectId}/billing/phases/${_boqPhase2.id}/export/xlsx`,'_blank');
-  }).catch(()=>{
-    window.open(`/api/boq/projects/${_boqCurrentProjectId}/billing/phases/${_boqPhase2.id}/export/xlsx`,'_blank');
+  boqBilling2Save().finally(()=>{
+    window.open(`/api/boq/projects/${projId}/billing/phases/${phaseId}/export/xlsx`,'_blank');
   });
 }
 
@@ -15393,9 +15393,10 @@ async function boqDoPasteCsv(){
 // ── Export ──────────────────────────────────────────────
 
 async function boqExportXlsx(){
-  if(!_boqCurrentProjectId) return;
+  const projId = _boqCurrentProjectId;
+  if(!projId) return;
   try {
-    const r=await fetch('/api/boq/projects/'+_boqCurrentProjectId+'/export/xlsx');
+    const r=await fetch('/api/boq/projects/'+projId+'/export/xlsx');
     if(!r.ok) throw new Error(await r.text());
     const blob=await r.blob();
     const url=URL.createObjectURL(blob);
