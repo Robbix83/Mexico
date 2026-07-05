@@ -127,7 +127,24 @@ app.use(express.json({ limit: '10mb' }));  // warehouse imports can be ~500KB+
 app.use(cookieParser());
 app.set('trust proxy', 1);
 
+// Response-time header — useful for diagnosing slow requests in production logs
+app.use((req, res, next) => {
+  const t0 = Date.now();
+  res.on('finish', () => {
+    const ms = Date.now() - t0;
+    res.setHeader('X-Response-Time', ms + 'ms');
+    if (ms > 3000) console.warn(`[slow] ${req.method} ${req.path} took ${ms}ms`);
+  });
+  next();
+});
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
+
+// Parse a URL param as integer — returns null (not NaN) on bad input
+function _parseId(val) {
+  const n = parseInt(val, 10);
+  return isNaN(n) || n <= 0 ? null : n;
+}
 
 function validatePassword(pw) {
   if (!pw || pw.length < 8)  return 'הסיסמה חייבת להכיל לפחות 8 תווים';
@@ -318,7 +335,29 @@ const requestLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// Heavy AI / export endpoints — 20 per user per 10 minutes
+const heavyLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 20,
+  keyGenerator: (req) => req.cookies?.token || req.ip,
+  message: { error: 'יותר מדי פעולות כבדות — המתן מספר דקות' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Reject non-numeric :id params across all routes before hitting handlers
+app.param('id', (req, res, next, id) => {
+  if (!/^\d+$/.test(id)) return res.status(400).json({ error: 'Invalid ID' });
+  next();
+});
+
 // ── Auth routes ───────────────────────────────────────────────────────────────
+
+// Prevent browsers from caching auth responses (tokens, session info)
+app.use('/api/auth', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
 
 app.get('/login', (req, res) => {
   const token = req.cookies?.token;
@@ -333,6 +372,9 @@ app.post('/api/auth/login', loginLimiter, (req, res) => {
 
   if (!username || !password) {
     return res.status(400).json({ error: 'Username and password required' });
+  }
+  if (username.length > 100 || password.length > 256) {
+    return res.status(400).json({ error: 'Invalid credentials' });
   }
 
   const user = db.getUserByUsername(username);
@@ -543,7 +585,10 @@ app.post('/api/admin/users/:id/reset-2fa', requireAdmin, (req, res) => {
 });
 
 // ── Keep-alive ping (no auth — used by client to prevent Render spin-down) ───
-app.get('/api/ping', (_req, res) => res.json({ ok: true, ts: Date.now() }));
+app.get('/api/ping', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ ok: true, ts: Date.now() });
+});
 
 // ── TEMP: billing summary JSON (requireAdmin) ─────────────────────────────────
 app.get('/api/admin/billing-report', requireAdmin, (req, res) => {
@@ -2446,6 +2491,7 @@ async function _getBoqRates() {
 app.get('/api/boq/templates', requireSection('boq'), (_req, res) => {
   const templates = db.listBoqTemplates();
   try {
+    res.setHeader('Cache-Control', 'private, max-age=30');
     res.json(templates.map(t => ({
       ...t,
       keywords:   JSON.parse(t.keywords_json   || '[]'),
@@ -2487,7 +2533,9 @@ app.delete('/api/boq/templates/:id', requireAdmin, (req, res) => {
 // ── Projects ──
 
 app.get('/api/boq/projects', requireSection('boq'), (_req, res) => {
-  res.json(db.listBoqProjects());
+  const projects = db.listBoqProjects();
+  res.setHeader('Cache-Control', 'private, max-age=10');
+  res.json(projects);
 });
 
 app.post('/api/boq/projects', requireSection('boq'), (req, res) => {
@@ -2560,6 +2608,7 @@ app.post('/api/boq/projects/:id/items', requireSection('boq'), (req, res) => {
   if (!project) return res.status(404).json({ error: 'Not found' });
   const { description, itemNumber, parentNumber, unit, quantity, isRfq, isSection, notes } = req.body;
   if (!description) return res.status(400).json({ error: 'description required' });
+  if (typeof description === 'string' && description.length > 2000) return res.status(400).json({ error: 'תיאור ארוך מדי (מקסימום 2000 תווים)' });
 
   // Prevent duplicate item numbers within the same project
   if (itemNumber) {
@@ -2597,6 +2646,7 @@ app.put('/api/boq/items/:itemId', requireSection('boq'), (req, res) => {
   if (!item) return res.status(404).json({ error: 'Not found' });
   const { description, itemNumber, parentNumber, unit, quantity, isRfq, rfqVendor, rfqNotes, rfqPriceIls, isSection, notes, contractUnitPrice } = req.body;
   if (!description) return res.status(400).json({ error: 'description required' });
+  if (typeof description === 'string' && description.length > 2000) return res.status(400).json({ error: 'תיאור ארוך מדי (מקסימום 2000 תווים)' });
   db.updateBoqItem(item.id, { description, itemNumber, parentNumber, unit, quantity, isRfq: !!isRfq, rfqVendor, rfqNotes, rfqPriceIls: rfqPriceIls != null ? parseFloat(rfqPriceIls) : null, isSection: !!isSection, notes });
   if (contractUnitPrice !== undefined) db.updateBoqItemContractPrice(item.id, contractUnitPrice != null ? parseFloat(contractUnitPrice) : null);
   res.json({ ok: true });
@@ -2941,7 +2991,7 @@ app.get('/api/boq/insights/items', requireAdmin, (req, res) => {
 });
 
 // POST /api/boq/insights/extract — learn from existing BOQ items with components
-app.post('/api/boq/insights/extract', requireAdmin, (req, res) => {
+app.post('/api/boq/insights/extract', requireAdmin, heavyLimiter, (req, res) => {
   const rows = db.listAllItemsWithComponents();
   // Group rows by item_id → { item_id, description, template_id, components[] }
   const byItem = new Map();
@@ -3130,7 +3180,7 @@ function _findComponentsByItemNumber(itemNumber, excludeProjectId, city) {
 }
 
 // POST /api/boq/projects/:id/auto-price — propose component fills (read-only)
-app.post('/api/boq/projects/:id/auto-price', requireAdmin, (req, res) => {
+app.post('/api/boq/projects/:id/auto-price', requireAdmin, heavyLimiter, (req, res) => {
   const project = db.getBoqProject(parseInt(req.params.id));
   if (!project) return res.status(404).json({ error: 'Not found' });
   const city = project.site || null;
@@ -3237,16 +3287,22 @@ app.post('/api/boq/projects/:id/import/csv', requireSection('boq'), async (req, 
   if (!project) return res.status(404).json({ error: 'Not found' });
   const { csv } = req.body;
   if (!csv) return res.status(400).json({ error: 'csv required' });
+  if (typeof csv === 'string' && csv.length > 500_000) return res.status(413).json({ error: 'CSV גדול מדי (מקסימום 500KB)' });
   const { items: parsedItems, warnings } = boq.parseCsv(csv);
   let inserted = 0;
-  const tx = db.db.transaction(() => {
-    let sortOrder = db.countBoqItems(project.id);
-    for (const pi of parsedItems) {
-      db.createBoqItem({ projectId: project.id, itemNumber: pi.itemNumber, parentNumber: pi.parentNumber, description: pi.description, unit: pi.unit, quantity: pi.quantity || 1, isRfq: pi.isRfq, isSection: false, sortOrder: sortOrder++, templateId: null, contractUnitPrice: pi.contractUnitPrice ?? null });
-      inserted++;
-    }
-  });
-  tx();
+  try {
+    const tx = db.db.transaction(() => {
+      let sortOrder = db.countBoqItems(project.id);
+      for (const pi of parsedItems) {
+        db.createBoqItem({ projectId: project.id, itemNumber: pi.itemNumber, parentNumber: pi.parentNumber, description: pi.description, unit: pi.unit, quantity: pi.quantity || 1, isRfq: pi.isRfq, isSection: false, sortOrder: sortOrder++, templateId: null, contractUnitPrice: pi.contractUnitPrice ?? null });
+        inserted++;
+      }
+    });
+    tx();
+  } catch (e) {
+    console.error('[boq] csv import tx error:', e);
+    return res.status(500).json({ error: e.message });
+  }
   res.json({ ok: true, insertedCount: inserted, warnings });
 });
 
@@ -3255,6 +3311,7 @@ app.post('/api/boq/projects/:id/import/rows', requireSection('boq'), (req, res) 
   if (!project) return res.status(404).json({ error: 'Not found' });
   const { rows } = req.body;
   if (!Array.isArray(rows)) return res.status(400).json({ error: 'rows array required' });
+  if (rows.length > 2000) return res.status(413).json({ error: 'יותר מדי שורות (מקסימום 2000)' });
   let inserted = 0;
   const tx = db.db.transaction(() => {
     let sortOrder = db.countBoqItems(project.id);
@@ -3271,7 +3328,12 @@ app.post('/api/boq/projects/:id/import/rows', requireSection('boq'), (req, res) 
       inserted++;
     }
   });
-  tx();
+  try {
+    tx();
+  } catch (e) {
+    console.error('[boq] import rows tx error:', e.message);
+    return res.status(500).json({ error: 'שגיאה בייבוא — ' + e.message });
+  }
   res.json({ ok: true, insertedCount: inserted });
 });
 
@@ -3287,7 +3349,7 @@ app.get('/api/boq/projects/:id/summary', requireSection('boq'), async (req, res)
   res.json({ ...rollup, rates });
 });
 
-app.get('/api/boq/projects/:id/export/xlsx', requireSection('boq'), async (req, res) => {
+app.get('/api/boq/projects/:id/export/xlsx', requireSection('boq'), heavyLimiter, async (req, res) => {
   const project = db.getBoqProject(parseInt(req.params.id));
   if (!project) return res.status(404).json({ error: 'Not found' });
   const items = db.listBoqItems(project.id);
@@ -3305,7 +3367,7 @@ app.get('/api/boq/projects/:id/export/xlsx', requireSection('boq'), async (req, 
   }
 });
 
-app.get('/api/boq/projects/:id/export/pdf', requireSection('boq'), async (req, res) => {
+app.get('/api/boq/projects/:id/export/pdf', requireSection('boq'), heavyLimiter, async (req, res) => {
   const project = db.getBoqProject(parseInt(req.params.id));
   if (!project) return res.status(404).json({ error: 'Not found' });
   const items = db.listBoqItems(project.id);
@@ -5053,6 +5115,20 @@ app.use((err, req, res, _next) => {
   });
 }
 
+// ── Global error middleware (must have 4 params for Express to treat as error handler) ──
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  // Multer file-size / file-type errors
+  if (err && err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(413).json({ error: 'הקובץ גדול מדי' });
+  }
+  if (err && err.message && req.path.startsWith('/api/')) {
+    console.error('[express-error]', req.method, req.path, err.message);
+    return res.status(err.status || 500).json({ error: err.message });
+  }
+  next(err);
+});
+
 // ── Process-level safety ──────────────────────────────────────────────────────
 
 process.on('unhandledRejection', (reason) => {
@@ -5060,14 +5136,27 @@ process.on('unhandledRejection', (reason) => {
 });
 process.on('uncaughtException', (err) => {
   console.error('[uncaughtException]', err);
+  // Don't exit — log and continue so a single bad request doesn't kill the server.
+  // For truly fatal errors (ENOMEM, EADDRINUSE) the process will crash on its own.
 });
+
+// Graceful shutdown — flush SQLite WAL to disk before Render kills the container
+function _gracefulShutdown(signal) {
+  console.log(`[server] ${signal} received — closing SQLite and exiting`);
+  try { db.db.close(); } catch (_) {}
+  process.exit(0);
+}
+process.on('SIGTERM', () => _gracefulShutdown('SIGTERM'));
+process.on('SIGINT',  () => _gracefulShutdown('SIGINT'));
 
 // ── Start ─────────────────────────────────────────────────────────────────────
 
 app.listen(PORT, () => {
-  console.log(`[server] Running on http://localhost:${PORT}`);
+  console.log(`[server] Running on http://localhost:${PORT} — NODE_ENV=${process.env.NODE_ENV||'development'}`);
   console.log(`[server] DS_PATH: ${DS_PATH}`);
   console.log(`[server] DB_PATH: ${process.env.DB_PATH || 'data/db.sqlite'}`);
+  console.log(`[server] GEMINI_API_KEY: ${process.env.GEMINI_API_KEY ? 'set' : 'NOT SET'}`);
+  console.log(`[server] SMTP: ${process.env.SMTP_USER ? process.env.SMTP_USER : 'NOT CONFIGURED'}`);
   try { docpack.dryRenderAllTemplates(); } catch (e) { console.error('[docpack] dry-render error:', e.message); }
   // Start the background datasheet-finder worker
   // Runs in production automatically; set DS_FINDER_ENABLED=1 to test locally
