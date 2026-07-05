@@ -545,10 +545,10 @@ app.post('/api/admin/users/:id/reset-2fa', requireAdmin, (req, res) => {
 // ── Keep-alive ping (no auth — used by client to prevent Render spin-down) ───
 app.get('/api/ping', (_req, res) => res.json({ ok: true, ts: Date.now() }));
 
-// ── TEMP: one-shot billing summary report (requireAdmin, returns HTML) ────────
+// ── TEMP: billing summary JSON (requireAdmin) ─────────────────────────────────
 app.get('/api/admin/billing-report', requireAdmin, (req, res) => {
   const rows = db.db.prepare(`
-    SELECT p.id, p.name, p.billing_status, p.billing_date, p.order_id,
+    SELECT p.id, p.name, p.billing_status, p.billing_date,
       COALESCE(SUM(CASE WHEN (i.is_section IS NULL OR i.is_section=0)
         THEN COALESCE(i.executed_qty, i.quantity, 0) * COALESCE(i.contract_unit_price, 0)
         ELSE 0 END), 0) AS billing_total,
@@ -560,64 +560,7 @@ app.get('/api/admin/billing-report', requireAdmin, (req, res) => {
     GROUP BY p.id
     ORDER BY billing_total DESC
   `).all();
-
-  const fmt = v => '₪' + Math.round(v).toLocaleString('he-IL');
-  const STATUS = { none: '—', draft: 'טיוטה', approved: '✅ מאושר', pending_partial: '⏳ חלקי', pending_final: '⏳ סופי' };
-  const grandBilling  = rows.reduce((s, r) => s + r.billing_total, 0);
-  const grandContract = rows.reduce((s, r) => s + r.contract_total, 0);
-  const billedRows    = rows.filter(r => r.billing_status !== 'none');
-  const billedBilling  = billedRows.reduce((s, r) => s + r.billing_total, 0);
-  const billedContract = billedRows.reduce((s, r) => s + r.contract_total, 0);
-
-  const tableRows = rows.map((r, i) => {
-    const pct = r.contract_total > 0 ? Math.round(r.billing_total / r.contract_total * 100) : 0;
-    const hasBilling = r.billing_status !== 'none';
-    return `<tr style="background:${i%2===1?'#f8fafc':''};${hasBilling?'':'color:#94a3b8'}">
-      <td style="padding:7px 12px">${r.name.replace(/</g,'&lt;')}</td>
-      <td style="padding:7px 10px;text-align:center">${STATUS[r.billing_status] || r.billing_status}</td>
-      <td style="padding:7px 10px;text-align:center">${r.billing_date ? r.billing_date.slice(0,10) : '—'}</td>
-      <td style="padding:7px 10px;text-align:left;direction:ltr;font-weight:600">${fmt(r.contract_total)}</td>
-      <td style="padding:7px 10px;text-align:left;direction:ltr;font-weight:700;color:${hasBilling?'#1e3a5f':'#cbd5e1'}">${fmt(r.billing_total)}</td>
-      <td style="padding:7px 10px;text-align:center">${hasBilling ? pct+'%' : '—'}</td>
-    </tr>`;
-  }).join('');
-
-  res.send(`<!doctype html><html dir="rtl" lang="he"><head><meta charset="utf-8">
-  <title>סיכום חשבונות</title>
-  <style>body{font-family:Arial,sans-serif;padding:30px;background:#f8fafc;direction:rtl}
-  h1{color:#1e3a5f;margin-bottom:20px}
-  .stat{display:inline-block;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 22px;margin:0 8px 20px 0;box-shadow:0 1px 4px rgba(0,0,0,.06)}
-  .stat-label{font-size:.75rem;color:#94a3b8;font-weight:700;margin-bottom:4px}
-  .stat-val{font-size:1.3rem;font-weight:700;color:#1e3a5f;direction:ltr}
-  table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.08)}
-  thead tr{background:#1e3a5f;color:#fff}
-  th{padding:10px 12px;text-align:right;font-weight:600;font-size:.82rem}
-  tfoot tr{background:#eff6ff;font-weight:700}
-  </style></head><body>
-  <h1>📊 סיכום חשבונות לתשלום — כל כתבי הכמויות</h1>
-  <div>
-    <div class="stat"><div class="stat-label">כ"כ עם חשבון</div><div class="stat-val">${billedRows.length}</div></div>
-    <div class="stat"><div class="stat-label">סה"כ חשבון לתשלום</div><div class="stat-val">${fmt(billedBilling)}</div></div>
-    <div class="stat"><div class="stat-label">סה"כ חוזה (עם חשבון)</div><div class="stat-val">${fmt(billedContract)}</div></div>
-    <div class="stat"><div class="stat-label">% ביצוע ממוצע</div><div class="stat-val">${billedContract>0?Math.round(billedBilling/billedContract*100):0}%</div></div>
-  </div>
-  <table>
-    <thead><tr>
-      <th>שם כתב הכמויות</th><th style="text-align:center">סטטוס חשבון</th>
-      <th style="text-align:center">תאריך</th>
-      <th style="text-align:left">סה"כ חוזה</th><th style="text-align:left">חשבון לתשלום</th>
-      <th style="text-align:center">%</th>
-    </tr></thead>
-    <tbody>${tableRows}</tbody>
-    <tfoot><tr>
-      <td style="padding:9px 12px">סה"כ (כל הכ"כ)</td><td></td><td></td>
-      <td style="padding:9px 10px;text-align:left;direction:ltr">${fmt(grandContract)}</td>
-      <td style="padding:9px 10px;text-align:left;direction:ltr">${fmt(grandBilling)}</td>
-      <td></td>
-    </tr></tfoot>
-  </table>
-  <p style="color:#94a3b8;font-size:.75rem;margin-top:16px">נוצר: ${new Date().toLocaleString('he-IL')} · שורות אפורות = אין חשבון פעיל</p>
-  </body></html>`);
+  res.json(rows);
 });
 
 // ── General auth routes ────────────────────────────────────────────────────────

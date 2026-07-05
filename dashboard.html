@@ -2256,6 +2256,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
         </h2>
         <div style="display:flex;gap:6px;align-items:center">
           <button onclick="boqAddCityTab()" style="border:1px dashed #93c5fd;background:#f0f8ff;color:#2563eb;border-radius:8px;padding:5px 12px;font-size:.8rem;font-weight:600;cursor:pointer;transition:all .14s" onmouseover="this.style.background='#dbeafe'" onmouseout="this.style.background='#f0f8ff'">+ עיר</button>
+          <button onclick="boqShowBillingReport()" title="סיכום חשבונות כל הכ&quot;כ" style="border:1px solid #ddd6fe;background:#f5f3ff;color:#6d28d9;border-radius:8px;padding:5px 12px;font-size:.8rem;font-weight:600;cursor:pointer">📊</button>
           <button class="btn-add" onclick="boqOpenNewProject()">+ פרויקט חדש</button>
         </div>
       </div>
@@ -12597,6 +12598,89 @@ async function boqRender(){
 function boqSetCityFilter(city){
   _boqCityFilter = city;
   renderBoqProjects();
+}
+
+async function boqShowBillingReport(){
+  const existing = document.getElementById('boq-billing-report-popup');
+  if(existing) { existing.remove(); return; }
+
+  const popup = document.createElement('div');
+  popup.id = 'boq-billing-report-popup';
+  popup.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:4000;display:flex;align-items:center;justify-content:center;direction:rtl';
+  popup.innerHTML = `<div style="background:#fff;border-radius:14px;padding:24px;min-width:620px;max-width:92vw;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div style="font-size:1rem;font-weight:700;color:#1e3a5f">📊 סיכום חשבונות — כל כתבי הכמויות</div>
+      <button onclick="document.getElementById('boq-billing-report-popup').remove()" style="border:none;background:none;font-size:1.2rem;cursor:pointer;color:#9ca3af">✕</button>
+    </div>
+    <div id="boq-billing-report-body" style="color:#64748b;font-size:.85rem">טוען...</div>
+  </div>`;
+  popup.onclick = e => { if(e.target===popup) popup.remove(); };
+  document.body.appendChild(popup);
+
+  try {
+    const r = await fetch('/api/admin/billing-report');
+    if(!r.ok) throw new Error(r.status);
+    const rows = await r.json();
+
+    const fmt = v => '₪'+Math.round(v).toLocaleString('he-IL');
+    const STATUS = { none:'—', draft:'טיוטה', approved:'✅ מאושר', pending_partial:'⏳ חלקי', pending_final:'⏳ סופי' };
+    const billed = rows.filter(r => r.billing_status !== 'none');
+    const grandBilling  = rows.reduce((s,r)=>s+r.billing_total,0);
+    const grandContract = rows.reduce((s,r)=>s+r.contract_total,0);
+    const billedBilling  = billed.reduce((s,r)=>s+r.billing_total,0);
+    const billedContract = billed.reduce((s,r)=>s+r.contract_total,0);
+
+    const statBox = (label, val, color='#1e3a5f') =>
+      `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:11px 16px;min-width:110px">
+        <div style="font-size:.67rem;color:#94a3b8;font-weight:700;margin-bottom:3px">${label}</div>
+        <div style="font-size:.95rem;font-weight:700;color:${color};direction:ltr">${val}</div>
+      </div>`;
+
+    const tableRows = rows.map((row,i) => {
+      const has = row.billing_status !== 'none';
+      const pct = row.contract_total > 0 ? Math.round(row.billing_total/row.contract_total*100) : 0;
+      return `<tr style="background:${i%2?'#f8fafc':''};opacity:${has?1:.5}">
+        <td style="padding:6px 10px;font-size:.8rem;color:#1e293b;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+            title="${_esc(row.name)}">${_esc(row.name)}</td>
+        <td style="padding:6px 8px;text-align:center;font-size:.75rem">${STATUS[row.billing_status]||row.billing_status}</td>
+        <td style="padding:6px 8px;text-align:center;font-size:.74rem;color:#64748b">${row.billing_date?row.billing_date.slice(0,10):'—'}</td>
+        <td style="padding:6px 8px;text-align:left;direction:ltr;font-size:.8rem;color:#475569">${row.contract_total>0?fmt(row.contract_total):'—'}</td>
+        <td style="padding:6px 8px;text-align:left;direction:ltr;font-weight:700;font-size:.8rem;color:${has?'#1e3a5f':'#cbd5e1'}">${has&&row.billing_total>0?fmt(row.billing_total):'—'}</td>
+        <td style="padding:6px 8px;text-align:center;font-size:.75rem;color:#64748b">${has&&row.contract_total>0?pct+'%':'—'}</td>
+      </tr>`;
+    }).join('');
+
+    document.getElementById('boq-billing-report-body').innerHTML = `
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px">
+        ${statBox('כ"כ עם חשבון', billed.length)}
+        ${statBox('סה"כ חשבון', fmt(billedBilling), '#1d4ed8')}
+        ${statBox('סה"כ חוזה (עם חשבון)', fmt(billedContract))}
+        ${statBox('% ביצוע', billedContract>0?Math.round(billedBilling/billedContract*100)+'%':'—', '#15803d')}
+      </div>
+      <div style="overflow-x:auto;border:1px solid #e2e8f0;border-radius:9px">
+        <table style="width:100%;border-collapse:collapse;font-size:.8rem">
+          <thead><tr style="background:#1e3a5f;color:#fff">
+            <th style="padding:8px 10px;text-align:right;font-weight:600">שם כתב הכמויות</th>
+            <th style="padding:8px 8px;text-align:center;font-weight:600">סטטוס</th>
+            <th style="padding:8px 8px;text-align:center;font-weight:600">תאריך</th>
+            <th style="padding:8px 8px;text-align:left;font-weight:600">סה"כ חוזה</th>
+            <th style="padding:8px 8px;text-align:left;font-weight:600">חשבון לתשלום</th>
+            <th style="padding:8px 8px;text-align:center;font-weight:600">%</th>
+          </tr></thead>
+          <tbody>${tableRows}</tbody>
+          <tfoot><tr style="background:#eff6ff;border-top:2px solid #bfdbfe;font-weight:700">
+            <td style="padding:8px 10px;font-size:.8rem">סה"כ כולל (${rows.length} כ"כ)</td>
+            <td colspan="2"></td>
+            <td style="padding:8px 8px;text-align:left;direction:ltr;font-size:.82rem">${fmt(grandContract)}</td>
+            <td style="padding:8px 8px;text-align:left;direction:ltr;font-size:.85rem;color:#1d4ed8">${fmt(grandBilling)}</td>
+            <td style="padding:8px 8px;text-align:center">${grandContract>0?Math.round(grandBilling/grandContract*100)+'%':'—'}</td>
+          </tr></tfoot>
+        </table>
+      </div>`;
+  } catch(e) {
+    const el = document.getElementById('boq-billing-report-body');
+    if(el) el.innerHTML = `<div style="color:#ef4444">שגיאה בטעינת הנתונים: ${_esc(e.message)}</div>`;
+  }
 }
 
 function boqAddCityTab(){
