@@ -3515,6 +3515,37 @@ function _toast(msg, type='info', duration=4000){
 // Alias used by existing code
 function showToast(msg){ _toast(msg,'success'); }
 
+// ── Fetch wrapper: 20s timeout + 1 auto-retry ─────────────────────────────────
+(function(){
+  const _orig = window.fetch.bind(window);
+  const TIMEOUT = 20000;
+  window.fetch = async function(url, opts){
+    for(let attempt = 0; attempt < 2; attempt++){
+      if(attempt === 1){
+        _toast('מנסה שוב...', 'info', 3000);
+        await new Promise(r => setTimeout(r, 3500));
+      }
+      const ctrl = new AbortController();
+      // Merge any caller-supplied signal via race
+      const callerSignal = opts && opts.signal;
+      if(callerSignal) callerSignal.addEventListener('abort', () => ctrl.abort());
+      const tid = setTimeout(() => ctrl.abort(), TIMEOUT);
+      try {
+        const res = await _orig(url, { ...opts, signal: ctrl.signal });
+        clearTimeout(tid);
+        return res;
+      } catch(e) {
+        clearTimeout(tid);
+        if(e.name === 'AbortError' && attempt === 0) continue; // retry once
+        throw e.name === 'AbortError' ? new Error('הבקשה לא הושלמה — נסה שוב') : e;
+      }
+    }
+  };
+})();
+
+// ── Keep-alive ping every 9 min — prevents Render free-tier spin-down ─────────
+setInterval(() => fetch('/api/ping').catch(() => {}), 9 * 60 * 1000);
+
 // ── XLSX lazy loader ─────────────────────────────────────────────────────────
 // xlsx.full.min.js is 1.1 MB — loaded on-demand only when Excel import is used.
 // A background preload starts 3 s after page becomes interactive so by the
@@ -12845,7 +12876,12 @@ function renderBoqOrder(){
           <button class="btn-cat" onclick="openOrderPickerModal()" style="font-size:.78rem">🔄 שנה הזמנה</button>
           <button class="btn-cat" onclick="boqOrderUnlink()" style="font-size:.78rem;color:#dc2626;border-color:#fca5a5">✕ נתק הזמנה</button>
         </div>
+      </div>
+      <div id="boq-order-summary" style="margin-bottom:14px">
+        <div style="font-size:.78rem;color:#94a3b8;padding:8px 0">טוען סיכום כ"כ...</div>
       </div>`;
+      // Load multi-BOQ summary async
+      _loadBoqOrderSummary(ord.id);
     }
   }
   if(!_boqBillingOrderId || !orderHtml){
@@ -12855,6 +12891,82 @@ function renderBoqOrder(){
     </div>`;
   }
   el.innerHTML = orderHtml;
+}
+
+async function _loadBoqOrderSummary(orderId){
+  const el = document.getElementById('boq-order-summary');
+  if(!el) return;
+  try {
+    const r = await fetch(`/api/orders/${orderId}/boq-summary`);
+    if(!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    const bps = d.boq_projects || [];
+    if(!bps.length){ el.innerHTML=''; return; }
+
+    const fmt = v => '₪'+Math.round(v).toLocaleString('he-IL');
+    const STATUS = { none:'—', draft:'טיוטה', approved:'✅ מאושר', pending_partial:'⏳ חלקי', pending_final:'⏳ סופי' };
+    const currentId = _boqCurrentProjectId;
+
+    const rows = bps.map(bp => {
+      const isCurrent = bp.id === currentId;
+      return `<tr style="background:${isCurrent?'#f0f9ff':''}">
+        <td style="padding:6px 10px;font-size:.8rem;${isCurrent?'font-weight:700;color:#0369a1':'color:#374151'}">
+          ${isCurrent ? '▶ ' : ''}<a href="#" onclick="event.preventDefault();boqOpenProject(${bp.id})"
+            style="color:${isCurrent?'#0369a1':'#6d28d9'};text-decoration:none">${_esc(bp.name)}</a>
+          ${bp.project_number?`<span style="font-size:.67rem;color:#94a3b8;margin-right:4px">${_esc(bp.project_number)}</span>`:''}
+        </td>
+        <td style="padding:6px 8px;text-align:left;direction:ltr;font-weight:${isCurrent?'700':'500'};color:#1e3a5f;font-size:.8rem;white-space:nowrap">
+          ${bp.contract_total>0 ? fmt(bp.contract_total) : '<span style="color:#cbd5e1">—</span>'}
+        </td>
+        <td style="padding:6px 8px;text-align:center;font-size:.72rem;color:#64748b">
+          ${STATUS[bp.billing_status]||bp.billing_status||'—'}
+        </td>
+      </tr>`;
+    }).join('');
+
+    const grandTotal = d.grand_total || 0;
+    const orderAmt   = d.order_amount;
+    const diff       = d.diff;
+    const diffColor  = diff==null ? '' : diff >= 0 ? '#15803d' : '#dc2626';
+    const diffBg     = diff==null ? '' : diff >= 0 ? '#f0fdf4' : '#fef2f2';
+    const diffLabel  = diff==null ? '' : diff >= 0 ? 'יתרה' : 'חריגה';
+
+    el.innerHTML = `
+      <div style="border:1px solid #e2e8f0;border-radius:10px;overflow:hidden">
+        <div style="background:#f8fafc;border-bottom:1.5px solid #e2e8f0;padding:8px 12px;font-size:.78rem;font-weight:700;color:#475569">
+          כל כתבי הכמויות בהזמנה זו (${bps.length})
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:.8rem">
+          <thead>
+            <tr style="background:#f1f5f9">
+              <th style="padding:6px 10px;text-align:right;color:#64748b;font-weight:600">כתב כמויות</th>
+              <th style="padding:6px 8px;text-align:left;color:#64748b;font-weight:600">סה"כ חוזה</th>
+              <th style="padding:6px 8px;text-align:center;color:#64748b;font-weight:600">חשבון</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+          <tfoot>
+            <tr style="background:#f0f7ff;border-top:2px solid #bfdbfe">
+              <td style="padding:7px 10px;font-weight:700;color:#1e3a5f;font-size:.8rem">סה"כ כ"כ מקושרים</td>
+              <td style="padding:7px 8px;text-align:left;direction:ltr;font-weight:700;color:#1e3a5f;font-size:.82rem;white-space:nowrap">${fmt(grandTotal)}</td>
+              <td></td>
+            </tr>
+            ${orderAmt!=null ? `
+            <tr style="background:${diffBg};border-top:1px solid #e2e8f0">
+              <td style="padding:6px 10px;font-size:.78rem;font-weight:600;color:${diffColor}">
+                ${diffLabel} מהזמנה (${fmt(orderAmt)})
+              </td>
+              <td style="padding:6px 8px;text-align:left;direction:ltr;font-weight:700;color:${diffColor};font-size:.82rem;white-space:nowrap">
+                ${diff!=null?fmt(Math.abs(diff)):'—'}
+              </td>
+              <td></td>
+            </tr>` : ''}
+          </tfoot>
+        </table>
+      </div>`;
+  } catch(e) {
+    if(el) el.innerHTML = '';
+  }
 }
 
 async function boqOrderSave(orderId){

@@ -542,6 +542,9 @@ app.post('/api/admin/users/:id/reset-2fa', requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
+// ── Keep-alive ping (no auth — used by client to prevent Render spin-down) ───
+app.get('/api/ping', (_req, res) => res.json({ ok: true, ts: Date.now() }));
+
 // ── General auth routes ────────────────────────────────────────────────────────
 
 app.get('/api/auth/me', requireAuth, (req, res) => {
@@ -4141,6 +4144,21 @@ app.get('/api/orders/projects/:id', requireSection('orders'), (req, res) => {
     invoices: db.listOrderInvoices(o.id)
   }));
   res.json({ project, orders });
+});
+
+// BOQ summary for an order — all linked כ"כ with contract totals
+app.get('/api/orders/:id/boq-summary', requireSection('boq'), (req, res) => {
+  const orderId = parseInt(req.params.id);
+  const order = db.getOrder(orderId);
+  if (!order) return res.status(404).json({ error: 'Not found' });
+  const boqProjects = db.getBoqProjectsByOrderId(orderId);
+  const grandTotal = boqProjects.reduce((s, p) => s + (p.contract_total || 0), 0);
+  res.json({
+    order_amount: order.amount_pre_vat,
+    boq_projects: boqProjects,
+    grand_total: grandTotal,
+    diff: order.amount_pre_vat != null ? order.amount_pre_vat - grandTotal : null,
+  });
 });
 
 // Upload PDF → extract with Claude → return extracted data (not yet saved)
