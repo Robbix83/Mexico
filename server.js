@@ -2945,6 +2945,7 @@ app.put('/api/boq/items/:id/components', requireAdmin, (req, res) => {
 // GET /api/boq/insights/items — deduplicated by (item_number, city): one row per unique item+city
 // Optional query param: ?project_ids=1,2,3  — filter source projects
 app.get('/api/boq/insights/items', requireAdmin, (req, res) => {
+  try {
   const projectIds = req.query.project_ids
     ? req.query.project_ids.split(',').map(Number).filter(n => Number.isFinite(n) && n > 0)
     : null;
@@ -2988,6 +2989,10 @@ app.get('/api/boq/insights/items', requireAdmin, (req, res) => {
     compMap[c.item_id].push(c);
   }
   res.json(items.map(item => ({ ...item, components: compMap[item.id] || [] })));
+  } catch (e) {
+    console.error('[insights/items]', e.message);
+    res.status(500).json({ error: e.message });
+  }
 });
 
 // POST /api/boq/insights/extract — learn from existing BOQ items with components
@@ -3221,35 +3226,40 @@ app.post('/api/boq/projects/:id/auto-price/apply', requireAdmin, (req, res) => {
   if (!Array.isArray(itemIds) || !itemIds.length) return res.status(400).json({ error: 'itemIds required' });
   const templates = db.listBoqTemplatesForReview();
   let applied = 0;
-  const tx = db.db.transaction(() => {
-    for (const rawId of itemIds) {
-      const itemId = parseInt(rawId);
-      const item = db.getBoqItem(itemId);
-      if (!item || item.project_id !== project.id) continue;
-      let comps, tmplId;
-      const match = _findBestTemplate(item.description, item.template_id, templates, item.item_number, city);
-      if (match) {
-        try { comps = JSON.parse(match.template.components_json || '[]'); } catch { comps = []; }
-        tmplId = match.template.id;
-      } else {
-        const direct = _findComponentsByItemNumber(item.item_number, project.id, city);
-        if (!direct) continue;
-        comps = direct.components; tmplId = null;
+  try {
+    const tx = db.db.transaction(() => {
+      for (const rawId of itemIds) {
+        const itemId = parseInt(rawId);
+        const item = db.getBoqItem(itemId);
+        if (!item || item.project_id !== project.id) continue;
+        let comps, tmplId;
+        const match = _findBestTemplate(item.description, item.template_id, templates, item.item_number, city);
+        if (match) {
+          try { comps = JSON.parse(match.template.components_json || '[]'); } catch { comps = []; }
+          tmplId = match.template.id;
+        } else {
+          const direct = _findComponentsByItemNumber(item.item_number, project.id, city);
+          if (!direct) continue;
+          comps = direct.components; tmplId = null;
+        }
+        db.deleteBoqComponentsByItem(itemId);
+        const itemQty = item.quantity || 1;
+        comps.forEach((c, idx) => {
+          let qty = (c.quantity || 1) * itemQty;
+          if (c.formula && !c.variable) { try { qty = Function('item_qty', `return ${c.formula}`)(itemQty); } catch { qty = (c.quantity || 1) * itemQty; } }
+          const formula = c.variable ? '__variable__' : (c.formula || null);
+          const price   = c.variable ? 0 : (c.unitPrice || 0);
+          db.createBoqComponent({ itemId, componentKey: c.key || 'custom', label: c.label || '', unitPrice: price, currency: c.currency || 'ILS', quantity: qty, quantityFormula: formula, sortOrder: idx });
+        });
+        if (tmplId && !item.template_id) db.updateBoqItemTemplate(itemId, tmplId);
+        applied++;
       }
-      db.deleteBoqComponentsByItem(itemId);
-      const itemQty = item.quantity || 1;
-      comps.forEach((c, idx) => {
-        let qty = (c.quantity || 1) * itemQty;
-        if (c.formula && !c.variable) { try { qty = Function('item_qty', `return ${c.formula}`)(itemQty); } catch { qty = (c.quantity || 1) * itemQty; } }
-        const formula = c.variable ? '__variable__' : (c.formula || null);
-        const price   = c.variable ? 0 : (c.unitPrice || 0);
-        db.createBoqComponent({ itemId, componentKey: c.key || 'custom', label: c.label || '', unitPrice: price, currency: c.currency || 'ILS', quantity: qty, quantityFormula: formula, sortOrder: idx });
-      });
-      if (tmplId && !item.template_id) db.updateBoqItemTemplate(itemId, tmplId);
-      applied++;
-    }
-  });
-  tx();
+    });
+    tx();
+  } catch (e) {
+    console.error('[auto-price apply] tx error:', e.message);
+    return res.status(500).json({ error: e.message });
+  }
   res.json({ ok: true, applied });
 });
 
