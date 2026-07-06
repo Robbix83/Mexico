@@ -113,6 +113,10 @@ function seedSystemTemplates() {
   if (created || updated) console.log(`[boq] system templates — created: ${created}, updated: ${updated}`);
 }
 
+// Module-level workbook reference — set during parseXlsx so _cellText can resolve
+// cross-sheet formula references without changing every call site.
+let _parseWorkbook = null;
+
 // ── Template matching ──────────────────────────────────────────────────────────
 
 function _normalize(str) {
@@ -179,6 +183,30 @@ function _cellText(cell) {
     // formula error (e.g. #REF!) → treat as empty string, not "[object Object]"
     if (typeof v.result === 'object') return '';
     return String(v.result);
+  }
+  if (typeof v === 'object') {
+    // Formula cell with no cached result (e.g. saved from LibreOffice, or cross-sheet reference).
+    // Try to resolve a simple cross-sheet reference: ='SheetName'!A1
+    const formula = v.formula || (typeof v.sharedFormula === 'string' ? v.sharedFormula : null);
+    if (formula && _parseWorkbook) {
+      const f = String(formula).trim().replace(/^=/, '');
+      const m = /^'?([^!']{1,80})'?!\$?([A-Z]{1,3})\$?(\d{1,7})$/i.exec(f);
+      if (m) {
+        try {
+          const ws = _parseWorkbook.getWorksheet(m[1]);
+          if (ws) {
+            const rv = ws.getCell(m[2] + m[3]).value;
+            if (rv == null) return '';
+            if (typeof rv === 'string') return rv;
+            if (typeof rv === 'number') return String(rv);
+            if (typeof rv === 'object' && rv.richText) return rv.richText.map(r => r.text).join('');
+            if (typeof rv === 'object' && rv.text) return String(rv.text);
+            if (typeof rv === 'object' && rv.result != null && typeof rv.result !== 'object') return String(rv.result);
+          }
+        } catch (_) {}
+      }
+    }
+    return ''; // prevent [object Object] for unknown/unresolvable formula cells
   }
   return String(v);
 }
@@ -458,7 +486,7 @@ function _buildRawRows(sheet) {
 }
 
 // Score a detection result: more mapped fields + having description = better sheet
-function _detectionScore(detection) {
+function _detectionScore(detection, rawRows) {
   if (!detection) return -1;
   const cm = detection.colMap;
   let s = 0;
@@ -467,6 +495,23 @@ function _detectionScore(detection) {
   if (cm.unitPrice   != null) s += 3;
   if (cm.itemNumber  != null) s += 2;
   if (cm.unit        != null) s += 1;
+
+  // Penalize sheets where description column is mostly formula-reference cells without
+  // cached results — these are "derived" scenario sheets (e.g. תמחור - HIGH), not the
+  // base BOQ sheet.  If the file was saved with cached results this penalty won't fire.
+  if (rawRows && cm.description != null) {
+    let formulaCount = 0, textCount = 0;
+    const dataRows = rawRows.slice(detection.headerRowIndex + 1, detection.headerRowIndex + 25);
+    for (const row of dataRows) {
+      const cell = row[cm.description];
+      if (!cell || cell.value == null) continue;
+      const v = cell.value;
+      if (typeof v === 'object' && (v.formula || v.sharedFormula) && v.result == null) formulaCount++;
+      else if (typeof v === 'string' || (typeof v === 'object' && (v.richText || (v.result != null && typeof v.result === 'string')))) textCount++;
+    }
+    if (formulaCount > textCount && formulaCount > 2) s -= 8;
+  }
+
   return s;
 }
 
@@ -475,19 +520,22 @@ async function parseXlsx(buffer) {
   await workbook.xlsx.load(buffer);
   if (!workbook.worksheets.length) return { items: [], warnings: ['No sheets found in file'] };
 
+  // Set module-level workbook so _cellText can resolve cross-sheet formula references.
+  _parseWorkbook = workbook;
+
   // ── Pick the best sheet: scan all sheets, choose the one whose header detection
   //    has the highest score (most relevant columns found, especially description+qty).
   //    This handles workbooks where sheet 0 is a cover/summary and the BOQ is on sheet 2.
   let bestSheet = workbook.worksheets[0];
   let bestRawRows = _buildRawRows(bestSheet);
   let bestDetection = detectHeaderRow(bestRawRows);
-  let bestScore = _detectionScore(bestDetection);
+  let bestScore = _detectionScore(bestDetection, bestRawRows);
 
   for (let si = 1; si < workbook.worksheets.length; si++) {
     const ws = workbook.worksheets[si];
     const rr = _buildRawRows(ws);
     const det = detectHeaderRow(rr);
-    const sc = _detectionScore(det);
+    const sc = _detectionScore(det, rr);
     if (sc > bestScore) {
       bestScore = sc; bestDetection = det; bestRawRows = rr; bestSheet = ws;
     }
@@ -656,6 +704,7 @@ async function parseXlsx(buffer) {
     warnings.push('זוהה פורמט נתניה אך עמודת "הערות" לא נמצאה');
   }
 
+  _parseWorkbook = null; // release reference
   return { items, warnings, skippedCount, colMapDebug, format };
 }
 
