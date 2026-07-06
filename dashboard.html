@@ -13818,7 +13818,7 @@ function renderBoqItemsRaw(){
       : '<span style="color:#cbd5e1">—</span>';
     return `<tr class="boq-item-row">
       <td style="padding:6px 8px;color:#718096;font-size:.78rem;white-space:nowrap">${_esc(item.item_number||'')}</td>
-      <td style="padding:6px 10px;max-width:340px">${_esc(item.description||'')}</td>
+      <td style="padding:6px 10px;max-width:340px;direction:rtl;unicode-bidi:isolate">${_esc(item.description||'')}</td>
       <td style="padding:6px 6px;text-align:center;color:#64748b">${_esc(item.unit||'')}</td>
       <td style="padding:6px 6px;text-align:center;font-weight:600">${qty}</td>
       <td style="padding:6px 8px;text-align:center;color:#475569">${unitPrice}</td>
@@ -13880,7 +13880,7 @@ function renderBoqItems(){
     })();
     return `<tr class="${rowClass}" style="${bg};cursor:pointer" onclick="boqSelectItem(${item.id})">
       <td style="padding:6px 8px;color:#718096;font-size:.78rem;white-space:nowrap">${_esc(item.item_number||'')}</td>
-      <td style="padding:6px 8px;font-weight:${item.is_section?700:400};color:${item.is_section?'#1e3a5f':'#1c1c1e'}">${_esc(item.description)}${item.notes&&!item.is_section?`<div style="font-size:.7rem;color:#64748b;margin-top:2px;font-style:italic">${_esc(item.notes)}</div>`:''}</td>
+      <td style="padding:6px 8px;font-weight:${item.is_section?700:400};color:${item.is_section?'#1e3a5f':'#1c1c1e'};direction:rtl;unicode-bidi:isolate">${_esc(item.description)}${item.notes&&!item.is_section?`<div style="font-size:.7rem;color:#64748b;margin-top:2px;font-style:italic">${_esc(item.notes)}</div>`:''}</td>
       <td style="padding:6px 8px;text-align:right;line-height:1.3">${mfrCell}</td>
       <td style="padding:6px 8px;text-align:right;white-space:nowrap">${qtyCell}</td>
       <td style="padding:3px 8px;text-align:right;font-size:.82rem;color:#1e3a5f" ondblclick="event.stopPropagation();boqInlineEditPrice(${item.id},this,${unitPriceRaw||0})">${unitPriceStr}</td>
