@@ -496,20 +496,23 @@ function _detectionScore(detection, rawRows) {
   if (cm.itemNumber  != null) s += 2;
   if (cm.unit        != null) s += 1;
 
-  // Penalize sheets where description column is mostly formula-reference cells without
-  // cached results — these are "derived" scenario sheets (e.g. תמחור - HIGH), not the
-  // base BOQ sheet.  If the file was saved with cached results this penalty won't fire.
+  // Bonus for sheets where description cells are mostly plain text — these are the
+  // "base" BOQ sheets.  Derived/comparison sheets (e.g. תמחור - HIGH) have formula
+  // references in the description column with no cached result; they get no bonus.
+  // Using a positive bonus avoids penalising sheets we don't recognise.
   if (rawRows && cm.description != null) {
-    let formulaCount = 0, textCount = 0;
+    let formulaNoResult = 0, plainText = 0;
     const dataRows = rawRows.slice(detection.headerRowIndex + 1, detection.headerRowIndex + 25);
     for (const row of dataRows) {
       const cell = row[cm.description];
       if (!cell || cell.value == null) continue;
       const v = cell.value;
-      if (typeof v === 'object' && (v.formula || v.sharedFormula) && v.result == null) formulaCount++;
-      else if (typeof v === 'string' || (typeof v === 'object' && (v.richText || (v.result != null && typeof v.result === 'string')))) textCount++;
+      if (typeof v === 'object' && (v.formula || v.sharedFormula) && v.result == null) formulaNoResult++;
+      else if (typeof v === 'string' || (typeof v === 'object' && (v.richText || (v.result != null && typeof v.result !== 'object')))) plainText++;
     }
-    if (formulaCount > textCount && formulaCount > 2) s -= 8;
+    // Give a significant bonus to sheets whose descriptions are mostly real text.
+    // This makes the base BOQ sheet beat comparison/pricing scenario sheets.
+    if (plainText > formulaNoResult) s += 6;
   }
 
   return s;
@@ -588,9 +591,11 @@ async function parseXlsx(buffer) {
     const desc = _cellText(descCell).trim();
     if (!desc) continue;
 
-    // Skip total / summary / VAT rows
+    // Skip total / summary / VAT rows — but ONLY for short descriptions (< 80 chars).
+    // Long descriptions are item specifications that may mention "מע"מ" or "סה"כ" within
+    // their spec text; filtering those would silently drop legitimate billable items.
     const descClean = desc.replace(/[ְ-ׇ]/g, ''); // strip nikud for matching
-    if (/סה"כ|סהכ|סך פרק|סך מחיר|מע"מ|מעמ|סיכום ביניים/i.test(descClean)) {
+    if (descClean.length < 80 && /סה"כ|סהכ|סך פרק|סך מחיר|מע"מ|מעמ|סיכום ביניים/i.test(descClean)) {
       skippedCount++;
       continue;
     }
