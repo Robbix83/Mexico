@@ -11,9 +11,13 @@ if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 
 const db = new Database(DB_PATH);
 
-// Enable WAL mode for better concurrent reads
-db.pragma('journal_mode = WAL');
+db.pragma('journal_mode = WAL');      // concurrent reads + writes
+db.pragma('synchronous = NORMAL');    // safe with WAL, much faster than FULL
+db.pragma('busy_timeout = 5000');     // wait up to 5s on locked DB instead of crashing
+db.pragma('cache_size = -32000');     // 32 MB page cache (pages are 4KB each)
+db.pragma('temp_store = MEMORY');     // keep temp tables / sort buffers in RAM
 db.pragma('foreign_keys = ON');
+db.pragma('mmap_size = 67108864');    // 64 MB memory-mapped I/O for reads
 
 // Create tables
 db.exec(`
@@ -501,6 +505,57 @@ try { db.exec("ALTER TABLE boq_component_templates ADD COLUMN trained_count INTE
 try { db.exec("ALTER TABLE boq_component_templates ADD COLUMN review_status TEXT DEFAULT 'active'"); } catch(e) {}
 try { db.exec("ALTER TABLE boq_component_templates ADD COLUMN item_code TEXT"); } catch(e) {}
 
+// Migration: price quotes (הצעות מחיר)
+try {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS price_quotes (
+      id             INTEGER PRIMARY KEY AUTOINCREMENT,
+      name           TEXT    NOT NULL,
+      client_name    TEXT,
+      boq_project_id INTEGER REFERENCES boq_projects(id) ON DELETE SET NULL,
+      index_factor   REAL    NOT NULL DEFAULT 1.0,
+      status         TEXT    NOT NULL DEFAULT 'draft',
+      notes          TEXT,
+      created_at     TEXT    NOT NULL DEFAULT (datetime('now')),
+      updated_at     TEXT    NOT NULL DEFAULT (datetime('now')),
+      created_by     TEXT
+    );
+    CREATE TABLE IF NOT EXISTS price_quote_items (
+      id            INTEGER PRIMARY KEY AUTOINCREMENT,
+      quote_id      INTEGER NOT NULL REFERENCES price_quotes(id) ON DELETE CASCADE,
+      boq_item_id   INTEGER REFERENCES boq_items(id) ON DELETE SET NULL,
+      item_number   TEXT,
+      description   TEXT    NOT NULL DEFAULT '',
+      unit          TEXT,
+      quantity      REAL    NOT NULL DEFAULT 1,
+      unit_price    REAL    NOT NULL DEFAULT 0,
+      currency      TEXT    NOT NULL DEFAULT 'ILS',
+      is_section    INTEGER NOT NULL DEFAULT 0,
+      is_included   INTEGER NOT NULL DEFAULT 1,
+      notes         TEXT    DEFAULT '',
+      manufacturer  TEXT,
+      model         TEXT,
+      sort_order    INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS idx_price_quotes_updated      ON price_quotes(updated_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_price_quote_items_quote   ON price_quote_items(quote_id, sort_order);
+  `);
+} catch(e) {}
+
+// Missing indexes added post-migration (safe — IF NOT EXISTS guards)
+try {
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_boq_projects_order_id   ON boq_projects(order_id);
+    CREATE INDEX IF NOT EXISTS idx_boq_items_template_id   ON boq_items(template_id);
+    CREATE INDEX IF NOT EXISTS idx_boq_projects_billing_status ON boq_projects(billing_status);
+    CREATE INDEX IF NOT EXISTS idx_orders_pdf_path          ON orders(pdf_path) WHERE pdf_path IS NOT NULL;
+  `);
+} catch(e) {}
+
+// Let SQLite update its own query-planner statistics on startup.
+// Runs in O(N pages) — fast, idempotent, recommended by SQLite docs.
+try { db.pragma('optimize'); } catch(_) {}
+
 // Seed admin user from env vars if no users exist
 const userCount = db.prepare('SELECT COUNT(*) as n FROM users').get().n;
 if (userCount === 0) {
@@ -906,6 +961,23 @@ const stmts = {
   createProjectQuote:   db.prepare('INSERT INTO project_quotes (project_id, supplier_id, supplier_name, filename, rows_json) VALUES (?,?,?,?,?)'),
   deleteProjectQuote:   db.prepare('DELETE FROM project_quotes WHERE id = ?'),
   updateProjectQuoteName: db.prepare('UPDATE project_quotes SET supplier_name = ? WHERE id = ?'),
+
+  // Price Quotes (הצעות מחיר)
+  listPriceQuotes:     db.prepare("SELECT * FROM price_quotes ORDER BY updated_at DESC"),
+  getPriceQuote:       db.prepare("SELECT * FROM price_quotes WHERE id = ?"),
+  createPriceQuote:    db.prepare("INSERT INTO price_quotes (name,client_name,boq_project_id,index_factor,notes,created_by) VALUES (?,?,?,?,?,?)"),
+  updatePriceQuote:    db.prepare("UPDATE price_quotes SET name=?,client_name=?,index_factor=?,status=?,notes=?,updated_at=datetime('now') WHERE id=?"),
+  deletePriceQuote:    db.prepare("DELETE FROM price_quotes WHERE id=?"),
+  listPriceQuoteItems: db.prepare("SELECT * FROM price_quote_items WHERE quote_id=? ORDER BY sort_order ASC"),
+  deletePriceQuoteItems: db.prepare("DELETE FROM price_quote_items WHERE quote_id=?"),
+  insertPriceQuoteItem: db.prepare("INSERT INTO price_quote_items (quote_id,boq_item_id,item_number,description,unit,quantity,unit_price,currency,is_section,is_included,notes,manufacturer,model,sort_order) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)"),
+  getFrequentItemNumbers: db.prepare(`
+    SELECT item_number, COUNT(DISTINCT project_id) as cnt
+    FROM boq_items
+    WHERE item_number IS NOT NULL AND item_number != ''
+    GROUP BY item_number
+    HAVING cnt >= 3
+  `),
 };
 
 module.exports = {
@@ -1280,4 +1352,39 @@ module.exports = {
     stmts.createProjectQuote.run(projectId, supplierId || null, supplierName || null, filename || null, JSON.stringify(rows || [])),
   deleteProjectQuote:     (id)          => stmts.deleteProjectQuote.run(id),
   updateProjectQuoteName: (id, name)    => stmts.updateProjectQuoteName.run(name, id),
+
+  // Price Quotes
+  listPriceQuotes:  ()   => stmts.listPriceQuotes.all(),
+  getPriceQuote:    (id) => stmts.getPriceQuote.get(id),
+  createPriceQuote: ({ name, clientName, boqProjectId, indexFactor, notes, createdBy }) =>
+    stmts.createPriceQuote.run(name, clientName||null, boqProjectId||null, indexFactor||1.0, notes||null, createdBy||null),
+  updatePriceQuote: (id, { name, clientName, indexFactor, status, notes }) =>
+    stmts.updatePriceQuote.run(name, clientName||null, indexFactor||1.0, status||'draft', notes||null, id),
+  deletePriceQuote: (id) => stmts.deletePriceQuote.run(id),
+  listPriceQuoteItems: (quoteId) => stmts.listPriceQuoteItems.all(quoteId),
+  savePriceQuoteItems: (quoteId, items) => {
+    const tx = db.transaction(() => {
+      stmts.deletePriceQuoteItems.run(quoteId);
+      items.forEach((it, i) => {
+        stmts.insertPriceQuoteItem.run(
+          quoteId,
+          it.boqItemId || null,
+          it.itemNumber || null,
+          it.description || '',
+          it.unit || null,
+          it.quantity != null ? it.quantity : 1,
+          it.unitPrice != null ? it.unitPrice : 0,
+          it.currency || 'ILS',
+          it.isSection ? 1 : 0,
+          it.isIncluded !== false ? 1 : 0,
+          it.notes || '',
+          it.manufacturer || null,
+          it.model || null,
+          i
+        );
+      });
+    });
+    tx();
+  },
+  getFrequentItemNumbers: () => stmts.getFrequentItemNumbers.all(),
 };

@@ -3284,7 +3284,16 @@ app.post('/api/boq/projects/:id/import/xlsx', requireSection('boq'), boqUpload.s
     });
     tx();
     db.logAudit(req.user.id, req.user.username, 'boq_import_xlsx', `Project ${project.id}: ${inserted} items`, ip, '');
-    res.json({ ok: true, insertedCount: inserted, warnings, colMapDebug });
+    // Detect if BOQ is complete (sequential item numbers, not a filtered subset)
+    const nonSection = parsedItems.filter(p => !p.isSection && p.itemNumber);
+    const isSequential = nonSection.length >= 3 && (() => {
+      const nums = nonSection.map(p => parseFloat(p.itemNumber)).filter(n => !isNaN(n));
+      if (nums.length < 3) return false;
+      const sorted = [...nums].sort((a, b) => a - b);
+      const gaps = sorted.slice(1).filter((n, i) => n - sorted[i] > 1.5);
+      return gaps.length === 0;
+    })();
+    res.json({ ok: true, insertedCount: inserted, warnings, colMapDebug, isSequential, boqProjectId: project.id });
   } catch (e) {
     if (req.file?.path) try { fs.unlinkSync(req.file.path); } catch {}
     console.error('[boq] xlsx import error:', e);
@@ -5127,6 +5136,190 @@ app.use((err, req, res, _next) => {
 
 // ── Global error middleware (must have 4 params for Express to treat as error handler) ──
 // eslint-disable-next-line no-unused-vars
+// ── Price Quotes (הצעות מחיר) ────────────────────────────────────────────────
+
+app.get('/api/price-quotes', requireSection('boq'), (req, res) => {
+  const quotes = db.listPriceQuotes();
+  res.json(quotes);
+});
+
+app.get('/api/price-quotes/frequent', requireSection('boq'), (req, res) => {
+  const rows = db.getFrequentItemNumbers();
+  const map = {};
+  rows.forEach(r => { map[r.item_number] = r.cnt; });
+  res.json(map);
+});
+
+app.post('/api/price-quotes', requireSection('boq'), (req, res) => {
+  const { name, clientName, boqProjectId, indexFactor, notes } = req.body;
+  if (!name) return res.status(400).json({ error: 'name required' });
+  const r = db.createPriceQuote({ name, clientName, boqProjectId, indexFactor: indexFactor || 1.0, notes, createdBy: req.user.username });
+  res.json({ id: r.lastInsertRowid });
+});
+
+app.get('/api/price-quotes/:id', requireSection('boq'), (req, res) => {
+  const quote = db.getPriceQuote(parseInt(req.params.id));
+  if (!quote) return res.status(404).json({ error: 'Not found' });
+  const items = db.listPriceQuoteItems(quote.id);
+  res.json({ ...quote, items });
+});
+
+app.put('/api/price-quotes/:id', requireSection('boq'), (req, res) => {
+  const quote = db.getPriceQuote(parseInt(req.params.id));
+  if (!quote) return res.status(404).json({ error: 'Not found' });
+  const { name, clientName, indexFactor, status, notes } = req.body;
+  db.updatePriceQuote(quote.id, { name: name || quote.name, clientName, indexFactor, status, notes });
+  res.json({ ok: true });
+});
+
+app.delete('/api/price-quotes/:id', requireSection('boq'), (req, res) => {
+  const quote = db.getPriceQuote(parseInt(req.params.id));
+  if (!quote) return res.status(404).json({ error: 'Not found' });
+  db.deletePriceQuote(quote.id);
+  res.json({ ok: true });
+});
+
+app.put('/api/price-quotes/:id/items', requireSection('boq'), (req, res) => {
+  const quote = db.getPriceQuote(parseInt(req.params.id));
+  if (!quote) return res.status(404).json({ error: 'Not found' });
+  const { items } = req.body;
+  if (!Array.isArray(items)) return res.status(400).json({ error: 'items array required' });
+  db.savePriceQuoteItems(quote.id, items);
+  res.json({ ok: true });
+});
+
+// Create price quote from a BOQ project (copies all items, strips notes)
+app.post('/api/price-quotes/from-boq/:boqProjectId', requireSection('boq'), (req, res) => {
+  const project = db.getBoqProject(parseInt(req.params.boqProjectId));
+  if (!project) return res.status(404).json({ error: 'Not found' });
+  const boqItems = db.listBoqItems(project.id);
+  const { indexFactor, name } = req.body;
+  const quoteName = name || `הצעת מחיר — ${project.name}`;
+  const r = db.createPriceQuote({ name: quoteName, clientName: project.site || null, boqProjectId: project.id, indexFactor: indexFactor || 1.0, notes: null, createdBy: req.user.username });
+  const quoteId = r.lastInsertRowid;
+  const allComponents = db.listBoqComponentsByProject(project.id);
+  const compByItem = {};
+  allComponents.forEach(c => { (compByItem[c.item_id] = compByItem[c.item_id] || []).push(c); });
+  const items = boqItems.map((bi, i) => {
+    // Unit price: use contract price, or sum of components, or 0
+    let unitPrice = bi.contract_unit_price || 0;
+    if (!unitPrice && compByItem[bi.id]) {
+      unitPrice = compByItem[bi.id].reduce((s, c) => s + (c.unit_price * c.quantity), 0);
+    }
+    return {
+      boqItemId: bi.id,
+      itemNumber: bi.item_number,
+      description: bi.description,
+      unit: bi.unit,
+      quantity: bi.quantity || 1,
+      unitPrice,
+      currency: project.currency || 'ILS',
+      isSection: bi.is_section ? 1 : 0,
+      isIncluded: bi.is_section ? false : true,
+      notes: '',
+      manufacturer: bi.manufacturer || null,
+      model: bi.model || null,
+    };
+  });
+  db.savePriceQuoteItems(quoteId, items);
+  res.json({ id: quoteId, name: quoteName });
+});
+
+// XLSX export for a price quote
+app.get('/api/price-quotes/:id/export/xlsx', requireSection('boq'), heavyLimiter, async (req, res) => {
+  const quote = db.getPriceQuote(parseInt(req.params.id));
+  if (!quote) return res.status(404).json({ error: 'Not found' });
+  const items = db.listPriceQuoteItems(quote.id);
+  const idxFactor = parseFloat(quote.index_factor) || 1.0;
+  try {
+    const ExcelJS = require('exceljs');
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('הצעת מחיר', { views: [{ rightToLeft: true }] });
+
+    // Column widths matching the Excel the user showed
+    ws.columns = [
+      { key: 'item_number',  width: 12 },
+      { key: 'description',  width: 55 },
+      { key: 'unit',         width: 8  },
+      { key: 'quantity',     width: 10 },
+      { key: 'unit_price',   width: 14 },
+      { key: 'idx_price',    width: 18 },
+      { key: 'total',        width: 16 },
+      { key: 'notes',        width: 30 },
+      { key: 'mfr_model',    width: 22 },
+    ];
+
+    // Header row 1 — quote meta
+    const metaRow = ws.addRow([quote.name, null, null, null, null, `מדד: ${idxFactor}`, null, quote.client_name || '', null]);
+    metaRow.font = { bold: true, size: 13 };
+    metaRow.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A5F' } };
+    metaRow.getCell(1).font = { bold: true, size: 13, color: { argb: 'FFFFFFFF' } };
+    ws.mergeCells(1, 1, 1, 5);
+
+    // Header row 2 — column labels
+    const hdrs = ['מס׳', 'תיאור', 'יח׳', 'כמות', 'מחיר יחידה', `מחיר מעודכן מדד ${new Date().getFullYear()}`, 'סך מחיר', 'הערות', 'יצרן / דגם'];
+    const hdrRow = ws.addRow(hdrs);
+    hdrRow.font = { bold: true };
+    hdrRow.eachCell(cell => {
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9E1F2' } };
+      cell.border = { bottom: { style: 'thin' } };
+      cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+    });
+    // Highlight idx price column
+    hdrRow.getCell(6).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } };
+
+    let rowIdx = 3;
+    const sectionBg = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE8F0FE' } };
+    let grandTotal = 0;
+
+    for (const it of items) {
+      if (it.is_section) {
+        const sr = ws.addRow([it.item_number, it.description, null, null, null, null, null, null, null]);
+        sr.font = { bold: true };
+        sr.eachCell(c => { c.fill = sectionBg; });
+        rowIdx++;
+        continue;
+      }
+      const idxPrice = (it.unit_price || 0) * idxFactor;
+      const total = idxPrice * (it.quantity || 1);
+      grandTotal += it.is_included ? total : 0;
+      const dr = ws.addRow([
+        it.item_number,
+        it.description,
+        it.unit,
+        it.quantity,
+        it.unit_price,
+        idxPrice,
+        it.is_included ? total : null,
+        it.notes || '',
+        [it.manufacturer, it.model].filter(Boolean).join(' / ') || '',
+      ]);
+      dr.getCell(5).numFmt = '#,##0.00';
+      dr.getCell(6).numFmt = '#,##0.00';
+      dr.getCell(6).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF9C4' } };
+      dr.getCell(7).numFmt = '#,##0.00';
+      if (!it.is_included) dr.getCell(7).font = { color: { argb: 'FFAAAAAA' } };
+      dr.alignment = { wrapText: true };
+      rowIdx++;
+    }
+
+    // Total row
+    const totalRow = ws.addRow([null, 'סה"כ', null, null, null, null, grandTotal, null, null]);
+    totalRow.font = { bold: true };
+    totalRow.getCell(7).numFmt = '#,##0.00';
+    totalRow.getCell(7).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3C7' } };
+
+    const buf = await wb.xlsx.writeBuffer();
+    const filename = encodeURIComponent(`הצעת-מחיר-${quote.name}.xlsx`);
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${filename}`);
+    res.send(buf);
+  } catch (e) {
+    console.error('[price-quotes] xlsx export error:', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
 app.use((err, req, res, next) => {
   // Multer file-size / file-type errors
   if (err && err.code === 'LIMIT_FILE_SIZE') {
