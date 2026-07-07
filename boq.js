@@ -650,8 +650,8 @@ async function parseXlsx(buffer, opts = {}) {
       continue;
     }
 
-    // Skip non-section items that have no quantity.
-    if (!isSection && !hasQty) {
+    // Skip non-section items that have no quantity (unless rawMode imports everything).
+    if (!opts.rawMode && !isSection && !hasQty) {
       skippedCount++;
       continue;
     }
