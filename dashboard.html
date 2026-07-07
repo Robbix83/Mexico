@@ -1438,24 +1438,15 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 
 /* ── Price Quotes (הצעות מחיר) ──────────────────────────────────────────── */
 #pricequote-view{display:flex;flex-direction:column;height:100%;overflow:hidden}
-.pq-toolbar{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid #e2e8f0;background:#fff;flex-shrink:0;flex-wrap:wrap}
-.pq-toolbar h2{margin:0;font-size:.92rem;font-weight:700;color:#1e3a5f;flex:1}
-.pq-two-panel{display:flex;flex:1;min-height:0;overflow:hidden}
-.pq-list-panel{width:230px;min-width:180px;border-left:1px solid #e2e8f0;background:#f8fafc;display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
-.pq-list-panel-header{padding:10px 12px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;gap:6px}
-.pq-list-panel-header span{font-size:.8rem;font-weight:700;color:#1e3a5f;flex:1}
-.pq-list-scroll{overflow-y:auto;flex:1}
-.pq-quote-item{padding:9px 12px;border-bottom:1px solid #f1f5f9;cursor:pointer;font-size:.8rem;color:#374151}
-.pq-quote-item:hover{background:#e9f0fb}
-.pq-quote-item.active{background:#dbeafe;color:#1e3a5f;font-weight:600}
-.pq-quote-item .pq-qi-client{font-size:.7rem;color:#64748b}
-.pq-main{flex:1;display:flex;flex-direction:column;overflow:hidden}
-.pq-meta-bar{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid #e2e8f0;background:#fff;flex-shrink:0;flex-wrap:wrap}
-.pq-meta-field{display:flex;align-items:center;gap:5px;font-size:.78rem}
+.pq-toolbar{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid #e2e8f0;background:#fff;flex-shrink:0;flex-wrap:wrap}
+.pq-toolbar h2{margin:0;font-size:.9rem;font-weight:700;color:#1e3a5f;white-space:nowrap}
+.pq-quote-select{border:1px solid #d1d5db;border-radius:7px;padding:5px 10px;font-size:.8rem;min-width:160px;max-width:260px;background:#f8fafc}
+.pq-meta-bar{display:flex;align-items:center;gap:8px;padding:7px 14px;border-bottom:1px solid #e2e8f0;background:#f8fafc;flex-shrink:0;flex-wrap:wrap}
+.pq-meta-field{display:flex;align-items:center;gap:4px;font-size:.78rem}
 .pq-meta-field label{color:#64748b;white-space:nowrap}
-.pq-meta-field input{border:1px solid #d1d5db;border-radius:5px;padding:3px 7px;font-size:.78rem;width:130px}
-.pq-meta-field input.pq-idx{width:65px;text-align:center}
-.pq-search-bar{display:flex;align-items:center;gap:8px;padding:7px 14px;border-bottom:1px solid #e2e8f0;background:#f8fafc;flex-shrink:0}
+.pq-meta-field input{border:1px solid #d1d5db;border-radius:5px;padding:3px 7px;font-size:.78rem;width:140px}
+.pq-meta-field input.pq-idx{width:68px;text-align:center}
+.pq-search-bar{display:flex;align-items:center;gap:8px;padding:6px 14px;border-bottom:1px solid #e2e8f0;background:#fff;flex-shrink:0}
 .pq-search-bar input{flex:1;border:1px solid #d1d5db;border-radius:6px;padding:5px 10px;font-size:.8rem}
 .pq-table-wrap{flex:1;overflow:auto}
 .pq-table{width:100%;border-collapse:collapse;font-size:.78rem}
@@ -1470,8 +1461,6 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 .pq-total-row td{padding:7px 8px;border-top:2px solid #d97706}
 .pq-hot-badge{display:inline-block;font-size:.7rem;margin-right:3px;vertical-align:middle;cursor:default}
 .pq-empty-state{display:flex;align-items:center;justify-content:center;flex:1;color:#94a3b8;font-size:.9rem;flex-direction:column;gap:8px}
-.pq-footer{display:flex;align-items:center;gap:10px;padding:8px 14px;border-top:1px solid #e2e8f0;background:#fff;flex-shrink:0}
-.pq-total-label{flex:1;font-size:.8rem;font-weight:700;color:#1e3a5f}
 #snav-pricequote .snav-sub-icon{color:#059669}
 
 /* ── Planning portfolios (תיק תכנון / תיעוד) ─────────────────────────────── */
@@ -3228,73 +3217,89 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 
   <!-- ══ PRICE QUOTES VIEW ══ -->
   <section id="pricequote-view" style="display:none;flex-direction:column;height:calc(100vh - 56px)">
+    <!-- Toolbar: quote selector + actions -->
     <div class="pq-toolbar">
       <h2>💰 הצעות מחיר</h2>
-      <button onclick="pqNewQuote()" style="border:none;background:#1d4ed8;color:#fff;border-radius:7px;padding:5px 13px;font-size:.78rem;font-weight:600;cursor:pointer">+ הצעה חדשה</button>
-      <button onclick="pqNewFromBoq()" style="border:1px solid #6d28d9;background:#f5f3ff;color:#5b21b6;border-radius:7px;padding:5px 13px;font-size:.78rem;font-weight:600;cursor:pointer">📋 מכתב כמויות</button>
+      <select class="pq-quote-select" id="pq-quote-select" onchange="pqOpenQuote(parseInt(this.value))">
+        <option value="">— בחר הצעה —</option>
+      </select>
+      <button onclick="pqNewQuote()" style="border:none;background:#1d4ed8;color:#fff;border-radius:7px;padding:5px 12px;font-size:.78rem;font-weight:600;cursor:pointer">+ חדשה</button>
+      <button onclick="pqNewFromBoq()" style="border:1px solid #6d28d9;background:#f5f3ff;color:#5b21b6;border-radius:7px;padding:5px 12px;font-size:.78rem;font-weight:600;cursor:pointer">📋 מכתב כמויות</button>
     </div>
-    <div class="pq-two-panel">
-      <!-- List panel -->
-      <div class="pq-list-panel">
-        <div class="pq-list-panel-header">
-          <span>הצעות</span>
+
+    <!-- Empty state -->
+    <div class="pq-empty-state" id="pq-empty-state">
+      <div style="font-size:2.5rem">💰</div>
+      <div>בחר הצעה מהתפריט או צור חדשה</div>
+    </div>
+
+    <!-- Editor (shown when quote is open) -->
+    <div id="pq-editor" style="display:none;flex-direction:column;flex:1;min-height:0;overflow:hidden">
+      <!-- Meta bar -->
+      <div class="pq-meta-bar">
+        <div class="pq-meta-field">
+          <label>שם:</label>
+          <input type="text" id="pq-name-inp" onchange="pqSaveMeta()" placeholder="שם הצעה">
         </div>
-        <div class="pq-list-scroll" id="pq-list-scroll">
-          <div style="padding:20px;text-align:center;color:#9ca3af;font-size:.8rem">טוען...</div>
+        <div class="pq-meta-field">
+          <label>לקוח:</label>
+          <input type="text" id="pq-client-inp" onchange="pqSaveMeta()" placeholder="שם הלקוח">
         </div>
+        <div class="pq-meta-field">
+          <label>מדד:</label>
+          <input type="number" id="pq-idx-inp" class="pq-idx" step="0.001" min="0.001" onchange="pqSaveMeta();pqRenderItems()" value="1.000" placeholder="1.039">
+        </div>
+        <button onclick="pqSaveItems()" style="border:none;background:#059669;color:#fff;border-radius:7px;padding:5px 13px;font-size:.78rem;font-weight:600;cursor:pointer">💾 שמור</button>
+        <button onclick="pqExportXlsx()" style="border:1px solid #059669;background:#f0fdf4;color:#065f46;border-radius:7px;padding:5px 13px;font-size:.78rem;font-weight:600;cursor:pointer">⬇ Excel</button>
+        <button onclick="pqDeleteQuote()" style="border:1px solid #fca5a5;background:#fff5f5;color:#dc2626;border-radius:7px;padding:5px 10px;font-size:.78rem;cursor:pointer;margin-right:auto" title="מחק הצעה">🗑</button>
       </div>
-      <!-- Main panel -->
-      <div class="pq-main" id="pq-main">
-        <div class="pq-empty-state" id="pq-empty-state">
-          <div style="font-size:2rem">💰</div>
-          <div>בחר הצעת מחיר מהרשימה או צור חדשה</div>
-        </div>
-        <div id="pq-editor" style="display:none;flex-direction:column;flex:1;overflow:hidden">
-          <div class="pq-meta-bar">
-            <div class="pq-meta-field">
-              <label>שם:</label>
-              <input type="text" id="pq-name-inp" onchange="pqSaveMeta()" placeholder="שם הצעה">
-            </div>
-            <div class="pq-meta-field">
-              <label>לקוח:</label>
-              <input type="text" id="pq-client-inp" onchange="pqSaveMeta()" placeholder="שם הלקוח">
-            </div>
-            <div class="pq-meta-field">
-              <label>מדד:</label>
-              <input type="number" id="pq-idx-inp" class="pq-idx" step="0.001" min="1" onchange="pqSaveMeta();pqRenderItems()" value="1.000" placeholder="1.039">
-            </div>
-            <button onclick="pqSaveItems()" style="border:none;background:#059669;color:#fff;border-radius:7px;padding:5px 13px;font-size:.78rem;font-weight:600;cursor:pointer">💾 שמור</button>
-            <button onclick="pqExportXlsx()" style="border:1px solid #059669;background:#f0fdf4;color:#065f46;border-radius:7px;padding:5px 13px;font-size:.78rem;font-weight:600;cursor:pointer">⬇ Excel</button>
-            <button onclick="pqDeleteQuote()" style="border:1px solid #fca5a5;background:#fff5f5;color:#dc2626;border-radius:7px;padding:5px 10px;font-size:.78rem;cursor:pointer;margin-right:auto">🗑</button>
-          </div>
-          <div class="pq-search-bar">
-            <input type="text" id="pq-search-inp" placeholder="חיפוש לפי מילות מפתח..." oninput="pqRenderItems()">
-            <button onclick="pqSelectAll(true)"  style="border:1px solid #d1d5db;background:#fff;border-radius:6px;padding:4px 10px;font-size:.75rem;cursor:pointer">✓ סמן הכל</button>
-            <button onclick="pqSelectAll(false)" style="border:1px solid #d1d5db;background:#fff;border-radius:6px;padding:4px 10px;font-size:.75rem;cursor:pointer">☐ בטל הכל</button>
-          </div>
-          <div class="pq-table-wrap">
-            <table class="pq-table" id="pq-table">
-              <thead>
-                <tr>
-                  <th style="width:34px">✓</th>
-                  <th style="width:70px">מס׳</th>
-                  <th>תיאור</th>
-                  <th style="width:50px">יח׳</th>
-                  <th style="width:70px">כמות</th>
-                  <th style="width:90px">מחיר יחידה</th>
-                  <th style="width:90px;background:#b7791f">× מדד</th>
-                  <th style="width:100px">סה"כ</th>
-                  <th style="width:170px">הערות</th>
-                </tr>
-              </thead>
-              <tbody id="pq-tbody"></tbody>
-              <tfoot><tr class="pq-total-row" id="pq-total-row"><td colspan="7" style="text-align:right;padding:7px 8px">סה"כ נבחרים:</td><td id="pq-grand-total" style="padding:7px 8px;font-size:.85rem"></td><td></td></tr></tfoot>
-            </table>
-          </div>
-        </div>
+      <!-- Search bar -->
+      <div class="pq-search-bar">
+        <input type="text" id="pq-search-inp" placeholder="חיפוש לפי מילות מפתח..." oninput="pqRenderItems()">
+        <button onclick="pqSelectAll(true)"  style="border:1px solid #d1d5db;background:#fff;border-radius:6px;padding:4px 10px;font-size:.75rem;cursor:pointer">✓ סמן הכל</button>
+        <button onclick="pqSelectAll(false)" style="border:1px solid #d1d5db;background:#fff;border-radius:6px;padding:4px 10px;font-size:.75rem;cursor:pointer">☐ בטל הכל</button>
+      </div>
+      <!-- Full-width table -->
+      <div class="pq-table-wrap">
+        <table class="pq-table">
+          <thead>
+            <tr>
+              <th style="width:34px">✓</th>
+              <th style="width:72px">מס׳</th>
+              <th>תיאור</th>
+              <th style="width:48px">יח׳</th>
+              <th style="width:68px">כמות</th>
+              <th style="width:92px">מחיר יחידה</th>
+              <th style="width:92px;background:#92400e">× מדד</th>
+              <th style="width:100px">סה"כ</th>
+              <th style="width:180px">הערות</th>
+            </tr>
+          </thead>
+          <tbody id="pq-tbody"></tbody>
+          <tfoot>
+            <tr class="pq-total-row">
+              <td colspan="7" style="text-align:right;padding:7px 8px">סה"כ נבחרים:</td>
+              <td id="pq-grand-total" style="padding:7px 8px;font-size:.85rem"></td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
       </div>
     </div>
   </section>
+
+  <!-- New quote modal -->
+  <div id="pq-new-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:3600;align-items:center;justify-content:center;direction:rtl">
+    <div style="background:#fff;border-radius:12px;width:min(96vw,380px);padding:24px;box-shadow:0 8px 40px rgba(0,0,0,.2)">
+      <h3 style="margin:0 0 14px;font-size:.95rem;color:#1e3a5f">+ הצעת מחיר חדשה</h3>
+      <label style="font-size:.8rem;color:#374151;display:block;margin-bottom:5px">שם ההצעה:</label>
+      <input type="text" id="pq-new-name" placeholder="לדוגמה: הצעה לעיריית נתניה" style="width:100%;border:1px solid #d1d5db;border-radius:7px;padding:7px 10px;font-size:.85rem;margin-bottom:14px;box-sizing:border-box" onkeydown="if(event.key==='Enter')pqNewQuoteConfirm()">
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button onclick="document.getElementById('pq-new-overlay').style.display='none'" style="border:1px solid #e2e8f0;background:#fff;color:#64748b;border-radius:8px;padding:7px 16px;font-size:.82rem;cursor:pointer">ביטול</button>
+        <button onclick="pqNewQuoteConfirm()" style="border:none;background:#1d4ed8;color:#fff;border-radius:8px;padding:7px 18px;font-size:.82rem;font-weight:700;cursor:pointer">✓ צור</button>
+      </div>
+    </div>
+  </div>
 
   <!-- New from BOQ modal -->
   <div id="pq-from-boq-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:3600;align-items:center;justify-content:center;direction:rtl">
@@ -16843,45 +16848,53 @@ function pqLoad() {
   fetch('/api/price-quotes', { credentials: 'include' })
     .then(r => r.json()).then(data => {
       _pqQuotes = Array.isArray(data) ? data : [];
-      pqRenderList();
+      pqRenderDropdown();
+      // Re-open the current quote if still in list (refresh after save)
+      if (_pqCurrent) {
+        var still = _pqQuotes.find(function(q) { return q.id === _pqCurrent.id; });
+        if (still) { var sel = document.getElementById('pq-quote-select'); if (sel) sel.value = still.id; }
+      }
     }).catch(() => {});
   fetch('/api/price-quotes/frequent', { credentials: 'include' })
     .then(r => r.json()).then(d => { _pqFrequent = d || {}; })
     .catch(() => {});
 }
 
-function pqRenderList() {
-  var el = document.getElementById('pq-list-scroll');
-  if (!el) return;
-  if (!_pqQuotes.length) {
-    el.innerHTML = '<div style="padding:20px;text-align:center;color:#9ca3af;font-size:.8rem">אין הצעות</div>';
-    return;
-  }
-  el.innerHTML = _pqQuotes.map(q => {
-    var active = _pqCurrent && _pqCurrent.id === q.id;
-    return '<div class="pq-quote-item' + (active ? ' active' : '') + '" onclick="pqOpenQuote(' + q.id + ')">' +
-      '<div>' + _esc(q.name) + '</div>' +
-      (q.client_name ? '<div class="pq-qi-client">' + _esc(q.client_name) + '</div>' : '') +
-      '</div>';
-  }).join('');
+function pqRenderDropdown() {
+  var sel = document.getElementById('pq-quote-select');
+  if (!sel) return;
+  var curId = _pqCurrent ? _pqCurrent.id : 0;
+  sel.innerHTML = '<option value="">— בחר הצעה —</option>' +
+    _pqQuotes.map(function(q) {
+      return '<option value="' + q.id + '"' + (q.id === curId ? ' selected' : '') + '>' +
+        _esc(q.name) + (q.client_name ? ' (' + _esc(q.client_name) + ')' : '') + '</option>';
+    }).join('');
 }
 
 function pqOpenQuote(id) {
-  if (_pqDirty && !confirm('יש שינויים שלא נשמרו. להמשיך?')) return;
+  if (!id) {
+    _pqCurrent = null;
+    document.getElementById('pq-empty-state').style.display = '';
+    document.getElementById('pq-editor').style.display = 'none';
+    return;
+  }
+  if (_pqDirty && !confirm('יש שינויים שלא נשמרו. להמשיך?')) {
+    // Revert select to current
+    var sel = document.getElementById('pq-quote-select');
+    if (sel && _pqCurrent) sel.value = _pqCurrent.id;
+    return;
+  }
   fetch('/api/price-quotes/' + id, { credentials: 'include' })
     .then(r => r.json()).then(data => {
       _pqCurrent = data;
       _pqDirty = false;
-      pqRenderList();
       pqShowEditor();
     }).catch(() => showToast('שגיאה בטעינת הצעה', 'error'));
 }
 
 function pqShowEditor() {
-  var empty = document.getElementById('pq-empty-state');
-  var editor = document.getElementById('pq-editor');
-  if (empty)  empty.style.display  = 'none';
-  if (editor) editor.style.display = 'flex';
+  document.getElementById('pq-empty-state').style.display = 'none';
+  document.getElementById('pq-editor').style.display = 'flex';
   document.getElementById('pq-name-inp').value   = _pqCurrent.name || '';
   document.getElementById('pq-client-inp').value = _pqCurrent.client_name || '';
   document.getElementById('pq-idx-inp').value    = _pqCurrent.index_factor || 1;
@@ -16985,7 +16998,7 @@ function pqSaveMeta() {
     _pqCurrent.name = name;
     _pqCurrent.client_name = client;
     _pqCurrent.index_factor = idx;
-    pqRenderList();
+    pqRenderDropdown();
   });
 }
 
@@ -17025,9 +17038,9 @@ function pqDeleteQuote() {
     .then(() => {
       _pqCurrent = null;
       _pqDirty = false;
-      pqLoad();
       document.getElementById('pq-empty-state').style.display = '';
       document.getElementById('pq-editor').style.display = 'none';
+      pqLoad();
     });
 }
 
@@ -17040,8 +17053,17 @@ function pqExportXlsx() {
 }
 
 function pqNewQuote() {
-  var name = prompt('שם ההצעה החדשה:');
+  var ov = document.getElementById('pq-new-overlay');
+  var inp = document.getElementById('pq-new-name');
+  inp.value = '';
+  ov.style.display = 'flex';
+  setTimeout(() => inp.focus(), 80);
+}
+
+function pqNewQuoteConfirm() {
+  var name = (document.getElementById('pq-new-name').value || '').trim();
   if (!name) return;
+  document.getElementById('pq-new-overlay').style.display = 'none';
   fetch('/api/price-quotes', {
     method: 'POST', credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
