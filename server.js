@@ -5225,6 +5225,37 @@ app.post('/api/price-quotes/from-boq/:boqProjectId', requireSection('boq'), (req
   res.json({ id: quoteId, name: quoteName });
 });
 
+// Return BOQ items formatted for a price quote (without creating one)
+app.get('/api/price-quotes/boq-items/:boqProjectId', requireSection('boq'), (req, res) => {
+  const project = db.getBoqProject(parseInt(req.params.boqProjectId));
+  if (!project) return res.status(404).json({ error: 'Not found' });
+  const boqItems = db.listBoqItems(project.id);
+  const allComponents = db.listBoqComponentsByProject(project.id);
+  const compByItem = {};
+  allComponents.forEach(c => { (compByItem[c.item_id] = compByItem[c.item_id] || []).push(c); });
+  const items = boqItems.map(bi => {
+    let unitPrice = bi.contract_unit_price || 0;
+    if (!unitPrice && compByItem[bi.id]) {
+      unitPrice = compByItem[bi.id].reduce((s, c) => s + (c.unit_price * c.quantity), 0);
+    }
+    return {
+      boq_item_id: bi.id,
+      item_number: bi.item_number,
+      description: bi.description,
+      unit: bi.unit,
+      quantity: bi.quantity || 1,
+      unit_price: unitPrice,
+      currency: project.currency || 'ILS',
+      is_section: bi.is_section ? 1 : 0,
+      is_included: bi.is_section ? 0 : 1,
+      notes: '',
+      manufacturer: bi.manufacturer || null,
+      model: bi.model || null,
+    };
+  });
+  res.json({ items, projectName: project.name });
+});
+
 // XLSX export for a price quote
 app.get('/api/price-quotes/:id/export/xlsx', requireSection('boq'), heavyLimiter, async (req, res) => {
   const quote = db.getPriceQuote(parseInt(req.params.id));
