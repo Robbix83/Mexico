@@ -518,7 +518,7 @@ function _detectionScore(detection, rawRows) {
   return s;
 }
 
-async function parseXlsx(buffer) {
+async function parseXlsx(buffer, opts = {}) {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(buffer);
   if (!workbook.worksheets.length) return { items: [], warnings: ['No sheets found in file'] };
@@ -644,7 +644,8 @@ async function parseXlsx(buffer) {
     // because section rows have no qty and Excel's filter hides them too.
     // In multi-company BOQs (e.g. עיריית נתניה), the AutoFilter intentionally shows only
     // rows where this company's quantity column ≥ 1 — respecting that filter is correct.
-    if (row._hidden && !isSection) {
+    // rawMode bypasses this filter (used for price-quote import where all rows are needed).
+    if (!opts.rawMode && row._hidden && !isSection) {
       skippedCount++;
       continue;
     }

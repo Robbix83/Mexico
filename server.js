@@ -5233,7 +5233,7 @@ app.post('/api/price-quotes/:id/import/xlsx', requireSection('boq'), boqUpload.s
   try {
     const buf = fs.readFileSync(req.file.path);
     fs.unlinkSync(req.file.path);
-    const { items: parsed, warnings } = await boq.parseXlsx(buf);
+    const { items: parsed, warnings } = await boq.parseXlsx(buf, { rawMode: true });
     const items = parsed.map(pi => ({
       boqItemId:    null,
       itemNumber:   pi.itemNumber   || null,
