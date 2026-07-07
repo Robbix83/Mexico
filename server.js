@@ -5225,6 +5225,37 @@ app.post('/api/price-quotes/from-boq/:boqProjectId', requireSection('boq'), (req
   res.json({ id: quoteId, name: quoteName });
 });
 
+// Direct xlsx import into an existing price quote
+app.post('/api/price-quotes/:id/import/xlsx', requireSection('boq'), boqUpload.single('file'), async (req, res) => {
+  const quote = db.getPriceQuote(parseInt(req.params.id));
+  if (!quote) return res.status(404).json({ error: 'Not found' });
+  if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
+  try {
+    const buf = fs.readFileSync(req.file.path);
+    fs.unlinkSync(req.file.path);
+    const { items: parsed, warnings } = await boq.parseXlsx(buf);
+    const items = parsed.map(pi => ({
+      boqItemId:    null,
+      itemNumber:   pi.itemNumber   || null,
+      description:  pi.description  || '',
+      unit:         pi.unit         || null,
+      quantity:     pi.quantity     || 1,
+      unitPrice:    pi.contractUnitPrice || 0,
+      currency:     'ILS',
+      isSection:    pi.isSection    ? 1 : 0,
+      isIncluded:   pi.isSection    ? 0 : 1,
+      notes:        '',
+      manufacturer: pi.manufacturer || null,
+      model:        pi.model        || null,
+    }));
+    db.savePriceQuoteItems(quote.id, items);
+    res.json({ ok: true, insertedCount: items.length, warnings });
+  } catch (e) {
+    if (req.file?.path) try { fs.unlinkSync(req.file.path); } catch {}
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // Return BOQ items formatted for a price quote (without creating one)
 app.get('/api/price-quotes/boq-items/:boqProjectId', requireSection('boq'), (req, res) => {
   const project = db.getBoqProject(parseInt(req.params.boqProjectId));
