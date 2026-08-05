@@ -1474,21 +1474,28 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 /* Table */
 .pq-table-wrap{flex:1;overflow:auto}
 .pq-table{width:100%;border-collapse:collapse;font-size:.78rem}
-.pq-table th{background:#1e3a5f;color:#fff;padding:6px 8px;position:sticky;top:0;z-index:2;white-space:nowrap;font-weight:600;text-align:right;border-left:1px solid #2d4f7a}
+.pq-table th{background:linear-gradient(180deg,#243d63 0%,#1e3a5f 100%);color:#fff;padding:6px 8px;position:sticky;top:0;z-index:2;white-space:nowrap;font-weight:600;text-align:right;border-left:1px solid #2d4f7a}
 .pq-table th:first-child{border-left:none}
 .pq-table td{padding:5px 8px;border-bottom:1px solid #f1f5f9;vertical-align:top}
 .pq-table tr.pq-section-row td{background:#e8f0fe;font-weight:700;color:#1e3a5f;border-top:1px solid #bfdbfe;border-bottom:1px solid #bfdbfe}
+.pq-table tr.pq-section-row td:first-child{border-left:3px solid #3b82f6}
 .pq-table tr.pq-excluded td{color:#94a3b8}
-.pq-table tr:hover:not(.pq-section-row) td{background:#f0f7ff}
+.pq-table tr:hover:not(.pq-section-row) td{background:#e8f4ff}
+.pq-table tbody tr.pq-even:not(.pq-excluded):not(:hover) td{background:#f8fafb}
+.pq-table tr.pq-excluded td:nth-child(3){text-decoration:line-through;opacity:.55}
+.pq-table tr.pq-section-row{border-top:2px solid #93c5fd}
 .pq-qty-input{width:55px;border:1.5px solid #d1d5db;border-radius:4px;padding:2px 5px;text-align:center;font-size:.78rem;transition:border-color .15s}
-.pq-qty-input:focus{outline:none;border-color:#3b82f6}
-.pq-notes-input{width:100%;border:1.5px solid #d1d5db;border-radius:4px;padding:2px 5px;font-size:.75rem;transition:border-color .15s}
-.pq-notes-input:focus{outline:none;border-color:#3b82f6}
+.pq-qty-input:focus{outline:none;border-color:#3b82f6;background:#eff6ff}
+.pq-notes-input{width:100%;border:1.5px solid #e2e8f0;border-radius:4px;padding:2px 5px;font-size:.75rem;transition:border-color .15s;background:transparent}
+.pq-notes-input:hover{border-color:#d1d5db;background:#fff}
+.pq-notes-input:focus{outline:none;border-color:#3b82f6;background:#fff}
 .pq-total-row{background:#fef3c7;font-weight:700}
 .pq-total-row td{padding:7px 8px;border-top:2px solid #f59e0b}
 .pq-hot-badge{display:inline-block;font-size:.7rem;margin-right:3px;vertical-align:middle;cursor:default}
-.pq-hl{background:#fef08a;border-radius:2px;padding:0 1px;font-weight:700}
+.pq-hl{background:#fde68a;border-radius:2px;padding:0 1px;font-weight:700}
+.pq-sec-badge{display:inline-block;font-size:.65rem;font-weight:500;color:#1e3a5f;background:#dbeafe;border-radius:3px;padding:0 5px;border:1px solid #bfdbfe;margin-right:8px;line-height:1.6;vertical-align:middle;float:left}
 .pq-empty-state{display:flex;align-items:center;justify-content:center;flex:1;color:#94a3b8;font-size:.9rem;flex-direction:column;gap:8px}
+#pq-save-ind{transition:color .3s,opacity .2s}
 
 /* ── Preview modal ── */
 .pq-preview-overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.75);z-index:2000;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto}
@@ -3308,7 +3315,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
         <input type="file" id="pq-xlsx-input" accept=".xlsx,.xls" style="display:none" onchange="pqImportXlsx(this)">
         <button class="pq-btn pq-btn-amber"  onclick="pqClearItems()" title="נקה את כל הסעיפים">🧹 נקה</button>
         <span class="pq-divider"></span>
-        <button class="pq-btn pq-btn-success" onclick="pqSaveItems()">💾 שמור</button>
+        <button class="pq-btn pq-btn-success" onclick="pqSaveItems()" title="שמור (Ctrl+S)">💾 שמור</button>
         <span id="pq-save-ind" style="font-size:.7rem;color:#94a3b8;white-space:nowrap"></span>
         <button class="pq-btn pq-btn-preview" onclick="pqPreview()">👁 תצוגה מקדימה</button>
         <button class="pq-btn pq-btn-green"  onclick="pqExportXlsx()">⬇ Excel</button>
@@ -3355,7 +3362,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
               <th style="width:48px">יח׳</th>
               <th style="width:68px">כמות</th>
               <th style="width:92px">מחיר יחידה</th>
-              <th id="pq-idx-th" style="width:92px;background:#7c3009">× מדד</th>
+              <th id="pq-idx-th" style="width:92px;background:#b45309">× מדד</th>
               <th style="width:100px">סה"כ</th>
               <th style="width:160px">הערות</th>
               <th style="width:160px">יצרן / דגם</th>
@@ -17038,17 +17045,36 @@ function pqRenderItems() {
   var grandTotal = 0;
   var rows = [];
 
+  // Pre-compute per-section included count and total for badges
+  var sectionStats = {};
+  var curSecIdx2 = -1;
+  items.forEach(function(it, i) {
+    if (it.is_section) { curSecIdx2 = i; sectionStats[i] = {total:0, incl:0, cnt:0}; return; }
+    if (curSecIdx2 < 0) return;
+    var st = sectionStats[curSecIdx2];
+    st.cnt++;
+    if (it.is_included) { st.incl++; st.total += (it.unit_price||0)*idxFactor*(it.quantity||0); }
+  });
+
   var pendingSec = null;  // deferred section row — only flush when first child item appears
+  var rowNum = 0;         // non-section row counter for zebra striping
+
+  var fmtILS = function(n) { return n > 0 ? '₪' + n.toLocaleString('he-IL', { maximumFractionDigits: 2 }) : '—'; };
 
   items.forEach(function(it, i) {
     var isHot  = !it.is_section && _pqFrequent[it.item_number] >= 3;
     var hotBadge = isHot ? '<span class="pq-hot-badge" title="סעיף בשימוש תדיר">🔥</span>' : '';
 
     if (it.is_section) {
+      var st = sectionStats[i] || {total:0, incl:0, cnt:0};
+      var secBadge = st.cnt > 0
+        ? '<span class="pq-sec-badge">' + st.incl + '/' + st.cnt +
+          (st.total > 0 ? ' · ₪' + Math.round(st.total).toLocaleString('he-IL') : '') + '</span>'
+        : '';
       pendingSec = '<tr id="pq-sec-' + i + '" class="pq-section-row">' +
         '<td style="text-align:center"><button onclick="pqSelectSection(' + i + ')" title="סמן/בטל כל סעיפי הפרק" style="border:none;background:none;cursor:pointer;font-size:.85rem;color:#1e3a5f;padding:0;line-height:1">☑</button></td>' +
         '<td style="font-size:.72rem">' + _esc(it.item_number || '') + '</td>' +
-        '<td colspan="8" style="direction:rtl;unicode-bidi:isolate">' + hotBadge + pqHighlight(it.description, search) + '</td>' +
+        '<td colspan="8" style="direction:rtl;unicode-bidi:isolate">' + secBadge + hotBadge + pqHighlight(it.description, search) + '</td>' +
         '</tr>';
       return;
     }
@@ -17064,8 +17090,9 @@ function pqRenderItems() {
     var lineTotal = idxPrice * (it.quantity ?? 0);
     if (it.is_included) grandTotal += lineTotal;
 
-    var trClass = it.is_included ? '' : 'pq-excluded';
-    var fmtILS = function(n) { return n > 0 ? '₪' + n.toLocaleString('he-IL', { maximumFractionDigits: 2 }) : '—'; };
+    var evenClass = (rowNum % 2 === 1) ? ' pq-even' : '';
+    rowNum++;
+    var trClass = (it.is_included ? '' : 'pq-excluded') + evenClass;
     var lineTotalStyle = it.is_included ? 'text-align:right;font-weight:600' : 'text-align:right;font-weight:600;color:#9ca3af';
 
     rows.push('<tr class="' + trClass + '" data-idx="' + i + '">' +
@@ -17075,7 +17102,7 @@ function pqRenderItems() {
       '<td style="direction:rtl;unicode-bidi:isolate;white-space:pre-wrap;word-break:break-word;max-width:320px">' + hotBadge + pqHighlight(it.description, search) + '</td>' +
       '<td style="text-align:center;color:#64748b">' + _esc(it.unit || '') + '</td>' +
       '<td style="white-space:nowrap"><input type="number" class="pq-qty-input" value="' + (it.quantity ?? 0) +
-        '" min="0" step="1" onchange="pqUpdateQty(' + i + ',this.value)">' +
+        '" min="0" step="1" onfocus="this.select()" onchange="pqUpdateQty(' + i + ',this.value)">' +
         '<button onclick="pqUpdateQty(' + i + ',0)" title="אפס כמות" style="margin-right:2px;border:1.5px solid #fca5a5;background:#fff5f5;border-radius:4px;padding:1px 5px;font-size:.75rem;cursor:pointer;line-height:1;color:#dc2626;vertical-align:middle">✕</button></td>' +
       '<td style="text-align:right;color:#374151">' + fmtILS(it.unit_price || 0) + '</td>' +
       '<td style="text-align:center;background:#fffde7;font-weight:600;color:#92400e">' + fmtILS(idxPrice) + '</td>' +
@@ -17230,6 +17257,8 @@ function pqPreview() {
   var items = q.items || [];
   var idx   = parseFloat(document.getElementById('pq-idx-inp').value) || 1;
   var today = new Date().toLocaleDateString('he-IL', { year:'numeric', month:'long', day:'numeric' });
+  var validDate = new Date(); validDate.setDate(validDate.getDate() + 30);
+  var validStr  = validDate.toLocaleDateString('he-IL', { year:'numeric', month:'long', day:'numeric' });
 
   var fmtILS = function(n) {
     if (!n || n === 0) return '—';
@@ -17320,7 +17349,7 @@ function pqPreview() {
       '<img class="pq-preview-logo" src="/logo.png" onerror="this.style.display=\'none\'" alt="">' +
       '<div style="flex:1">' +
         '<p class="pq-preview-co-name">אפקון בקרה ואוטומציה בע"מ</p>' +
-        '<p class="pq-preview-co-addr">א.ת. גולה ת.ד. 4710, פתח-תקוה&nbsp;&nbsp;|&nbsp;&nbsp;טל\': 073-2001810&nbsp;&nbsp;|&nbsp;&nbsp;תאריך: ' + today + '</p>' +
+        '<p class="pq-preview-co-addr">א.ת. גולה ת.ד. 4710, פתח-תקוה&nbsp;&nbsp;|&nbsp;&nbsp;טל\': 073-2001810&nbsp;&nbsp;|&nbsp;&nbsp;תאריך: ' + today + '&nbsp;&nbsp;|&nbsp;&nbsp;הצעה מס\' ' + q.id + '</p>' +
       '</div>' +
     '</div>' +
     '<div class="pq-preview-rainbow"></div>' +
@@ -17347,7 +17376,7 @@ function pqPreview() {
         '1. העבודה תבוצע בשעות העבודה המקובלות: 08:00–17:00 בימים א–ה.<br>' +
         '2. הצעתנו אינה כוללת מתקני הרמה ועבודות בינוי שונות.<br>' +
         '3. אחריות לציוד: שנה אחת מיום אספקה, כולל ביקורי שירות.<br>' +
-        '4. תוקף הצעה: 30 יום מתאריך ההצעה.<br>' +
+        '4. תוקף הצעה: 30 יום מתאריך ההצעה (עד ' + validStr + ').<br>' +
         '5. תנאי תשלום: 30 יום מקבלת חשבונית.' +
       '</div>' +
     '</div>' +
@@ -17448,9 +17477,11 @@ function pqUpdateNotes(idx, val) {
 
 function pqUpdateMfrModel(idx, val) {
   if (!_pqCurrent || !_pqCurrent.items[idx]) return;
-  var parts = val.split('/').map(function(s) { return s.trim(); });
-  _pqCurrent.items[idx].manufacturer = parts[0] || null;
-  _pqCurrent.items[idx].model = parts[1] || null;
+  var slash = val.indexOf('/');
+  var mfr   = slash >= 0 ? val.substring(0, slash).trim() : val.trim();
+  var model = slash >= 0 ? val.substring(slash + 1).trim() : null;
+  _pqCurrent.items[idx].manufacturer = mfr || null;
+  _pqCurrent.items[idx].model = model || null;
   pqMarkDirty();
 }
 
@@ -17535,7 +17566,11 @@ function pqSaveMeta() {
   var recipient = document.getElementById('pq-recipient-inp').value.trim();
   var attn      = document.getElementById('pq-attn-inp').value.trim();
   var subject   = document.getElementById('pq-subject-inp').value.trim();
-  if (!name) return;
+  if (!name) {
+    var ni = document.getElementById('pq-name-inp');
+    if (ni) { ni.style.borderColor = '#dc2626'; ni.focus(); setTimeout(function() { ni.style.borderColor = ''; }, 2000); }
+    return;
+  }
   fetch('/api/price-quotes/' + _pqCurrent.id, {
     method: 'PUT', credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
