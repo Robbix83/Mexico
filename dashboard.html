@@ -1305,6 +1305,10 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 .ord-modal-input{width:100%;border:1px solid #e2e8f0;border-radius:7px;padding:7px 9px;font-size:.85rem;box-sizing:border-box;outline:none}
 .bq-list-del-btn{border:none;background:transparent;color:#cbd5e1;cursor:pointer;font-size:.8rem;padding:3px 6px;flex-shrink:0;transition:color .12s}
 .bq-list-del-btn:hover{color:#e53e3e}
+.bq-quote-card{border:1.5px solid #e2e8f0;border-radius:10px;overflow:hidden;direction:rtl;transition:border-color .15s,background .15s}
+.bq-quote-card:hover{border-color:#93c5fd;background:#f8faff}
+.boq-tmpl-chip{display:inline-flex;align-items:center;border:1px solid var(--border);background:#fff;border-radius:16px;overflow:hidden;font-size:.72rem;cursor:grab;transition:background .12s,border-color .12s}
+.boq-tmpl-chip:hover{background:#e8f0fe;border-color:#2563eb}
 /* ── Billing table ────────────────────────────────────────── */
 .billing-exec-input{width:68px;padding:4px 6px;border:1.5px solid #cbd5e1;border-radius:7px;font-size:.83rem;text-align:center;background:#f8fafc;transition:border-color .15s}
 .billing-exec-input:focus{border-color:#3b82f6;outline:none;background:#fff;box-shadow:0 0 0 2px #bfdbfe44}
@@ -1512,7 +1516,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 .pq-table tr.pq-section-row td{background:#e8f0fe;font-weight:700;color:#1e3a5f;border-top:1px solid #bfdbfe;border-bottom:1px solid #bfdbfe}
 .pq-table tr.pq-section-row td:first-child{border-left:3px solid #3b82f6}
 .pq-table tr.pq-excluded td{color:#94a3b8}
-.pq-table tr.pq-excluded .pq-td-desc{text-decoration:line-through;color:#b0b8c9}
+.pq-table tr.pq-excluded .pq-td-desc{color:#b0b8c9}
 .pq-table tr.pq-excluded .pq-td-price,.pq-table tr.pq-excluded .pq-td-idx,.pq-table tr.pq-excluded .pq-td-total-excl{opacity:.55}
 .pq-table tr:hover:not(.pq-section-row) td{background:#e8f4ff}
 .pq-table tbody tr.pq-even:not(.pq-excluded):not(:hover) td{background:#f8fafb}
@@ -14684,14 +14688,11 @@ function _boqRenderCostTmplBtns(){
   }
   btns.innerHTML = visible.map(t=>{
     const cityTag = t.city ? `<span style="font-size:.62rem;color:#6d28d9;background:#f5f3ff;border-radius:6px;padding:1px 5px;margin-left:1px">${_esc(t.city)}</span>` : '';
-    return `<span draggable="true"
+    return `<span draggable="true" class="boq-tmpl-chip"
       ondragstart="_boqDraggedTmplId=${t.id};event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain','${t.id}');this.style.opacity='.5'"
-      ondragend="this.style.opacity=''"
-      style="display:inline-flex;align-items:center;border:1px solid var(--border);background:#fff;border-radius:16px;overflow:hidden;font-size:.72rem;cursor:grab">
+      ondragend="this.style.opacity=''">
       <button onclick="boqCostApplyTemplate(${t.id})"
-        style="padding:4px 6px 4px 10px;border:none;background:transparent;cursor:pointer;color:var(--text);display:flex;align-items:center;gap:4px"
-        onmouseover="this.parentNode.style.background='#e8f0fe';this.parentNode.style.borderColor='#2563eb'"
-        onmouseout="this.parentNode.style.background='#fff';this.parentNode.style.borderColor='var(--border)'">${cityTag}${_esc(t.name)}</button>
+        style="padding:4px 6px 4px 10px;border:none;background:transparent;cursor:pointer;color:var(--text);display:flex;align-items:center;gap:4px">${cityTag}${_esc(t.name)}</button>
       <button onclick="event.stopPropagation();boqCostDeleteTemplate(${t.id},'${t.name.replace(/'/g,"\\'")}')"
         title="מחק תבנית"
         style="padding:2px 7px 2px 2px;border:none;background:transparent;cursor:pointer;color:#ccc;font-size:.75rem;line-height:1"
@@ -15246,9 +15247,7 @@ function _bqRenderQuotesList(){
     const total = _bqQuoteTotal(q);
     const totalStr = total>0 ? '₪'+total.toLocaleString('he-IL',{maximumFractionDigits:0}) : '';
     return `<div class="bq-quote-card" data-quote-id="${q.id}"
-      style="border:1.5px solid #e2e8f0;border-radius:10px;overflow:hidden;direction:rtl;transition:border-color .15s,background .15s"
-      onmouseenter="this.style.borderColor='#93c5fd';this.style.background='#f8faff'"
-      onmouseleave="this.style.borderColor='#e2e8f0';this.style.background='';clearTimeout(window._bqHT)">
+      onmouseleave="clearTimeout(window._bqHT)">
       <div style="display:flex;align-items:center;gap:10px;padding:10px 14px">
         <span style="font-size:1.2rem;flex-shrink:0">📊</span>
         <!-- hover zone: only this area triggers the preview timer -->
