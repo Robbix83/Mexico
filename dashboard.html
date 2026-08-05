@@ -2283,7 +2283,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
             <button class="rq-btn rq-btn-ghost" onclick="rqNewDraft()">📄 דרישה חדשה</button>
             <button class="rq-btn rq-btn-ghost" onclick="rqResetQtys()" title="אפס כמויות — שמור על פרטי הדרישה">🔄 איפוס</button>
             <button class="rq-btn rq-btn-secondary" onclick="rqOpenPreview()">👁 תצוגה מקדימה</button>
-            <button class="rq-btn rq-btn-primary" onclick="rqSave()">💾 שמור</button>
+            <button class="rq-btn rq-btn-primary" onclick="rqSave(this)">💾 שמור</button>
           </div>
         </div>
       </div>
@@ -2464,10 +2464,10 @@ tr:hover .pl-row-ds-btn{opacity:.6}
           <button class="btn-cat" onclick="boqAddItemManual()">+ שורה</button>
           <button class="btn-cat" onclick="boqExportXlsx()" style="background:#eef4ff;color:#3b82f6;border-color:#c3cdff">⬇ Excel</button>
           <button class="btn-cat" onclick="boqExportPdf()" style="background:#fff7ed;color:#d97706;border-color:#fed7aa">⬇ PDF</button>
-          <button class="btn-cat" onclick="boqResetAndReimport()" style="background:#fff5f5;color:#e53e3e;border-color:#fed7d7" title="מחק את כל הסעיפים ויבא מחדש">🔄 אפס ויבא מחדש</button>
+          <button class="btn-cat" onclick="boqResetAndReimport(this)" style="background:#fff5f5;color:#e53e3e;border-color:#fed7d7" title="מחק את כל הסעיפים ויבא מחדש">🔄 אפס ויבא מחדש</button>
           <button class="btn-cat" onclick="boqOpenCostSummary()" style="background:#f5f3ff;color:#6d28d9;border-color:#c4b5fd">📊 סיכום עלויות</button>
           <button class="btn-cat" onclick="boqAutoPrice()" style="background:#f0fdfa;color:#0f766e;border-color:#99f6e4" title="מלא עלויות אוטומטית לפי בסיס הידע">🤖 מחיר אוטומטי</button>
-          <button class="btn-cat" onclick="boqResetAllCosts()" style="background:#fff5f5;color:#c53030;border-color:#fca5a5" title="אפס את כל העלויות בפרויקט">↺ אפס כל עלויות</button>
+          <button class="btn-cat" onclick="boqResetAllCosts(this)" style="background:#fff5f5;color:#c53030;border-color:#fca5a5" title="אפס את כל העלויות בפרויקט">↺ אפס כל עלויות</button>
         </div>
       </div>
 
@@ -10180,7 +10180,7 @@ function renderWarehouse(){
     return;
   }
   if(items.length===0){
-    grid.innerHTML='<div style="text-align:center;padding:40px;color:#a0aec0;font-size:.9rem">אין תוצאות עבור החיפוש.</div>';
+    grid.innerHTML='<div style="text-align:center;padding:40px;color:#a0aec0"><div style="font-size:1.8rem;margin-bottom:8px">🔍</div><div style="font-size:.88rem">אין תוצאות עבור החיפוש</div></div>';
     return;
   }
 
@@ -12332,9 +12332,10 @@ function rqBuildItems(){
   return items;
 }
 
-async function rqSave(){
+async function rqSave(btn){
   const items=rqBuildItems();
   if(!items.length){ _toast('בחר לפחות פריט אחד עם כמות לפני שמירה.','warn'); return; }
+  if(btn){ btn.disabled=true; btn.innerHTML='⏳ שומר...'; }
   const body={
     supplier:  rqDraft.supplier,
     requester: rqDraft.requester,
@@ -12361,6 +12362,7 @@ async function rqSave(){
     rqRender();
     _toast('נשמר ✅ '+(rqDraft.req_number||''),'success');
   }catch(e){ _toast('שגיאה בשמירה','error'); }
+  finally{ if(btn){ btn.disabled=false; btn.innerHTML='💾 שמור'; } }
 }
 
 async function rqDelete(id){
@@ -14094,7 +14096,7 @@ function renderOrderPickerList(){
     if(!q) return true;
     return (o.order_number||'').toLowerCase().includes(q)||(o.ordering_entity||'').toLowerCase().includes(q)||(o.project_name||'').toLowerCase().includes(q)||(o.description||'').includes(q);
   });
-  if(!orders.length){ list.innerHTML='<div style="padding:20px;text-align:center;color:#94a3b8">לא נמצאו הזמנות</div>'; return; }
+  if(!orders.length){ list.innerHTML='<div style="padding:24px;text-align:center;color:#94a3b8"><div style="font-size:1.6rem;margin-bottom:6px">🔍</div><div style="font-size:.82rem">'+(q?'לא נמצאו הזמנות עבור "'+_esc(q)+'"':'לא נמצאו הזמנות')+'</div></div>'; return; }
   list.innerHTML = orders.slice(0,50).map(o=>`
     <div onclick="boqBillingLinkOrder(${o.id})" class="boq-billing-row">
       <div style="flex:1;min-width:0">
@@ -14617,11 +14619,12 @@ async function boqDeleteProject(id, name){
   } catch(e){ _toast('שגיאה במחיקת הפרויקט: '+e.message,'error'); }
 }
 
-async function boqResetAndReimport(){
+async function boqResetAndReimport(btn){
   const proj=_boqProjects.find(p=>p.id===_boqCurrentProjectId);
   if(!proj) return;
   if(!await _confirm(`לאפס את כל הסעיפים של "${proj.name}" ולייבא מחדש?\nפעולה זו תמחק את כל ${_boqItems.length} הסעיפים הקיימים.`,
       {title:'איפוס ויבוא מחדש',ok:'אפס ויבא',type:'delete'})) return;
+  if(btn){ btn.disabled=true; btn.innerHTML='⏳'; }
   try {
     const r=await fetch('/api/boq/projects/'+_boqCurrentProjectId+'/items',{method:'DELETE'});
     if(!r.ok) throw new Error((await r.json()).error);
@@ -14631,6 +14634,7 @@ async function boqResetAndReimport(){
     _toast('כל הסעיפים נמחקו — ייבא קובץ חדש','info');
     boqOpenImport();
   } catch(e){ _toast('שגיאה באיפוס: '+e.message,'error'); }
+  finally{ if(btn){ btn.disabled=false; btn.innerHTML='🔄 אפס ויבא מחדש'; } }
 }
 
 function boqSetRfqPrice(itemId){
@@ -15112,12 +15116,13 @@ function _boqCostDraftSync(idx,field,val){
     `<span style="direction:ltr;unicode-bidi:isolate">${Math.round(grand).toLocaleString('he-IL')} ש"ח</span>`;
 }
 
-async function boqResetAllCosts(){
+async function boqResetAllCosts(btn){
   const projId = _boqCurrentProjectId;
   if(!projId) return;
   const proj = _boqProjects?.find(p=>p.id===projId);
   const ok = await _confirm(`פעולה זו תמחק את כל רכיבי העלות של כל הסעיפים ב"${proj?.name||''}".`,{title:'איפוס כל העלויות',ok:'אפס הכל',type:'delete'});
   if(!ok) return;
+  if(btn){ btn.disabled=true; btn.innerHTML='⏳'; }
   try {
     const r = await fetch('/api/boq/projects/'+projId+'/components',{method:'DELETE'});
     if(!r.ok) throw new Error((await r.json()).error||r.status);
@@ -15126,6 +15131,7 @@ async function boqResetAllCosts(){
     renderBoqItems();
     renderBoqSummary();
   } catch(e){ _toast('שגיאה באיפוס עלויות: '+e.message,'error'); }
+  finally{ if(btn){ btn.disabled=false; btn.innerHTML='↺ אפס כל עלויות'; } }
 }
 
 async function boqResetCosts(itemId){
