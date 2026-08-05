@@ -4122,6 +4122,7 @@ let catalogCats=['מצלמות','ארונות','כבילה','ציוד יבש'];
 
 // ─── STATE ─────────────────────────────────────────────────
 let currentView='list', priFilter='all', stFilter='all', catFilter='all', projFilter='all', sortBy='smart';
+var _viewScrollPos = {};
 let dueFilter='all', searchQuery='';
 let expandedIds=new Set();
 let catalogCatFilter='all', catalogExpandedId=null, catalogEditId=null, catalogModalFiles=[];
@@ -4751,6 +4752,7 @@ function setView(v){
     if(first && first!==v) setView(first);
     return;
   }
+  if (currentView && currentView !== v) _viewScrollPos[currentView] = window.scrollY;
   currentView=v;
   history.replaceState(null,'','#'+v);
   document.getElementById('vt-list').classList.toggle('active',v==='list');
@@ -4841,6 +4843,7 @@ function setView(v){
   }
   // Hide rq sticky bar when leaving requisition view
   if(v!=='requisition') document.getElementById('rq-sticky-bar')?.classList.add('hidden');
+  requestAnimationFrame(function(){ window.scrollTo(0, _viewScrollPos[v] || 0); });
 }
 
 // ─── PLANNING (תיק תכנון / תיעוד) ──────────────────────────────────────────
