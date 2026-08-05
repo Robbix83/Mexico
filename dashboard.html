@@ -3369,7 +3369,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
         <span id="pq-save-ind" style="font-size:.7rem;color:#94a3b8;white-space:nowrap"></span>
         <button class="pq-btn pq-btn-preview" onclick="pqPreview()">👁 תצוגה מקדימה</button>
         <button class="pq-btn pq-btn-green"  onclick="pqExportXlsx()">⬇ Excel</button>
-        <button class="pq-btn pq-btn-ghost"  onclick="pqDuplicateQuote()" title="שכפל הצעה">⧉ שכפל</button>
+        <button class="pq-btn pq-btn-ghost" id="pq-dup-btn" onclick="pqDuplicateQuote(this)" title="שכפל הצעה">⧉ שכפל</button>
         <span class="pq-divider" style="margin-right:auto"></span>
         <button class="pq-btn pq-btn-danger" onclick="pqDeleteQuote()" title="מחק הצעה">🗑</button>
       </div>
@@ -4883,7 +4883,7 @@ async function _planningFetchList(){
     if(!r.ok) return;
     _planningPortfolios=await r.json();
     renderPlanning();
-  }catch(e){ console.error('[planning]',e); }
+  }catch(e){ showToast('שגיאה בטעינת תיקי התכנון','error'); }
 }
 
 async function planningOpenPortfolio(id){
@@ -7891,6 +7891,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     closeModal();closeCatManager();closeProjManager();closeCityManager();
     closeConfirm();closeCatalogModal();closeCatalogCatManager();closeImportModal();clearSearch();
+    ordCloseCityModal();ordCloseProjModal();ordCloseUploadModal();ordCloseConfirmModal();ordCloseInvoiceModal();
   }
   const tag=document.activeElement?.tagName;
   const typing=['INPUT','TEXTAREA','SELECT'].includes(tag);
@@ -8161,7 +8162,7 @@ try{
   patchCatalogDatasheets_v4();
   setView('list'); // ensure default view is always visible
   renderList(); renderDone(); renderDeleted(); buildCharts(); updateCounts();
-}catch(e){ console.error('[init]',e); }
+}catch(e){ showToast('שגיאת טעינה ראשונית — נסה לרענן את הדף','error'); }
 
 // ── Datasheet hover preview ────────────────────────────────
 let _dsTimer=null, _dsBlobUrl=null;
@@ -11370,7 +11371,7 @@ async function dpUploadAny(filesList,inputEl){
       ok++;
     }catch(e){
       fail++;
-      console.warn('upload failed',file.name,e.message);
+      showToast('שגיאה בהעלאת ' + file.name,'error');
     }
   }
   if(progress) progress.textContent=`✓ הועלו: ${ok}${fail?` · ✗ נכשלו: ${fail}`:''}`;
@@ -13031,7 +13032,7 @@ async function boqRender(){
     _boqTemplates = tmplRes.ok ? await tmplRes.json() : [];
     if(ratesRes.ok){ const r=await ratesRes.json(); _boqRates={USD:r.USD,EUR:r.EUR}; }
     if(ordRes.ok) _allOrdersCache = await ordRes.json();
-  } catch(e){ console.error('[boq] load error',e); }
+  } catch(e){ showToast('שגיאה בטעינת כתבי הכמויות — נסה לרענן','error'); return; }
   document.getElementById('boq-count-badge').textContent = _boqProjects.length;
   renderBoqProjects();
 }
@@ -17573,9 +17574,11 @@ function pqSelectSection(sectionIdx) {
   pqMarkDirty();
 }
 
-async function pqDuplicateQuote() {
+async function pqDuplicateQuote(btn) {
   if (!_pqCurrent) return;
+  if (btn) { btn.disabled = true; btn.textContent = '⏳'; }
   var newName = _pqCurrent.name + ' — עותק';
+  try {
   var resp = await fetch('/api/price-quotes', {
     method: 'POST', credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -17599,6 +17602,8 @@ async function pqDuplicateQuote() {
   showToast('ההצעה שוכפלה', 'success');
   pqLoad();
   setTimeout(function() { pqOpenQuote(resp.id); }, 350);
+  } catch(e) { showToast('שגיאה בשכפול הצעה','error'); }
+  finally { if (btn) { btn.disabled = false; btn.textContent = '⧉ שכפל'; } }
 }
 
 function pqToggleSearchClear(inp) {
