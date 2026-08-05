@@ -5242,7 +5242,7 @@ app.post('/api/price-quotes/:id/import/xlsx', requireSection('boq'), boqUpload.s
       unitPrice:    pi.contractUnitPrice || 0,
       currency:     'ILS',
       isSection:    pi.isSection    ? 1 : 0,
-      isIncluded:   0,
+      isIncluded:   pi.isSection    ? 0 : 1,
       notes:        '',
       manufacturer: pi.manufacturer || null,
       model:        pi.model        || null,

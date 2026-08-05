@@ -1460,7 +1460,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 .pq-meta-field{display:flex;align-items:center;gap:3px;font-size:.75rem}
 .pq-meta-field label{color:#64748b;white-space:nowrap;font-weight:500}
 .pq-meta-field input{border:1.5px solid #d1d5db;border-radius:5px;padding:2px 7px;font-size:.75rem;width:130px;color:#1e293b;transition:border-color .15s}
-.pq-meta-field input:focus{outline:none;border-color:#6366f1}
+.pq-meta-field input:focus{outline:none;border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.12)}
 .pq-meta-field input.pq-idx{width:62px;text-align:center}
 .pq-divider{width:1px;height:18px;background:#e2e8f0;flex-shrink:0;margin:0 2px}
 
@@ -1480,9 +1480,10 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 .pq-table tr.pq-section-row td{background:#e8f0fe;font-weight:700;color:#1e3a5f;border-top:1px solid #bfdbfe;border-bottom:1px solid #bfdbfe}
 .pq-table tr.pq-section-row td:first-child{border-left:3px solid #3b82f6}
 .pq-table tr.pq-excluded td{color:#94a3b8}
+.pq-table tr.pq-excluded .pq-td-desc{text-decoration:line-through;color:#b0b8c9}
+.pq-table tr.pq-excluded .pq-td-price,.pq-table tr.pq-excluded .pq-td-idx,.pq-table tr.pq-excluded .pq-td-total-excl{opacity:.55}
 .pq-table tr:hover:not(.pq-section-row) td{background:#e8f4ff}
 .pq-table tbody tr.pq-even:not(.pq-excluded):not(:hover) td{background:#f8fafb}
-.pq-table tr.pq-excluded td:nth-child(3){text-decoration:line-through;opacity:.55}
 .pq-table tr.pq-section-row{border-top:2px solid #93c5fd}
 .pq-qty-input{width:55px;border:1.5px solid #d1d5db;border-radius:4px;padding:2px 5px;text-align:center;font-size:.78rem;transition:border-color .15s}
 .pq-qty-input:focus{outline:none;border-color:#3b82f6;background:#eff6ff}
@@ -17597,9 +17598,11 @@ function pqSaveMeta() {
 }
 
 function pqSaveItems() {
-  if (!_pqCurrent) return;
+  if (!_pqCurrent) return Promise.resolve();
+  var ind = document.getElementById('pq-save-ind');
+  if (ind) { ind.textContent = '⏳ שומר...'; ind.style.color = '#94a3b8'; }
   pqSaveMeta();
-  fetch('/api/price-quotes/' + _pqCurrent.id + '/items', {
+  return fetch('/api/price-quotes/' + _pqCurrent.id + '/items', {
     method: 'PUT', credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ items: _pqCurrent.items.map(function(it) {
@@ -17620,11 +17623,13 @@ function pqSaveItems() {
     })})
   }).then(r => r.json()).then(() => {
     _pqDirty = false;
-    var ind = document.getElementById('pq-save-ind');
     if (ind) { ind.textContent = '✓ נשמר'; ind.style.color = '#10b981'; }
     showToast('ההצעה נשמרה', 'success');
     pqLoad();
-  }).catch(() => { showToast('שגיאה בשמירה', 'error'); });
+  }).catch(() => {
+    if (ind) { ind.textContent = '✗ שגיאה'; ind.style.color = '#dc2626'; }
+    showToast('שגיאה בשמירה', 'error');
+  });
 }
 
 async function pqDeleteQuote() {
@@ -17642,10 +17647,10 @@ async function pqDeleteQuote() {
 
 function pqExportXlsx() {
   if (!_pqCurrent) return;
-  pqSaveItems();
-  setTimeout(function() {
-    window.location.href = '/api/price-quotes/' + _pqCurrent.id + '/export/xlsx';
-  }, 400);
+  var id = _pqCurrent.id;
+  pqSaveItems().then(function() {
+    window.location.href = '/api/price-quotes/' + id + '/export/xlsx';
+  });
 }
 
 function pqNewQuote() {
@@ -17753,6 +17758,8 @@ function pqCreateFromBoq() {
       .then(r => r.json()).then(data => {
         var newItems = data.items || [];
         if (!newItems.length) { showToast('לא נמצאו סעיפים', 'info'); return; }
+        // Include all imported items by default — user can uncheck individually
+        newItems.forEach(function(it) { if (!it.is_section) it.is_included = 1; });
         // Merge: append to existing items (or replace if quote is empty)
         if (!_pqCurrent.items || !_pqCurrent.items.length) {
           _pqCurrent.items = newItems;
