@@ -1728,7 +1728,26 @@ label.req::after{content:" *";color:#e53e3e;font-weight:700}
   .planning-print-active .planning-exec-btns { display: none !important; }
   .planning-print-active .planning-editor-panel { display: block !important; overflow: visible !important; }
   .planning-print-active .planning-section { page-break-inside: avoid; }
+  /* BOQ print */
+  .boq-print-active aside, .boq-print-active .view-bar,
+  .boq-print-active .boq-toolbar-actions, .boq-print-active #boq-subtab-bar,
+  .boq-print-active #boq-list-panel, .boq-print-active #rq-sticky-bar { display: none !important; }
+  .boq-print-active #boq-table-wrap { overflow: visible !important; }
+  .boq-print-active .boq-table tr { page-break-inside: avoid; }
 }
+
+/* ── Scroll-to-top FAB ─────────────────────────────────────────────────────── */
+#scroll-top-fab{
+  position:fixed;bottom:76px;left:24px;width:38px;height:38px;
+  border-radius:50%;background:#CC1A1A;color:#fff;border:none;cursor:pointer;
+  font-size:1.1rem;line-height:1;box-shadow:0 4px 14px rgba(204,26,26,.35);z-index:18900;
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transform:translateY(8px);
+  transition:opacity .2s,transform .2s;
+}
+#scroll-top-fab.vis{opacity:1;pointer-events:all;transform:none}
+#scroll-top-fab:hover{background:#b01515;transform:translateY(-2px)!important}
+@media print{#scroll-top-fab{display:none!important}}
 
 /* ── App-level Toast & Confirm ────────────────────────────────────────────── */
 #app-toast-stack{
@@ -2487,7 +2506,7 @@ label.req::after{content:" *";color:#e53e3e;font-weight:700}
 
     <!-- Editor panel (shown when project selected) -->
     <div id="boq-editor-panel" style="display:none;overflow-x:auto">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <div class="boq-toolbar-actions" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
         <div style="display:flex;align-items:center;gap:10px">
           <button onclick="boqBackToList()" style="background:none;border:none;cursor:pointer;font-size:.9rem;color:#3b82f6;padding:0">← חזור</button>
           <h2 id="boq-editor-title" style="margin:0;font-size:1.25rem;font-weight:800;color:#1e3a5f"></h2>
@@ -2498,6 +2517,7 @@ label.req::after{content:" *";color:#e53e3e;font-weight:700}
           <button class="btn-cat" onclick="boqAddItemManual()">+ שורה</button>
           <button class="btn-cat" onclick="boqExportXlsx()" style="background:#eef4ff;color:#3b82f6;border-color:#c3cdff">⬇ Excel</button>
           <button class="btn-cat" onclick="boqExportPdf()" style="background:#fff7ed;color:#d97706;border-color:#fed7aa">⬇ PDF</button>
+          <button class="btn-cat" onclick="boqPrint(this)" style="background:#f0f4ff;color:#4338ca;border-color:#c7d2fe" title="הדפסת כתב כמויות">🖨 הדפס</button>
           <button class="btn-cat" onclick="boqResetAndReimport(this)" style="background:#fff5f5;color:#e53e3e;border-color:#fed7d7" title="מחק את כל הסעיפים ויבא מחדש">🔄 אפס ויבא מחדש</button>
           <button class="btn-cat" onclick="boqOpenCostSummary()" style="background:#f5f3ff;color:#6d28d9;border-color:#c4b5fd">📊 סיכום עלויות</button>
           <button class="btn-cat" onclick="boqAutoPrice()" style="background:#f0fdfa;color:#0f766e;border-color:#99f6e4" title="מלא עלויות אוטומטית לפי בסיס הידע">🤖 מחיר אוטומטי</button>
@@ -2626,7 +2646,7 @@ label.req::after{content:" *";color:#e53e3e;font-weight:700}
       <h3>📋 פרויקט כתב כמויות חדש</h3>
       <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
         <div>
-          <label style="font-size:.8rem;font-weight:600;color:#4a5568;display:block;margin-bottom:3px">שם הפרויקט *</label>
+          <label class="req" style="font-size:.8rem;font-weight:600;color:#4a5568;display:block;margin-bottom:3px">שם הפרויקט</label>
           <input type="text" id="boq-new-name" placeholder="לדוגמה: בית ספר הרצל — CCTV"
             style="width:100%;padding:8px 12px;border:1.5px solid #e2e8f0;border-radius:7px;font-size:.9rem;box-sizing:border-box"/>
         </div>
@@ -3116,7 +3136,7 @@ label.req::after{content:" *";color:#e53e3e;font-weight:700}
       <div class="ord-modal-card" style="background:#fff;border-radius:14px;width:min(92vw,420px);padding:24px 22px 20px;box-shadow:0 10px 40px rgba(0,0,0,.25)">
         <input type="hidden" id="ord-city-edit-id" value="">
         <div id="ord-city-modal-title" style="font-size:.95rem;font-weight:700;color:#1e3a5f;margin-bottom:14px">🏙 הוספת עיר</div>
-        <label style="font-size:.75rem;font-weight:600;color:#4a5568;display:block;margin-bottom:4px">שם העיר</label>
+        <label class="req" style="font-size:.75rem;font-weight:600;color:#4a5568;display:block;margin-bottom:4px">שם העיר</label>
         <input id="ord-city-name" type="text" maxlength="60" placeholder="לדוגמה: תל אביב"
           style="width:100%;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;font-size:.88rem;direction:rtl;outline:none"/>
         <label style="font-size:.75rem;font-weight:600;color:#4a5568;display:block;margin-top:10px;margin-bottom:4px">הערות (אופציונלי)</label>
@@ -3136,7 +3156,7 @@ label.req::after{content:" *";color:#e53e3e;font-weight:700}
         <div id="ord-proj-title" style="font-size:.95rem;font-weight:700;color:#1e3a5f;margin-bottom:14px">📁 הוספת פרויקט</div>
         <input type="hidden" id="ord-proj-city-id"/>
         <input type="hidden" id="ord-proj-edit-id"/>
-        <label style="font-size:.75rem;font-weight:600;color:#4a5568;display:block;margin-bottom:4px">שם הפרויקט *</label>
+        <label class="req" style="font-size:.75rem;font-weight:600;color:#4a5568;display:block;margin-bottom:4px">שם הפרויקט</label>
         <input id="ord-proj-name" type="text" maxlength="100"
           style="width:100%;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;font-size:.88rem;direction:rtl;outline:none"/>
         <label style="font-size:.75rem;font-weight:600;color:#4a5568;display:block;margin-top:10px;margin-bottom:4px">לקוח / גורם מזמין</label>
@@ -3711,7 +3731,7 @@ label.req::after{content:" *";color:#e53e3e;font-weight:700}
   <div class="modal-card wide" style="max-width:560px">
     <h3 id="catalog-modal-title">הוסף מקט <button class="modal-close" onclick="closeCatalogModal()">✕</button></h3>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-      <div class="field" style="margin:0"><label>מספר מקט *</label>
+      <div class="field" style="margin:0"><label class="req">מספר מקט</label>
         <input type="text" id="cm-sku" placeholder="לדוגמה: CAM-001"
                style="font-family:monospace;direction:ltr;letter-spacing:.04em"/></div>
       <div class="field" style="margin:0"><label>קטגוריה</label>
@@ -3719,7 +3739,7 @@ label.req::after{content:" *";color:#e53e3e;font-weight:700}
         <input type="text" id="cm-cat-custom" placeholder="הכנס שם קטגוריה חדשה..." style="display:none;margin-top:5px"/>
       </div>
     </div>
-    <div class="field" style="margin-top:10px"><label>שם המוצר *</label>
+    <div class="field" style="margin-top:10px"><label class="req">שם המוצר</label>
       <input type="text" id="cm-name" placeholder="שם המוצר"/></div>
     <div class="field" style="margin-top:10px"><label>💰 עלות (₪)</label>
       <input type="number" id="cm-cost" min="0" step="0.01" placeholder="0.00"
@@ -4233,6 +4253,8 @@ function _saveStateNow(){
   }catch(e){}
 }
 window.addEventListener('beforeunload',_saveStateNow);
+// Scroll-to-top FAB visibility
+(function(){const fab=document.getElementById('scroll-top-fab');if(!fab)return;window.addEventListener('scroll',()=>fab.classList.toggle('vis',window.scrollY>280),{passive:true});})();
 function loadState(){
   try{
     const raw=localStorage.getItem('afkon_v1');
@@ -16044,6 +16066,19 @@ async function boqExportPdf(){
   finally { if (btn) { btn.disabled = false; btn.textContent = '⬇ PDF'; } }
 }
 
+function boqPrint(btn){
+  if(!_boqCurrentProjectId){ _toast('בחר פרויקט להדפסה','warn'); return; }
+  document.body.classList.add('boq-print-active');
+  if(btn){ btn.disabled=true; btn.textContent='⏳'; }
+  requestAnimationFrame(()=>{
+    window.print();
+    setTimeout(()=>{
+      document.body.classList.remove('boq-print-active');
+      if(btn){ btn.disabled=false; btn.textContent='🖨 הדפס'; }
+    }, 500);
+  });
+}
+
 // ── Helpers ─────────────────────────────────────────────
 
 async function _boqReloadProject(){
@@ -17906,6 +17941,8 @@ async function pqOfferFromBoq(boqProjectId, boqProjectName) {
 </script>
 <!-- Toast stack -->
 <div id="app-toast-stack"></div>
+<!-- Scroll to top FAB -->
+<button id="scroll-top-fab" title="חזרה לראש" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 <!-- RQ sticky bar -->
 <div id="rq-sticky-bar" class="rq-sticky-bar hidden">
   <span id="rq-sb-count"></span>
