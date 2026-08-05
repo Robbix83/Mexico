@@ -830,6 +830,11 @@ kbd{background:#edf2f7;border:1px solid #cbd5e0;border-radius:4px;padding:1px 5p
 .dp-shell{display:grid;grid-template-columns:260px 1fr;gap:18px;align-items:start;font-family:'Plus Jakarta Sans','Rubik',sans-serif}
 .dp-side{grid-column:1;background:#fff;border:1px solid #e8e8ed;border-radius:12px;padding:12px;position:sticky;top:14px;max-height:calc(100vh - 130px);overflow-y:auto;box-shadow:0 1px 4px rgba(0,0,0,.06)}
 .dp-main{grid-column:2;background:#f2f2f5;border:1px solid #e8e8ed;border-radius:12px;padding:18px 20px;min-height:400px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+@media(max-width:768px){
+  .dp-shell{grid-template-columns:1fr}
+  .dp-side{position:static;max-height:none;grid-column:1}
+  .dp-main{grid-column:1}
+}
 .dp-empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:320px;gap:6px;color:#94a3b8}
 .dp-empty-icon{font-size:2.4rem;line-height:1;margin-bottom:4px}
 .dp-empty-title{font-size:.9rem;font-weight:700;color:#64748b}
@@ -1301,6 +1306,12 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 .ord-inv-dropzone{border:2px dashed #cbd5e0;border-radius:8px;padding:18px;text-align:center;cursor:pointer;transition:border-color .2s}
 .ord-inv-dropzone:hover{border-color:#CC1A1A}
 .ord-modal-card{animation:popIn .2s ease}
+.ord-main-layout{display:grid;grid-template-columns:220px 1fr;gap:12px;align-items:start}
+#ord-kpi-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+@media(max-width:768px){
+  .ord-main-layout{grid-template-columns:1fr}
+  #ord-kpi-bar{grid-template-columns:repeat(2,1fr)}
+}
 .ord-modal-cancel-btn{border:1px solid #e2e8f0;background:#f8fafc;color:#4a5568;border-radius:8px;padding:7px 16px;font-size:.82rem;cursor:pointer}
 .ord-modal-save-btn{border:none;background:#CC1A1A;color:#fff;border-radius:8px;padding:7px 16px;font-size:.82rem;font-weight:600;cursor:pointer}
 .ord-modal-save-btn:hover{background:#b01515}
@@ -1431,7 +1442,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 /* ── BOQ Cost Learning (בסיס ידע עלויות) ────────────────────────────────── */
 #boq-learn-view{display:flex;flex-direction:column;height:100%;overflow:hidden}
 .bl-toolbar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #e2e8f0;background:#fff;flex-shrink:0;flex-wrap:wrap}
-.bl-toolbar h2{margin:0;font-size:.95rem;font-weight:700;color:#1e3a5f;flex:1}
+.bl-toolbar h2{margin:0;font-size:1rem;font-weight:800;color:#1e3a5f;flex:1}
 .bl-stat{font-size:.73rem;color:#64748b;background:#f1f5f9;border-radius:10px;padding:3px 10px}
 .bl-stat strong{color:#1e3a5f}
 .bl-filter-bar{display:flex;gap:6px;padding:8px 16px;background:#f8fafc;border-bottom:1px solid #e2e8f0;flex-shrink:0;align-items:center;flex-wrap:wrap}
@@ -1615,9 +1626,13 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 /* ── Planning portfolios (תיק תכנון / תיעוד) ─────────────────────────────── */
 #planning-view{display:flex;flex-direction:column;height:100%;gap:0}
 .planning-toolbar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #e2e8f0;background:#fff;flex-shrink:0}
-.planning-toolbar h2{margin:0;font-size:1rem;font-weight:700;color:#1e3a5f;flex:1}
+.planning-toolbar h2{margin:0;font-size:1rem;font-weight:800;color:#1e3a5f;flex:1}
 .planning-two-panel{display:flex;flex:1;min-height:0;overflow:hidden}
 .planning-list-panel{width:280px;flex-shrink:0;border-left:1px solid #e2e8f0;overflow-y:auto;background:#f8fafc;display:flex;flex-direction:column}
+@media(max-width:768px){
+  .planning-two-panel{flex-direction:column;overflow:auto}
+  .planning-list-panel{width:100%;border-left:none;border-bottom:1px solid #e2e8f0;max-height:240px}
+}
 .planning-list-panel-hdr{padding:10px 14px;font-size:.72rem;font-weight:700;color:#6b7280;letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid #e2e8f0;flex-shrink:0}
 .planning-card{padding:10px 14px;border-bottom:1px solid #e9edf4;cursor:pointer;transition:background .12s}
 .planning-card:hover{background:#eef3fc}
@@ -2436,7 +2451,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
     <!-- Project list panel -->
     <div id="boq-list-panel">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px">
-        <h2 style="margin:0;font-size:1.15rem;font-weight:700;color:#1e3a5f">
+        <h2 style="margin:0;font-size:1.15rem;font-weight:800;color:#1e3a5f">
           כתבי כמויות
           <span id="boq-count-badge" style="font-size:.72rem;font-weight:500;background:#e8f0fe;color:#3b82f6;border-radius:10px;padding:1px 8px;margin-right:6px">0</span>
         </h2>
@@ -3043,7 +3058,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
   <section id="orders-view" style="display:none;padding:0 4px">
 
     <!-- KPI bar -->
-    <div id="ord-kpi-bar" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px">
+    <div id="ord-kpi-bar">
       <div class="kpi-card" style="border-top:3px solid #CC1A1A">
         <div class="kpi-card-label">סה"כ הזמנות</div>
         <div id="ord-kpi-count" class="kpi-card-value" style="font-size:1.1rem;color:#CC1A1A">—</div>
@@ -3063,7 +3078,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
     </div>
 
     <!-- Main layout -->
-    <div style="display:grid;grid-template-columns:220px 1fr;gap:12px;align-items:start">
+    <div class="ord-main-layout">
 
       <!-- Left panel: cities + projects tree -->
       <div style="background:#fff;border:1.5px solid #fde8e8;border-radius:13px;overflow:hidden;box-shadow:0 1px 6px rgba(204,26,26,.06)">
