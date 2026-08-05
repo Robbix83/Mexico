@@ -132,7 +132,6 @@ app.use((req, res, next) => {
   const t0 = Date.now();
   res.on('finish', () => {
     const ms = Date.now() - t0;
-    res.setHeader('X-Response-Time', ms + 'ms');
     if (ms > 3000) console.warn(`[slow] ${req.method} ${req.path} took ${ms}ms`);
   });
   next();
@@ -5167,8 +5166,8 @@ app.get('/api/price-quotes/:id', requireSection('boq'), (req, res) => {
 app.put('/api/price-quotes/:id', requireSection('boq'), (req, res) => {
   const quote = db.getPriceQuote(parseInt(req.params.id));
   if (!quote) return res.status(404).json({ error: 'Not found' });
-  const { name, clientName, indexFactor, status, notes } = req.body;
-  db.updatePriceQuote(quote.id, { name: name || quote.name, clientName, indexFactor, status, notes });
+  const { name, clientName, recipient, attentionTo, subjectLine, indexFactor, status, notes } = req.body;
+  db.updatePriceQuote(quote.id, { name: name || quote.name, clientName, recipient, attentionTo, subjectLine, indexFactor, status, notes });
   res.json({ ok: true });
 });
 
@@ -5239,11 +5238,11 @@ app.post('/api/price-quotes/:id/import/xlsx', requireSection('boq'), boqUpload.s
       itemNumber:   pi.itemNumber   || null,
       description:  pi.description  || '',
       unit:         pi.unit         || null,
-      quantity:     pi.quantity     || 1,
+      quantity:     0,
       unitPrice:    pi.contractUnitPrice || 0,
       currency:     'ILS',
       isSection:    pi.isSection    ? 1 : 0,
-      isIncluded:   pi.isSection    ? 0 : 1,
+      isIncluded:   0,
       notes:        '',
       manufacturer: pi.manufacturer || null,
       model:        pi.model        || null,
@@ -5287,89 +5286,244 @@ app.get('/api/price-quotes/boq-items/:boqProjectId', requireSection('boq'), (req
   res.json({ items, projectName: project.name });
 });
 
-// XLSX export for a price quote
+// XLSX export for a price quote — letter format with logo, header, items, terms
 app.get('/api/price-quotes/:id/export/xlsx', requireSection('boq'), heavyLimiter, async (req, res) => {
   const quote = db.getPriceQuote(parseInt(req.params.id));
   if (!quote) return res.status(404).json({ error: 'Not found' });
-  const items = db.listPriceQuoteItems(quote.id);
+  const allItems = db.listPriceQuoteItems(quote.id);
   const idxFactor = parseFloat(quote.index_factor) || 1.0;
   try {
     const ExcelJS = require('exceljs');
+    const nodePath = require('path');
+    const fs = require('fs');
     const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet('הצעת מחיר', { views: [{ rightToLeft: true }] });
+    const ws = wb.addWorksheet('הצעת מחיר', { views: [{ rightToLeft: true, activeCell: 'I8' }] });
 
-    // Column widths matching the Excel the user showed
-    ws.columns = [
-      { key: 'item_number',  width: 12 },
-      { key: 'description',  width: 55 },
-      { key: 'unit',         width: 8  },
-      { key: 'quantity',     width: 10 },
-      { key: 'unit_price',   width: 14 },
-      { key: 'idx_price',    width: 18 },
-      { key: 'total',        width: 16 },
-      { key: 'notes',        width: 30 },
-      { key: 'mfr_model',    width: 22 },
-    ];
+    // Auto-fit column widths from actual item data
+    const COL_MIN = [22, 10, 6, 8, 12, 16, 14, 8, 10];
+    const COL_MAX = [22, 48, 10, 12, 16, 20, 16, 28, 22];
+    const hdrTxts = ['מס׳', 'תיאור', 'יח׳', 'כמות', 'מחיר יחידה',
+      `מחיר מעודכן מדד ${new Date().getFullYear()}`, 'סך מחיר', 'הערות', 'יצרן / דגם'];
+    const colW = hdrTxts.map((h, i) => Math.max(h.length + 2, COL_MIN[i]));
+    for (const it of allItems) {
+      const idxP = (it.unit_price || 0) * idxFactor;
+      const tot  = idxP * (it.quantity || 0);
+      const vals = [
+        String(it.item_number || ''),
+        String(it.description  || ''),
+        String(it.unit         || ''),
+        String(it.quantity != null ? it.quantity : ''),
+        it.unit_price != null ? Number(it.unit_price).toFixed(2) : '',
+        idxP ? idxP.toFixed(2) : '',
+        tot  ? tot.toFixed(2)  : '',
+        String(it.notes || ''),
+        [it.manufacturer, it.model].filter(Boolean).join(' / '),
+      ];
+      vals.forEach((v, i) => { colW[i] = Math.min(Math.max(colW[i], v.length + 2), COL_MAX[i]); });
+    }
+    ws.columns = colW.map((w, i) => ({ key: `c${i + 1}`, width: w }));
 
-    // Header row 1 — quote meta
-    const metaRow = ws.addRow([quote.name, null, null, null, null, `מדד: ${idxFactor}`, null, quote.client_name || '', null]);
-    metaRow.font = { bold: true, size: 13 };
-    metaRow.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A5F' } };
-    metaRow.getCell(1).font = { bold: true, size: 13, color: { argb: 'FFFFFFFF' } };
-    ws.mergeCells(1, 1, 1, 5);
+    const thinBorder  = { style: 'thin', color: { argb: 'FFD1D5DB' } };
+    const cellBorder  = { top: thinBorder, left: thinBorder, bottom: thinBorder, right: thinBorder };
+    const applyBorders = (row) => { for (let c = 1; c <= 9; c++) row.getCell(c).border = cellBorder; };
 
-    // Header row 2 — column labels
+    const mkFill    = (argb) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
+    const whiteFill = mkFill('FFFFFFFF');
+    const navyFill  = mkFill('FF1E3A5F');
+    const sectionBg = mkFill('FFE8F0FE');
+
+    // ── HEADER helpers ────────────────────────────────────────────────────────
+    // Two-zone header row:
+    //   Col 1 (A, visual RIGHT in RTL) → white background, logo will overlay
+    //   Cols 2-9 (B-I, visual LEFT)    → merged, right-aligned RTL text
+    const addHdrRow = (text, font = {}, height = 22) => {
+      const r = ws.addRow([null, text, null, null, null, null, null, null, null]);
+      r.getCell(1).fill = whiteFill;
+      ws.mergeCells(r.number, 2, r.number, 9);
+      const cell = r.getCell(2);
+      cell.font = { size: 11, ...font };
+      cell.alignment = { horizontal: 'right', vertical: 'middle', readingOrder: 'rtl' };
+      r.height = height;
+      return r;
+    };
+
+    // Full-width merged row (all 9 cols) — recipient info, terms, signature
+    const addDocRow = (text, font = {}, height = 20) => {
+      const r = ws.addRow([text, null, null, null, null, null, null, null, null]);
+      ws.mergeCells(r.number, 1, r.number, 9);
+      const cell = r.getCell(1);
+      cell.font = { size: 11, ...font };
+      cell.alignment = { horizontal: 'right', vertical: 'middle', wrapText: true, readingOrder: 'rtl' };
+      r.height = height;
+      return r;
+    };
+
+    // ── HEADER ────────────────────────────────────────────────────────────────
+    const logoPath = nodePath.join(__dirname, 'logo.png');
+    const fullDate = new Date().toLocaleDateString('he-IL', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+    // Row 1: tall row — company name (cols B-I) + logo (col A only)
+    // Height 88pt ≈ 117px; col A 22 units ≈ 159px → ratio 159/117 ≈ 1.36 ≈ logo's 1.39
+    addHdrRow('אפקון בקרה ואוטומציה בע"מ', { bold: true, size: 15, color: { argb: 'FF1E3A5F' } }, 88);
+
+    // Logo: fills ONLY col A, row 1 — no overlap with text rows below
+    if (fs.existsSync(logoPath)) {
+      const logoId = wb.addImage({ filename: logoPath, extension: 'png' });
+      ws.addImage(logoId, { tl: { col: 0, row: 0 }, br: { col: 1, row: 1 } });
+    }
+
+    // Row 2: address + phone + date — full width, completely BELOW the logo
+    addDocRow(`א.ת. גולה ת.ד. 4710, פתח-תקוה  |  טל': 073-2001810  |  פקס': 03-9245393  |  תאריך: ${fullDate}`,
+      { size: 9, color: { argb: 'FF64748B' } }, 18);
+
+    // Navy divider
+    const divRow = ws.addRow([null, null, null, null, null, null, null, null, null]);
+    ws.mergeCells(divRow.number, 1, divRow.number, 9);
+    ws.getCell(divRow.number, 1).fill = navyFill;
+    divRow.height = 4;
+
+    ws.addRow([]).height = 12;
+
+    // ── RECIPIENT / SUBJECT ──────────────────────────────────────────────────
+    if (quote.recipient)    addDocRow(`לכבוד: ${quote.recipient}`,       { bold: true, size: 12 }, 24);
+    if (quote.client_name)  addDocRow(`עבור חברת: ${quote.client_name}`, { bold: true, size: 11 }, 20);
+    if (quote.attention_to) addDocRow(`לידי: ${quote.attention_to}`,      { size: 11 },             18);
+    ws.addRow([]).height = 8;
+    addDocRow(`הנדון: ${quote.subject_line || ''}`, { bold: true, underline: true, size: 12 }, 26);
+    ws.addRow([]).height = 8;
+    addDocRow(`להלן הצעתנו${quote.subject_line ? ' ל' + quote.subject_line : ''}:`, {}, 18);
+    ws.addRow([]).height = 10;
+
+    // ── ITEMS TABLE ───────────────────────────────────────────────────────────
     const hdrs = ['מס׳', 'תיאור', 'יח׳', 'כמות', 'מחיר יחידה', `מחיר מעודכן מדד ${new Date().getFullYear()}`, 'סך מחיר', 'הערות', 'יצרן / דגם'];
     const hdrRow = ws.addRow(hdrs);
     hdrRow.font = { bold: true };
+    hdrRow.height = 22;
     hdrRow.eachCell(cell => {
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9E1F2' } };
-      cell.border = { bottom: { style: 'thin' } };
       cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
     });
-    // Highlight idx price column
     hdrRow.getCell(6).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } };
+    applyBorders(hdrRow);
 
-    let rowIdx = 3;
-    const sectionBg = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE8F0FE' } };
-    let grandTotal = 0;
+    // Filter: only sections with ≥1 included child + included items
+    const exportItems = [];
+    for (let i = 0; i < allItems.length; i++) {
+      if (allItems[i].is_section) {
+        let hasIncluded = false;
+        for (let j = i + 1; j < allItems.length; j++) {
+          if (allItems[j].is_section) break;
+          if (allItems[j].is_included) { hasIncluded = true; break; }
+        }
+        if (hasIncluded) exportItems.push(allItems[i]);
+      } else if (allItems[i].is_included) {
+        exportItems.push(allItems[i]);
+      }
+    }
 
-    for (const it of items) {
+    let grandTotal = 0, sectionTotal = 0, currentSection = null;
+
+    const flushSectionTotal = () => {
+      if (currentSection && sectionTotal > 0) {
+        const label = 'סה"כ פרק' +
+          (currentSection.item_number ? ' ' + currentSection.item_number : '') +
+          (currentSection.description  ? ': ' + currentSection.description  : '');
+        const stRow = ws.addRow([null, label, null, null, null, null, sectionTotal, null, null]);
+        stRow.font = { bold: true };
+        stRow.getCell(7).numFmt = '#,##0.00';
+        for (let c = 1; c <= 9; c++) {
+          const cell = stRow.getCell(c);
+          cell.fill = sectionBg;
+          cell.border = cellBorder;
+        }
+        stRow.getCell(2).alignment = { vertical: 'middle', readingOrder: 'rtl' };
+        stRow.getCell(7).alignment = { horizontal: 'center', vertical: 'middle' };
+      }
+    };
+
+    for (const it of exportItems) {
       if (it.is_section) {
+        flushSectionTotal();
+        sectionTotal = 0; currentSection = it;
         const sr = ws.addRow([it.item_number, it.description, null, null, null, null, null, null, null]);
         sr.font = { bold: true };
-        sr.eachCell(c => { c.fill = sectionBg; });
-        rowIdx++;
+        sr.height = 20;
+        for (let c = 1; c <= 9; c++) {
+          const cell = sr.getCell(c);
+          cell.fill = sectionBg;
+          cell.border = cellBorder;
+          cell.alignment = { vertical: 'middle', readingOrder: 'rtl' };
+        }
         continue;
       }
       const idxPrice = (it.unit_price || 0) * idxFactor;
-      const total = idxPrice * (it.quantity || 1);
-      grandTotal += it.is_included ? total : 0;
+      const total = idxPrice * (it.quantity || 0);
+      grandTotal += total; sectionTotal += total;
       const dr = ws.addRow([
-        it.item_number,
-        it.description,
-        it.unit,
-        it.quantity,
-        it.unit_price,
-        idxPrice,
-        it.is_included ? total : null,
-        it.notes || '',
+        it.item_number, it.description, it.unit, it.quantity,
+        it.unit_price, idxPrice, total, it.notes || '',
         [it.manufacturer, it.model].filter(Boolean).join(' / ') || '',
       ]);
       dr.getCell(5).numFmt = '#,##0.00';
       dr.getCell(6).numFmt = '#,##0.00';
       dr.getCell(6).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF9C4' } };
       dr.getCell(7).numFmt = '#,##0.00';
-      if (!it.is_included) dr.getCell(7).font = { color: { argb: 'FFAAAAAA' } };
-      dr.alignment = { wrapText: true };
-      rowIdx++;
+      // description and notes: right-aligned with wrap; all other cells: center
+      dr.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
+      dr.getCell(2).alignment = { wrapText: true, vertical: 'top', readingOrder: 'rtl' };
+      dr.getCell(3).alignment = { horizontal: 'center', vertical: 'middle' };
+      dr.getCell(4).alignment = { horizontal: 'center', vertical: 'middle' };
+      dr.getCell(5).alignment = { horizontal: 'center', vertical: 'middle' };
+      dr.getCell(6).alignment = { horizontal: 'center', vertical: 'middle' };
+      dr.getCell(7).alignment = { horizontal: 'center', vertical: 'middle' };
+      dr.getCell(8).alignment = { wrapText: true, vertical: 'top', readingOrder: 'rtl' };
+      dr.getCell(9).alignment = { horizontal: 'center', vertical: 'middle' };
+      applyBorders(dr);
     }
+    flushSectionTotal();
 
-    // Total row
-    const totalRow = ws.addRow([null, 'סה"כ', null, null, null, null, grandTotal, null, null]);
-    totalRow.font = { bold: true };
+    // Grand total
+    const totalRow = ws.addRow([null, 'סה"כ כולל (לא כולל מע"מ)', null, null, null, null, grandTotal, null, null]);
+    totalRow.font = { bold: true, size: 12 };
     totalRow.getCell(7).numFmt = '#,##0.00';
     totalRow.getCell(7).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3C7' } };
+    totalRow.getCell(2).alignment = { vertical: 'middle', readingOrder: 'rtl' };
+    totalRow.getCell(7).alignment = { horizontal: 'center', vertical: 'middle' };
+    const mediumTopBorder = { ...cellBorder, top: { style: 'medium', color: { argb: 'FF1E3A5F' } } };
+    for (let c = 1; c <= 9; c++) totalRow.getCell(c).border = mediumTopBorder;
+
+    // ── TERMS ─────────────────────────────────────────────────────────────────
+    const TERMS = [
+      '1. העבודה תבוצע בשעות העבודה המקובלות: 08:00-17:00 בימים א-ה.',
+      '2. הצעתנו אינה כוללת מתקני הרמה ועבודות בינוי שונות.',
+      '3. המחירים בהצעתנו אינם כוללים מע"מ, אשר יתוסף חוקית.',
+      '4. תנאי תשלום: שוטף+30',
+      '5. הצעתנו על כל חלקיה, תוכנה ומהווה סוד מקצועי שלנו. אין לאפשר לכל מי שאינו המזמין לעיין בחלק כלשהו של הצעתנו ללא הסכמתנו בכתב ומראש.',
+      '6. בשום מקרה לא תעלה אחריותנו ומי מטעמנו על הנזקים הנגרמים בגין העבודות מעבר לסכום ההזמנה.',
+      '7. באחריות המזמין לגבות את מערכות המחשוב ולבצע גיבויים למידע שיש לו לפני ביצוע עבודה מצידנו.',
+      '8. ההגנה ובגיבויים יבוצעו תוך שימוש בכלים מעודכנים כפי שיומלצו על ידינו.',
+      '9. מועד אספקה: 28 ימי עבודה',
+    ];
+
+    ws.addRow([]).height = 10;
+    ws.addRow([]).height = 6;
+    addDocRow('תנאים כלליים:', { bold: true, underline: true, size: 11 }, 22);
+    for (const term of TERMS) {
+      addDocRow(term, { size: 10 }, 18);
+    }
+
+    // ── SIGNATURE ─────────────────────────────────────────────────────────────
+    ws.addRow([]).height = 10;
+    ws.addRow([]).height = 6;
+    addDocRow('נתכבד בהזמנתכם הרשמית ונבצע רצונכם מלאה', { bold: true, size: 11 }, 22);
+    ws.addRow([]).height = 6;
+    for (const line of [
+      'ברכה,', 'מלי מיכאלי פדר', 'מחלקת תפעול', 'אפקון בקרה ואוטומציה בע"מ', '',
+      'טל\': 073-2001810', 'פקס\': 03-9245393',
+      'כתובת: סמטת תלבור 4', 'א.ת. גולה ת.ד. 4710', 'פתח-תקוה 49146',
+    ]) {
+      addDocRow(line, { size: 10 }, 16);
+    }
 
     const buf = await wb.xlsx.writeBuffer();
     const filename = encodeURIComponent(`הצעת-מחיר-${quote.name}.xlsx`);

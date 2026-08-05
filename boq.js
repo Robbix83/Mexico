@@ -469,6 +469,7 @@ function _buildRawRows(sheet) {
     }
   }
   const rawRows = [];
+  let hiddenRowCount = 0;
   sheet.eachRow({ includeEmpty: false }, (row) => {
     // Build absolute-column array (0 = col A) so colMap indices are stable
     // regardless of where a row's data starts in the sheet.
@@ -480,8 +481,10 @@ function _buildRawRows(sheet) {
     });
     cells._hidden = !!row.hidden;
     cells._rowNumber = row.number; // Excel 1-based row number (for formula lookup)
+    if (cells._hidden) hiddenRowCount++;
     rawRows.push(cells);
   });
+  console.log(`[boq:_buildRawRows] sheet="${sheet.name}" total=${rawRows.length} hidden=${hiddenRowCount}`);
   return rawRows;
 }
 
@@ -589,13 +592,17 @@ async function parseXlsx(buffer, opts = {}) {
     const row = rawRows[ri];
     const descCell = row[colMap.description];
     const desc = _cellText(descCell).trim();
-    if (!desc) continue;
+    if (!desc) {
+      if (opts.rawMode) console.log(`[boq:raw] row ${row._rowNumber} skip: empty desc (hidden=${row._hidden})`);
+      continue;
+    }
 
     // Skip total / summary / VAT rows — but ONLY for short descriptions (< 80 chars).
     // Long descriptions are item specifications that may mention "מע"מ" or "סה"כ" within
     // their spec text; filtering those would silently drop legitimate billable items.
+    // rawMode bypasses this too (price-quote import needs every row).
     const descClean = desc.replace(/[ְ-ׇ]/g, ''); // strip nikud for matching
-    if (descClean.length < 80 && /סה"כ|סהכ|סך פרק|סך מחיר|מע"מ|מעמ|סיכום ביניים/i.test(descClean)) {
+    if (!opts.rawMode && descClean.length < 80 && /סה"כ|סהכ|סך פרק|סך מחיר|מע"מ|מעמ|סיכום ביניים/i.test(descClean)) {
       skippedCount++;
       continue;
     }
@@ -638,7 +645,11 @@ async function parseXlsx(buffer, opts = {}) {
     //   like a customer name ("עומר"), because OLIO sections always have 3-segment codes.
     const dotCount = numInfo ? (numInfo.itemNumber.match(/\./g) || []).length : -1;
     const isParentNode = hasItemSlot && !hasQty && (!hasUnit || (isOlioFormat && dotCount <= 2));
-    const isSection = isParentNode || (!hasItemSlot && (isBold || !hasQty || /^פרק[\s ]/i.test(desc)));
+    // rawMode: rows with item numbers are line items even when qty is missing —
+    // AutoFilter-hidden rows typically lack qty but are real billable items.
+    const isSection = opts.rawMode
+      ? !hasItemSlot && (isBold || /^פרק[\s ]/i.test(desc))
+      : isParentNode || (!hasItemSlot && (isBold || !hasQty || /^פרק[\s ]/i.test(desc)));
 
     // Skip rows hidden by Excel's AutoFilter — but KEEP section headers even if hidden,
     // because section rows have no qty and Excel's filter hides them too.
@@ -656,12 +667,16 @@ async function parseXlsx(buffer, opts = {}) {
       continue;
     }
 
+    if (opts.rawMode) {
+      console.log(`[boq:raw] row ${row._rowNumber} KEEP hidden=${row._hidden} isSection=${isSection} hasQty=${hasQty} qty=${qty} desc="${desc.slice(0,40)}"`);
+    }
+
     items.push({
       itemNumber:        numInfo ? numInfo.itemNumber : null,
       parentNumber:      numInfo ? numInfo.parentNumber : null,
       description:       desc,
       unit:              unit || null,
-      quantity:          hasQty ? qty : 1,
+      quantity:          opts.rawMode ? (qty ?? 0) : (hasQty ? qty : 1),
       isSection,
       isRfq:             !isSection && unitPrice == null,
       contractUnitPrice: unitPrice,
@@ -671,22 +686,21 @@ async function parseXlsx(buffer, opts = {}) {
     });
   }
 
-  if (skippedCount > 0) warnings.push(`${skippedCount} שורות דולגו (ללא כמות)`);
+  if (skippedCount > 0) warnings.push(`${skippedCount} שורות דולגו`);
 
   // Post-process: remove section headers that have no data items before the next section.
   // This cleans up empty chapters that appear when AutoFilter hides all items in a chapter
   // (e.g. Netanya multi-company BOQ — chapters with no יוספטל-qty items are stripped).
-  // Logic: a section is kept only if the immediately next item(s) include at least one
-  // non-section row before the next section header starts.
-  {
+  // Skipped in rawMode — caller wants every row regardless of emptiness.
+  if (!opts.rawMode) {
     const filtered = [];
     for (let i = 0; i < items.length; i++) {
       if (items[i].isSection) {
-        // Scan forward until we find a data item or the next section
+        // Scan forward until we find a non-section row (skipping nested section headers).
+        // Previous code broke after first item — fixed to scan the whole remaining list.
         let hasChildren = false;
         for (let j = i + 1; j < items.length; j++) {
           if (!items[j].isSection) { hasChildren = true; break; }
-          break; // next item is also a section → this chapter is empty
         }
         if (!hasChildren) { skippedCount++; continue; }
       }
@@ -711,6 +725,9 @@ async function parseXlsx(buffer, opts = {}) {
   }
 
   _parseWorkbook = null; // release reference
+  if (opts.rawMode) {
+    console.log(`[boq:raw] DONE — rawRows=${rawRows.length} items=${items.length} skipped=${skippedCount}`);
+  }
   return { items, warnings, skippedCount, colMapDebug, format };
 }
 

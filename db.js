@@ -415,6 +415,10 @@ try {
 
 // Migration: add contract_unit_price to boq_items
 try { db.exec("ALTER TABLE boq_items ADD COLUMN contract_unit_price REAL"); } catch(e) {}
+// Migration: price_quotes letter fields (recipient, attention_to, subject_line)
+try { db.exec("ALTER TABLE price_quotes ADD COLUMN recipient    TEXT"); } catch(e) {}
+try { db.exec("ALTER TABLE price_quotes ADD COLUMN attention_to TEXT"); } catch(e) {}
+try { db.exec("ALTER TABLE price_quotes ADD COLUMN subject_line TEXT"); } catch(e) {}
 // Migration: add city to boq_component_templates (city-specific template filtering)
 try { db.exec("ALTER TABLE boq_component_templates ADD COLUMN city TEXT"); } catch(e) {}
 // Migration: add manufacturer + model to boq_items (Netanya / extended format)
@@ -966,7 +970,7 @@ const stmts = {
   listPriceQuotes:     db.prepare("SELECT * FROM price_quotes ORDER BY updated_at DESC"),
   getPriceQuote:       db.prepare("SELECT * FROM price_quotes WHERE id = ?"),
   createPriceQuote:    db.prepare("INSERT INTO price_quotes (name,client_name,boq_project_id,index_factor,notes,created_by) VALUES (?,?,?,?,?,?)"),
-  updatePriceQuote:    db.prepare("UPDATE price_quotes SET name=?,client_name=?,index_factor=?,status=?,notes=?,updated_at=datetime('now') WHERE id=?"),
+  updatePriceQuote:    db.prepare("UPDATE price_quotes SET name=?,client_name=?,recipient=?,attention_to=?,subject_line=?,index_factor=?,status=?,notes=?,updated_at=datetime('now') WHERE id=?"),
   deletePriceQuote:    db.prepare("DELETE FROM price_quotes WHERE id=?"),
   listPriceQuoteItems: db.prepare("SELECT * FROM price_quote_items WHERE quote_id=? ORDER BY sort_order ASC"),
   deletePriceQuoteItems: db.prepare("DELETE FROM price_quote_items WHERE quote_id=?"),
@@ -1358,8 +1362,8 @@ module.exports = {
   getPriceQuote:    (id) => stmts.getPriceQuote.get(id),
   createPriceQuote: ({ name, clientName, boqProjectId, indexFactor, notes, createdBy }) =>
     stmts.createPriceQuote.run(name, clientName||null, boqProjectId||null, indexFactor||1.0, notes||null, createdBy||null),
-  updatePriceQuote: (id, { name, clientName, indexFactor, status, notes }) =>
-    stmts.updatePriceQuote.run(name, clientName||null, indexFactor||1.0, status||'draft', notes||null, id),
+  updatePriceQuote: (id, { name, clientName, recipient, attentionTo, subjectLine, indexFactor, status, notes }) =>
+    stmts.updatePriceQuote.run(name, clientName||null, recipient||null, attentionTo||null, subjectLine||null, indexFactor||1.0, status||'draft', notes||null, id),
   deletePriceQuote: (id) => stmts.deletePriceQuote.run(id),
   listPriceQuoteItems: (quoteId) => stmts.listPriceQuoteItems.all(quoteId),
   savePriceQuoteItems: (quoteId, items) => {
@@ -1372,11 +1376,11 @@ module.exports = {
           it.itemNumber || null,
           it.description || '',
           it.unit || null,
-          it.quantity != null ? it.quantity : 1,
+          it.quantity != null ? it.quantity : 0,
           it.unitPrice != null ? it.unitPrice : 0,
           it.currency || 'ILS',
           it.isSection ? 1 : 0,
-          it.isIncluded !== false ? 1 : 0,
+          it.isIncluded ? 1 : 0,
           it.notes || '',
           it.manufacturer || null,
           it.model || null,

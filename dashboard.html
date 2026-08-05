@@ -1438,29 +1438,83 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 
 /* ── Price Quotes (הצעות מחיר) ──────────────────────────────────────────── */
 #pricequote-view{display:flex;flex-direction:column;height:100%;overflow:hidden}
-.pq-toolbar{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid #e2e8f0;background:#fff;flex-shrink:0;flex-wrap:wrap}
-.pq-toolbar h2{margin:0;font-size:.9rem;font-weight:700;color:#1e3a5f;white-space:nowrap}
-.pq-quote-select{border:1px solid #d1d5db;border-radius:7px;padding:5px 10px;font-size:.8rem;min-width:160px;max-width:260px;background:#f8fafc}
-.pq-meta-bar{display:flex;align-items:center;gap:8px;padding:7px 14px;border-bottom:1px solid #e2e8f0;background:#f8fafc;flex-shrink:0;flex-wrap:wrap}
-.pq-meta-field{display:flex;align-items:center;gap:4px;font-size:.78rem}
-.pq-meta-field label{color:#64748b;white-space:nowrap}
-.pq-meta-field input{border:1px solid #d1d5db;border-radius:5px;padding:3px 7px;font-size:.78rem;width:140px}
-.pq-meta-field input.pq-idx{width:68px;text-align:center}
-.pq-search-bar{display:flex;align-items:center;gap:8px;padding:6px 14px;border-bottom:1px solid #e2e8f0;background:#fff;flex-shrink:0}
-.pq-search-bar input{flex:1;border:1px solid #d1d5db;border-radius:6px;padding:5px 10px;font-size:.8rem}
+
+/* Unified PQ button */
+.pq-btn{display:inline-flex;align-items:center;gap:4px;border-radius:7px;padding:3px 10px;font-size:.74rem;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0;line-height:1.5;transition:filter .12s,transform .1s}
+.pq-btn:hover{filter:brightness(.91)}
+.pq-btn:active{transform:translateY(1px)}
+.pq-btn-primary{border:none;background:#1d4ed8;color:#fff;box-shadow:0 1px 4px rgba(29,78,216,.3)}
+.pq-btn-success{border:none;background:#059669;color:#fff;box-shadow:0 1px 4px rgba(5,150,105,.3)}
+.pq-btn-ghost{border:1.5px solid #d1d5db;background:#fff;color:#374151}
+.pq-btn-purple{border:1.5px solid #7c3aed;background:#f5f3ff;color:#5b21b6}
+.pq-btn-blue{border:1.5px solid #0369a1;background:#f0f9ff;color:#0369a1}
+.pq-btn-green{border:1.5px solid #059669;background:#f0fdf4;color:#065f46}
+.pq-btn-amber{border:1.5px solid #d97706;background:#fffbeb;color:#b45309}
+.pq-btn-danger{border:1.5px solid #dc2626;background:#fff5f5;color:#dc2626}
+.pq-btn-preview{border:1.5px solid #4f46e5;background:linear-gradient(135deg,#eef2ff,#e0e7ff);color:#3730a3;box-shadow:0 1px 4px rgba(79,70,229,.2)}
+
+/* Toolbar & bars */
+.pq-toolbar{display:flex;align-items:center;gap:6px;padding:5px 10px;border-bottom:2px solid #e2e8f0;background:#fff;flex-shrink:0;flex-wrap:wrap}
+.pq-quote-select{border:1.5px solid #d1d5db;border-radius:7px;padding:4px 10px;font-size:.78rem;min-width:180px;max-width:280px;background:#f8fafc;color:#1e293b;font-weight:500}
+.pq-meta-bar{display:flex;align-items:center;gap:6px;padding:4px 10px;border-bottom:1px solid #e8edf5;background:#f8fafc;flex-shrink:0;flex-wrap:wrap}
+.pq-meta-field{display:flex;align-items:center;gap:3px;font-size:.75rem}
+.pq-meta-field label{color:#64748b;white-space:nowrap;font-weight:500}
+.pq-meta-field input{border:1.5px solid #d1d5db;border-radius:5px;padding:2px 7px;font-size:.75rem;width:130px;color:#1e293b;transition:border-color .15s}
+.pq-meta-field input:focus{outline:none;border-color:#6366f1}
+.pq-meta-field input.pq-idx{width:62px;text-align:center}
+.pq-divider{width:1px;height:18px;background:#e2e8f0;flex-shrink:0;margin:0 2px}
+
+/* Search + section jump row */
+.pq-search-row{display:flex;align-items:center;gap:6px;padding:4px 10px;border-bottom:1px solid #e8edf5;background:#fff;flex-shrink:0}
+.pq-search-inp{flex-shrink:0;width:180px;border:1.5px solid #d1d5db;border-radius:6px;padding:3px 9px;font-size:.77rem;color:#1e293b;transition:border-color .15s}
+.pq-search-inp:focus{outline:none;border-color:#6366f1}
+.pq-sec-jump{border:1.5px solid #bfdbfe;background:#eff6ff;color:#1e40af;border-radius:7px;padding:3px 8px;font-size:.73rem;cursor:pointer;flex-shrink:0;max-width:220px;font-weight:500}
+.pq-sec-jump:focus{outline:none;border-color:#3b82f6}
+
+/* Table */
 .pq-table-wrap{flex:1;overflow:auto}
 .pq-table{width:100%;border-collapse:collapse;font-size:.78rem}
-.pq-table th{background:#1e3a5f;color:#fff;padding:6px 8px;position:sticky;top:0;z-index:2;white-space:nowrap;font-weight:600;text-align:right}
+.pq-table th{background:#1e3a5f;color:#fff;padding:6px 8px;position:sticky;top:0;z-index:2;white-space:nowrap;font-weight:600;text-align:right;border-left:1px solid #2d4f7a}
+.pq-table th:first-child{border-left:none}
 .pq-table td{padding:5px 8px;border-bottom:1px solid #f1f5f9;vertical-align:top}
-.pq-table tr.pq-section-row td{background:#e8f0fe;font-weight:700;color:#1e3a5f}
+.pq-table tr.pq-section-row td{background:#e8f0fe;font-weight:700;color:#1e3a5f;border-top:1px solid #bfdbfe;border-bottom:1px solid #bfdbfe}
 .pq-table tr.pq-excluded td{color:#94a3b8}
 .pq-table tr:hover:not(.pq-section-row) td{background:#f0f7ff}
-.pq-qty-input{width:55px;border:1px solid #d1d5db;border-radius:4px;padding:2px 5px;text-align:center;font-size:.78rem}
-.pq-notes-input{width:100%;border:1px solid #d1d5db;border-radius:4px;padding:2px 5px;font-size:.75rem}
+.pq-qty-input{width:55px;border:1.5px solid #d1d5db;border-radius:4px;padding:2px 5px;text-align:center;font-size:.78rem;transition:border-color .15s}
+.pq-qty-input:focus{outline:none;border-color:#3b82f6}
+.pq-notes-input{width:100%;border:1.5px solid #d1d5db;border-radius:4px;padding:2px 5px;font-size:.75rem;transition:border-color .15s}
+.pq-notes-input:focus{outline:none;border-color:#3b82f6}
 .pq-total-row{background:#fef3c7;font-weight:700}
-.pq-total-row td{padding:7px 8px;border-top:2px solid #d97706}
+.pq-total-row td{padding:7px 8px;border-top:2px solid #f59e0b}
 .pq-hot-badge{display:inline-block;font-size:.7rem;margin-right:3px;vertical-align:middle;cursor:default}
+.pq-hl{background:#fef08a;border-radius:2px;padding:0 1px;font-weight:700}
 .pq-empty-state{display:flex;align-items:center;justify-content:center;flex:1;color:#94a3b8;font-size:.9rem;flex-direction:column;gap:8px}
+
+/* ── Preview modal ── */
+.pq-preview-overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.75);z-index:2000;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto}
+.pq-preview-overlay.open{display:flex}
+.pq-preview-sheet{background:#fff;width:100%;max-width:900px;border-radius:12px;box-shadow:0 32px 80px rgba(0,0,0,.4);font-family:'Segoe UI',Arial,sans-serif;direction:rtl;margin:auto}
+.pq-preview-hdr{background:#1e3a5f;color:#fff;padding:16px 24px;border-radius:12px 12px 0 0;display:flex;align-items:center;gap:14px}
+.pq-preview-logo{width:68px;height:48px;object-fit:contain;background:#fff;border-radius:6px;padding:4px;flex-shrink:0}
+.pq-preview-co-name{font-size:1.05rem;font-weight:700;margin:0}
+.pq-preview-co-addr{font-size:.72rem;opacity:.78;margin:3px 0 0}
+.pq-preview-rainbow{height:3px;background:linear-gradient(90deg,#f59e0b 0%,#3b82f6 50%,#10b981 100%)}
+.pq-preview-body{padding:18px 24px 24px}
+.pq-preview-to{background:#f8fafc;border-right:4px solid #1e3a5f;padding:10px 14px;border-radius:0 6px 6px 0;margin-bottom:14px;font-size:.82rem;line-height:1.9;color:#1e293b}
+.pq-preview-subject{font-size:.92rem;font-weight:700;text-decoration:underline;margin-bottom:6px;color:#1e293b}
+.pq-preview-intro{font-size:.8rem;color:#475569;margin-bottom:16px}
+.pq-preview-tbl{width:100%;border-collapse:collapse;font-size:.76rem}
+.pq-preview-tbl th{background:#1e3a5f;color:#fff;padding:6px 9px;text-align:right;font-weight:600;border-left:1px solid #2d4f7a}
+.pq-preview-tbl th:first-child{border-left:none}
+.pq-preview-tbl td{padding:5px 9px;border:1px solid #e2e8f0;vertical-align:top}
+.pq-preview-tbl tr.pv-sec td{background:#e8f0fe;font-weight:700;color:#1e3a5f;border-color:#bfdbfe}
+.pq-preview-tbl tr.pv-subtotal td{background:#f0f4ff;font-weight:600;font-size:.73rem;border-color:#c7d2fe}
+.pq-preview-tbl tr.pv-grand td{background:#fef3c7;font-weight:700;border-top:2px solid #1e3a5f}
+.pq-preview-tbl tr.pv-excl td{color:#9ca3af}
+.pq-preview-terms{margin-top:18px;font-size:.7rem;color:#64748b;line-height:1.75;border-top:1px solid #e2e8f0;padding-top:12px}
+.pq-preview-toolbar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-top:1px solid #e2e8f0;background:#f8fafc;border-radius:0 0 12px 12px;gap:8px}
+.pq-preview-close-btn{position:fixed;top:18px;left:18px;z-index:2001;border:none;background:#fff;border-radius:50%;width:36px;height:36px;font-size:1.05rem;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.pq-preview-close-btn:hover{transform:scale(1.1)}
 #snav-pricequote .snav-sub-icon{color:#059669}
 
 /* ── Planning portfolios (תיק תכנון / תיעוד) ─────────────────────────────── */
@@ -3217,14 +3271,13 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 
   <!-- ══ PRICE QUOTES VIEW ══ -->
   <section id="pricequote-view" style="display:none;flex-direction:column;height:calc(100vh - 56px)">
-    <!-- Toolbar: quote selector + actions -->
+    <!-- Top toolbar: quote selector + new -->
     <div class="pq-toolbar">
-      <h2>💰 הצעות מחיר</h2>
       <select class="pq-quote-select" id="pq-quote-select" onchange="pqOpenQuote(parseInt(this.value))">
         <option value="">— בחר הצעה —</option>
       </select>
-      <button onclick="pqNewQuote()" style="border:none;background:#1d4ed8;color:#fff;border-radius:7px;padding:5px 12px;font-size:.78rem;font-weight:600;cursor:pointer">+ חדשה</button>
-      <button onclick="pqNewFromBoq()" style="border:1px solid #6d28d9;background:#f5f3ff;color:#5b21b6;border-radius:7px;padding:5px 12px;font-size:.78rem;font-weight:600;cursor:pointer">📋 מכתב כמויות</button>
+      <button class="pq-btn pq-btn-primary" onclick="pqNewQuote()">＋ חדשה</button>
+      <button class="pq-btn pq-btn-purple" onclick="pqNewFromBoq()">📋 מ-כתב כמויות</button>
     </div>
 
     <!-- Empty state -->
@@ -3235,7 +3288,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 
     <!-- Editor (shown when quote is open) -->
     <div id="pq-editor" style="display:none;flex-direction:column;flex:1;min-height:0;overflow:hidden">
-      <!-- Meta bar -->
+      <!-- Meta bar: fields + actions -->
       <div class="pq-meta-bar">
         <div class="pq-meta-field">
           <label>שם:</label>
@@ -3249,18 +3302,47 @@ tr:hover .pl-row-ds-btn{opacity:.6}
           <label>מדד:</label>
           <input type="number" id="pq-idx-inp" class="pq-idx" step="0.001" min="0.001" onchange="pqSaveMeta();pqRenderItems()" value="1.000" placeholder="1.039">
         </div>
-        <button onclick="pqImportFromBoq()" style="border:1px solid #6d28d9;background:#f5f3ff;color:#5b21b6;border-radius:7px;padding:5px 13px;font-size:.78rem;font-weight:600;cursor:pointer" title="ייבא סעיפים מכתב כמויות קיים במערכת">📋 ייבא מכ"כ</button>
-        <button onclick="document.getElementById('pq-xlsx-input').click()" style="border:1px solid #0369a1;background:#f0f9ff;color:#0369a1;border-radius:7px;padding:5px 13px;font-size:.78rem;font-weight:600;cursor:pointer" title="ייבא Excel מהמחשב — כל הסעיפים ללא סינון">📁 ייבא Excel</button>
+        <span class="pq-divider"></span>
+        <button class="pq-btn pq-btn-purple" onclick="pqImportFromBoq()" title="ייבא סעיפים מכתב כמויות קיים במערכת">📋 ייבא מכ"כ</button>
+        <button class="pq-btn pq-btn-blue"   onclick="pqTriggerImport()" title="ייבא Excel מהמחשב — כל הסעיפים ללא סינון">📁 ייבא Excel</button>
         <input type="file" id="pq-xlsx-input" accept=".xlsx,.xls" style="display:none" onchange="pqImportXlsx(this)">
-        <button onclick="pqSaveItems()" style="border:none;background:#059669;color:#fff;border-radius:7px;padding:5px 13px;font-size:.78rem;font-weight:600;cursor:pointer">💾 שמור</button>
-        <button onclick="pqExportXlsx()" style="border:1px solid #059669;background:#f0fdf4;color:#065f46;border-radius:7px;padding:5px 13px;font-size:.78rem;font-weight:600;cursor:pointer">⬇ Excel</button>
-        <button onclick="pqDeleteQuote()" style="border:1px solid #fca5a5;background:#fff5f5;color:#dc2626;border-radius:7px;padding:5px 10px;font-size:.78rem;cursor:pointer;margin-right:auto" title="מחק הצעה">🗑</button>
+        <button class="pq-btn pq-btn-amber"  onclick="pqClearItems()" title="נקה את כל הסעיפים">🧹 נקה</button>
+        <span class="pq-divider"></span>
+        <button class="pq-btn pq-btn-success" onclick="pqSaveItems()">💾 שמור</button>
+        <span id="pq-save-ind" style="font-size:.7rem;color:#94a3b8;white-space:nowrap"></span>
+        <button class="pq-btn pq-btn-preview" onclick="pqPreview()">👁 תצוגה מקדימה</button>
+        <button class="pq-btn pq-btn-green"  onclick="pqExportXlsx()">⬇ Excel</button>
+        <button class="pq-btn pq-btn-ghost"  onclick="pqDuplicateQuote()" title="שכפל הצעה">⧉ שכפל</button>
+        <span class="pq-divider" style="margin-right:auto"></span>
+        <button class="pq-btn pq-btn-danger" onclick="pqDeleteQuote()" title="מחק הצעה">🗑</button>
       </div>
-      <!-- Search bar -->
-      <div class="pq-search-bar">
-        <input type="text" id="pq-search-inp" placeholder="חיפוש לפי מילות מפתח..." oninput="pqRenderItems()">
-        <button onclick="pqSelectAll(true)"  style="border:1px solid #d1d5db;background:#fff;border-radius:6px;padding:4px 10px;font-size:.75rem;cursor:pointer">✓ סמן הכל</button>
-        <button onclick="pqSelectAll(false)" style="border:1px solid #d1d5db;background:#fff;border-radius:6px;padding:4px 10px;font-size:.75rem;cursor:pointer">☐ בטל הכל</button>
+      <!-- Letter fields bar -->
+      <div class="pq-meta-bar" style="background:#fafafa">
+        <div class="pq-meta-field">
+          <label>לכבוד:</label>
+          <input type="text" id="pq-recipient-inp" onchange="pqSaveMeta()" placeholder="שם הנמען">
+        </div>
+        <div class="pq-meta-field">
+          <label>לידי:</label>
+          <input type="text" id="pq-attn-inp" onchange="pqSaveMeta()" placeholder="גוף / איש קשר">
+        </div>
+        <div class="pq-meta-field" style="flex:2">
+          <label>הנדון:</label>
+          <input type="text" id="pq-subject-inp" onchange="pqSaveMeta()" placeholder="נושא ההצעה">
+        </div>
+      </div>
+      <!-- Search + section jump row -->
+      <div class="pq-search-row">
+        <div style="position:relative;display:inline-flex;align-items:center;flex-shrink:0">
+          <input type="text" class="pq-search-inp" id="pq-search-inp" placeholder="🔍 חיפוש..." oninput="pqRenderItems();pqToggleSearchClear(this)" style="padding-left:22px">
+          <button id="pq-search-clear" onclick="document.getElementById('pq-search-inp').value='';pqRenderItems();pqToggleSearchClear(document.getElementById('pq-search-inp'))" title="נקה חיפוש" style="display:none;position:absolute;left:4px;top:50%;transform:translateY(-50%);border:none;background:none;cursor:pointer;color:#9ca3af;font-size:.8rem;padding:0;line-height:1">✕</button>
+        </div>
+        <span id="pq-search-count" style="font-size:.7rem;color:#6366f1;white-space:nowrap;display:none"></span>
+        <button class="pq-btn pq-btn-ghost" style="padding:2px 8px;font-size:.72rem" onclick="pqSelectAll(true)">✓ סמן הכל</button>
+        <button class="pq-btn pq-btn-ghost" style="padding:2px 8px;font-size:.72rem" onclick="pqSelectAll(false)">☐ בטל הכל</button>
+        <select class="pq-sec-jump" id="pq-sec-jump" onchange="pqJumpToSection(this)" style="display:none">
+          <option value="">⬇ קפוץ לפרק...</option>
+        </select>
       </div>
       <!-- Full-width table -->
       <div class="pq-table-wrap">
@@ -3273,23 +3355,42 @@ tr:hover .pl-row-ds-btn{opacity:.6}
               <th style="width:48px">יח׳</th>
               <th style="width:68px">כמות</th>
               <th style="width:92px">מחיר יחידה</th>
-              <th style="width:92px;background:#92400e">× מדד</th>
+              <th id="pq-idx-th" style="width:92px;background:#7c3009">× מדד</th>
               <th style="width:100px">סה"כ</th>
-              <th style="width:180px">הערות</th>
+              <th style="width:160px">הערות</th>
+              <th style="width:160px">יצרן / דגם</th>
             </tr>
           </thead>
           <tbody id="pq-tbody"></tbody>
           <tfoot>
             <tr class="pq-total-row">
-              <td colspan="7" style="text-align:right;padding:7px 8px">סה"כ נבחרים:</td>
-              <td id="pq-grand-total" style="padding:7px 8px;font-size:.85rem"></td>
-              <td></td>
+              <td colspan="7" style="text-align:right;padding:6px 8px;font-size:.78rem;color:#475569">סה"כ לפני מע"מ:</td>
+              <td id="pq-grand-total" style="padding:6px 8px;font-size:.85rem;font-weight:700"></td>
+              <td id="pq-sel-count" colspan="2" style="padding:6px 8px;font-size:.7rem;color:#94a3b8;text-align:left;direction:ltr"></td>
+            </tr>
+            <tr style="background:#fffbeb">
+              <td colspan="7" style="text-align:right;padding:3px 8px;font-size:.73rem;color:#b45309">מע"מ 18%:</td>
+              <td id="pq-vat-total" style="padding:3px 8px;font-size:.73rem;color:#b45309;font-weight:600"></td>
+              <td colspan="2"></td>
+            </tr>
+            <tr style="background:#fef3c7;border-top:2px solid #f59e0b">
+              <td colspan="7" style="text-align:right;padding:5px 8px;font-size:.8rem;font-weight:700;color:#1e3a5f">כולל מע"מ:</td>
+              <td id="pq-incl-total" style="padding:5px 8px;font-size:.82rem;font-weight:700;color:#1e3a5f"></td>
+              <td colspan="2"></td>
             </tr>
           </tfoot>
         </table>
       </div>
     </div>
   </section>
+
+  <!-- ══ PRICE QUOTE PREVIEW MODAL ══ -->
+  <div class="pq-preview-overlay" id="pq-preview-overlay" onclick="if(event.target===this)pqClosePreview()">
+    <button class="pq-preview-close-btn" onclick="pqClosePreview()" title="סגור">✕</button>
+    <div class="pq-preview-sheet" id="pq-preview-sheet">
+      <!-- filled by pqPreview() -->
+    </div>
+  </div>
 
   <!-- New quote modal -->
   <div id="pq-new-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:3600;align-items:center;justify-content:center;direction:rtl">
@@ -7901,7 +8002,7 @@ async function _dsfSyncCatalog(){
     if(hdrName) hdrName.textContent=u.username;
     const hdrAv=document.getElementById('hdr-user-av');
     if(hdrAv && u.username) hdrAv.textContent=u.username.charAt(0).toUpperCase();
-    const _validViews=new Set(['list','kanban','sites','catalog','warehouse','docpack','pricelist','requisition','boq','orders']);
+    const _validViews=new Set(['list','kanban','sites','catalog','warehouse','docpack','pricelist','requisition','boq','orders','pricequote','planning','boqlearn']);
     const _hashView=_initialHashView;
     const _boqHashId=/^boq\/(\d+)$/.exec(_hashView);
     function _restoreHash(allowedSections){
@@ -13851,7 +13952,7 @@ async function boqBilling2Save(){
 
 async function boqBilling2Delete(){
   if(!_boqPhase2?.id || !_boqCurrentProjectId) return;
-  if(!confirm('למחוק את חשבון 2?')) return;
+  if(!await _confirm('למחוק את חשבון 2?',{title:'מחיקת חשבון',ok:'מחק',type:'delete'})) return;
   try {
     const res = await fetch(`/api/boq/projects/${_boqCurrentProjectId}/billing/phases/${_boqPhase2.id}`,{ method:'DELETE' });
     if(!res.ok) throw new Error(await res.text());
@@ -16856,6 +16957,12 @@ function pqLoad() {
       if (_pqCurrent) {
         var still = _pqQuotes.find(function(q) { return q.id === _pqCurrent.id; });
         if (still) { var sel = document.getElementById('pq-quote-select'); if (sel) sel.value = still.id; }
+      } else {
+        // Restore last selected quote from localStorage
+        var lastId = parseInt(localStorage.getItem('pq_last_id') || '0');
+        if (lastId && _pqQuotes.find(function(q) { return q.id === lastId; })) {
+          pqOpenQuote(lastId);
+        }
       }
     }).catch(() => {});
   fetch('/api/price-quotes/frequent', { credentials: 'include' })
@@ -16874,23 +16981,28 @@ function pqRenderDropdown() {
     }).join('');
 }
 
-function pqOpenQuote(id) {
+async function pqOpenQuote(id) {
   if (!id) {
     _pqCurrent = null;
+    localStorage.removeItem('pq_last_id');
     document.getElementById('pq-empty-state').style.display = '';
     document.getElementById('pq-editor').style.display = 'none';
     return;
   }
-  if (_pqDirty && !confirm('יש שינויים שלא נשמרו. להמשיך?')) {
-    // Revert select to current
-    var sel = document.getElementById('pq-quote-select');
-    if (sel && _pqCurrent) sel.value = _pqCurrent.id;
-    return;
+  if (_pqDirty) {
+    var ok = await _confirm('יש שינויים שלא נשמרו. להמשיך?',
+      { title: 'מעבר הצעה', ok: 'המשך', cancel: 'ביטול', type: 'warn' });
+    if (!ok) {
+      var sel = document.getElementById('pq-quote-select');
+      if (sel && _pqCurrent) sel.value = _pqCurrent.id;
+      return;
+    }
   }
   fetch('/api/price-quotes/' + id, { credentials: 'include' })
     .then(r => r.json()).then(data => {
       _pqCurrent = data;
       _pqDirty = false;
+      localStorage.setItem('pq_last_id', String(data.id));
       pqShowEditor();
     }).catch(() => showToast('שגיאה בטעינת הצעה', 'error'));
 }
@@ -16898,10 +17010,23 @@ function pqOpenQuote(id) {
 function pqShowEditor() {
   document.getElementById('pq-empty-state').style.display = 'none';
   document.getElementById('pq-editor').style.display = 'flex';
-  document.getElementById('pq-name-inp').value   = _pqCurrent.name || '';
-  document.getElementById('pq-client-inp').value = _pqCurrent.client_name || '';
-  document.getElementById('pq-idx-inp').value    = _pqCurrent.index_factor || 1;
+  document.getElementById('pq-name-inp').value      = _pqCurrent.name || '';
+  document.getElementById('pq-client-inp').value    = _pqCurrent.client_name || '';
+  document.getElementById('pq-idx-inp').value       = _pqCurrent.index_factor || 1;
+  document.getElementById('pq-recipient-inp').value = _pqCurrent.recipient || '';
+  document.getElementById('pq-attn-inp').value      = _pqCurrent.attention_to || '';
+  document.getElementById('pq-subject-inp').value   = _pqCurrent.subject_line || '';
+  var ind = document.getElementById('pq-save-ind');
+  if (ind) { ind.textContent = ''; }
+  if (_pqSaveTimer) { clearTimeout(_pqSaveTimer); _pqSaveTimer = null; }
   pqRenderItems();
+}
+
+function pqHighlight(text, term) {
+  var escaped = _esc(text || '');
+  if (!term) return escaped;
+  var safe = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return escaped.replace(new RegExp('(' + safe + ')', 'gi'), '<mark class="pq-hl">$1</mark>');
 }
 
 function pqRenderItems() {
@@ -16913,93 +17038,516 @@ function pqRenderItems() {
   var grandTotal = 0;
   var rows = [];
 
+  var pendingSec = null;  // deferred section row — only flush when first child item appears
+
   items.forEach(function(it, i) {
-    if (search) {
-      var haystack = ((it.description || '') + ' ' + (it.item_number || '')).toLowerCase();
-      if (!it.is_section && haystack.indexOf(search) === -1) return;
-    }
     var isHot  = !it.is_section && _pqFrequent[it.item_number] >= 3;
     var hotBadge = isHot ? '<span class="pq-hot-badge" title="סעיף בשימוש תדיר">🔥</span>' : '';
 
     if (it.is_section) {
-      rows.push('<tr class="pq-section-row">' +
-        '<td></td>' +
+      pendingSec = '<tr id="pq-sec-' + i + '" class="pq-section-row">' +
+        '<td style="text-align:center"><button onclick="pqSelectSection(' + i + ')" title="סמן/בטל כל סעיפי הפרק" style="border:none;background:none;cursor:pointer;font-size:.85rem;color:#1e3a5f;padding:0;line-height:1">☑</button></td>' +
         '<td style="font-size:.72rem">' + _esc(it.item_number || '') + '</td>' +
-        '<td colspan="7" style="direction:rtl;unicode-bidi:isolate">' + hotBadge + _esc(it.description) + '</td>' +
-        '</tr>');
+        '<td colspan="8" style="direction:rtl;unicode-bidi:isolate">' + hotBadge + pqHighlight(it.description, search) + '</td>' +
+        '</tr>';
       return;
     }
 
+    if (search) {
+      var haystack = ((it.description || '') + ' ' + (it.item_number || '')).toLowerCase();
+      if (haystack.indexOf(search) === -1) return;
+    }
+
+    if (pendingSec) { rows.push(pendingSec); pendingSec = null; }
+
     var idxPrice = (it.unit_price || 0) * idxFactor;
-    var lineTotal = it.is_included ? idxPrice * (it.quantity || 1) : 0;
+    var lineTotal = idxPrice * (it.quantity ?? 0);
     if (it.is_included) grandTotal += lineTotal;
 
     var trClass = it.is_included ? '' : 'pq-excluded';
     var fmtILS = function(n) { return n > 0 ? '₪' + n.toLocaleString('he-IL', { maximumFractionDigits: 2 }) : '—'; };
+    var lineTotalStyle = it.is_included ? 'text-align:right;font-weight:600' : 'text-align:right;font-weight:600;color:#9ca3af';
 
     rows.push('<tr class="' + trClass + '" data-idx="' + i + '">' +
       '<td style="text-align:center"><input type="checkbox"' + (it.is_included ? ' checked' : '') +
         ' onchange="pqToggleItem(' + i + ',this.checked)"></td>' +
       '<td style="font-size:.7rem;color:#64748b">' + _esc(it.item_number || '') + '</td>' +
-      '<td style="direction:rtl;unicode-bidi:isolate;white-space:pre-wrap;word-break:break-word;max-width:320px">' + hotBadge + _esc(it.description) + '</td>' +
+      '<td style="direction:rtl;unicode-bidi:isolate;white-space:pre-wrap;word-break:break-word;max-width:320px">' + hotBadge + pqHighlight(it.description, search) + '</td>' +
       '<td style="text-align:center;color:#64748b">' + _esc(it.unit || '') + '</td>' +
-      '<td><input type="number" class="pq-qty-input" value="' + (it.quantity || 1) +
-        '" min="0" step="0.01" onchange="pqUpdateQty(' + i + ',this.value)"></td>' +
+      '<td style="white-space:nowrap"><input type="number" class="pq-qty-input" value="' + (it.quantity ?? 0) +
+        '" min="0" step="1" onchange="pqUpdateQty(' + i + ',this.value)">' +
+        '<button onclick="pqUpdateQty(' + i + ',0)" title="אפס כמות" style="margin-right:2px;border:1.5px solid #fca5a5;background:#fff5f5;border-radius:4px;padding:1px 5px;font-size:.75rem;cursor:pointer;line-height:1;color:#dc2626;vertical-align:middle">✕</button></td>' +
       '<td style="text-align:right;color:#374151">' + fmtILS(it.unit_price || 0) + '</td>' +
-      '<td style="text-align:right;background:#fffde7;font-weight:600;color:#92400e">' + fmtILS(idxPrice) + '</td>' +
-      '<td style="text-align:right;font-weight:600">' + (it.is_included ? fmtILS(lineTotal) : '<span style="color:#9ca3af">—</span>') + '</td>' +
+      '<td style="text-align:center;background:#fffde7;font-weight:600;color:#92400e">' + fmtILS(idxPrice) + '</td>' +
+      '<td style="' + lineTotalStyle + '">' + fmtILS(lineTotal) + '</td>' +
       '<td><input type="text" class="pq-notes-input" value="' + _esc(it.notes || '') +
         '" placeholder="הערה..." onchange="pqUpdateNotes(' + i + ',this.value)"></td>' +
+      '<td><input type="text" class="pq-notes-input" value="' + _esc([it.manufacturer, it.model].filter(Boolean).join(' / ') || '') +
+        '" placeholder="יצרן / דגם..." onchange="pqUpdateMfrModel(' + i + ',this.value)"></td>' +
       '</tr>');
   });
 
   tbody.innerHTML = rows.join('');
-  var gtEl = document.getElementById('pq-grand-total');
-  if (gtEl) gtEl.textContent = grandTotal > 0 ? '₪' + Math.round(grandTotal).toLocaleString('he-IL') : '—';
+  pqUpdateGrandTotal();
+  pqToggleIdxColumn(idxFactor);
+
+  // Search count badge
+  var countEl = document.getElementById('pq-search-count');
+  if (countEl) {
+    if (search) {
+      var matchCount = rows.filter(function(r) { return r.indexOf('pq-section-row') === -1; }).length;
+      countEl.textContent = matchCount + ' תוצאות';
+      countEl.style.display = matchCount > 0 ? '' : 'none';
+    } else {
+      countEl.style.display = 'none';
+    }
+  }
+
+  // Scroll to top when search term changes
+  if (search) {
+    var wrapEl = document.querySelector('.pq-table-wrap');
+    if (wrapEl) wrapEl.scrollTop = 0;
+  }
+
+  // Populate section jump dropdown
+  var jumpEl = document.getElementById('pq-sec-jump');
+  if (jumpEl) {
+    if (search) {
+      jumpEl.style.display = 'none';
+    } else {
+      var opts = ['<option value="">⬇ קפוץ לפרק...</option>'];
+      var secCount = 0;
+      items.forEach(function(it, i) {
+        if (!it.is_section) return;
+        if (/^סך[\s ]|^סהכ|^סה"כ[\s ]|^סיכום/i.test((it.description || '').trim())) return;
+        secCount++;
+        var label = (it.item_number ? it.item_number + ' — ' : '') +
+          (it.description ? it.description.substring(0, 36) + (it.description.length > 36 ? '…' : '') : '');
+        opts.push('<option value="' + i + '">' + _esc(label) + '</option>');
+      });
+      if (secCount > 0) {
+        jumpEl.innerHTML = opts.join('');
+        jumpEl.style.display = '';
+      } else {
+        jumpEl.style.display = 'none';
+      }
+    }
+  }
 }
 
+function pqJumpToSection(sel) {
+  var idx = parseInt(sel.value);
+  if (!isNaN(idx)) {
+    pqScrollToSection(idx);
+    setTimeout(function() { sel.value = ''; }, 400);
+  }
+}
+
+function pqScrollToSection(idx) {
+  var row = document.getElementById('pq-sec-' + idx);
+  if (!row) return;
+  var wrap = row.closest('.pq-table-wrap');
+  if (!wrap) { row.scrollIntoView({ block: 'start' }); return; }
+  var thead = wrap.querySelector('thead');
+  var theadH = thead ? thead.getBoundingClientRect().height : 0;
+  var delta = row.getBoundingClientRect().top - wrap.getBoundingClientRect().top - theadH;
+  wrap.scrollTop += delta;
+}
+
+function pqClosePreview() {
+  var ov = document.getElementById('pq-preview-overlay');
+  if (ov) ov.classList.remove('open');
+}
+
+function pqPrint() {
+  var sheet = document.getElementById('pq-preview-sheet');
+  if (!sheet) return;
+  // Clone the sheet without the bottom toolbar
+  var clone = sheet.cloneNode(true);
+  var tb = clone.querySelector('.pq-preview-toolbar');
+  if (tb) tb.remove();
+
+  // Extract relevant CSS from the page (pq-preview-* rules)
+  var css = '';
+  try {
+    Array.from(document.styleSheets).forEach(function(ss) {
+      try {
+        Array.from(ss.cssRules || []).forEach(function(r) {
+          if (/pq-preview|pq-btn|pv-sec|pv-sub|pv-grand/.test(r.cssText)) css += r.cssText + '\n';
+        });
+      } catch(e) {}
+    });
+  } catch(e) {}
+
+  var w = window.open('', '_blank', 'width=900,height=700');
+  w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8">' +
+    '<title>הצעת מחיר</title>' +
+    '<style>' +
+      '@page{size:A4 portrait;margin:12mm}' +
+      'body{margin:0;padding:0;font-family:"Segoe UI",Arial,sans-serif;direction:rtl;background:#fff;font-size:8pt}' +
+      css +
+      '.pq-preview-sheet{border-radius:0;box-shadow:none;width:100%}' +
+      '.pq-preview-hdr{-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:10px 14px}' +
+      '.pq-preview-co-name{font-size:10pt!important}' +
+      '.pq-preview-co-addr{font-size:7pt!important}' +
+      '.pq-preview-logo{width:50px!important;height:36px!important}' +
+      '.pq-preview-rainbow{-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.pq-preview-body{padding:8px 14px 14px}' +
+      '.pq-preview-to{font-size:7.5pt!important;padding:5px 8px}' +
+      '.pq-preview-subject{font-size:8.5pt!important;margin-bottom:4px}' +
+      '.pq-preview-intro{font-size:7pt!important;margin-bottom:10px}' +
+      '.pq-preview-tbl{font-size:7pt!important;width:100%;table-layout:auto;border-collapse:collapse}' +
+      '.pq-preview-tbl th{padding:4px 4px!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;white-space:nowrap}' +
+      '.pq-preview-tbl td{padding:3px 4px!important}' +
+      /* תיאור — absorbs remaining space, wraps freely */
+      '.pq-preview-tbl th:nth-child(2),.pq-preview-tbl td:nth-child(2){max-width:200px;word-break:break-word}' +
+      /* יצרן/דגם — wraps on slash */
+      '.pq-preview-tbl th:nth-child(9),.pq-preview-tbl td:nth-child(9){max-width:90px;word-break:break-all}' +
+      /* numeric cols — never wrap */
+      '.pq-preview-tbl th:nth-child(1),.pq-preview-tbl td:nth-child(1){white-space:nowrap}' +
+      '.pq-preview-tbl th:nth-child(3),.pq-preview-tbl td:nth-child(3){white-space:nowrap;text-align:center}' +
+      '.pq-preview-tbl th:nth-child(4),.pq-preview-tbl td:nth-child(4){white-space:nowrap;text-align:center}' +
+      '.pq-preview-tbl th:nth-child(5),.pq-preview-tbl td:nth-child(5){white-space:nowrap;text-align:center}' +
+      '.pq-preview-tbl th:nth-child(6),.pq-preview-tbl td:nth-child(6){white-space:nowrap;text-align:center}' +
+      '.pq-preview-tbl th:nth-child(7),.pq-preview-tbl td:nth-child(7){white-space:nowrap;text-align:center;font-weight:700}' +
+      '.pv-sec td,.pv-subtotal td,.pv-grand td{-webkit-print-color-adjust:exact;print-color-adjust:exact;white-space:nowrap}' +
+      /* VAT rows use inline background — force print with color */
+      '.pq-preview-tbl tr[style*="background"]{-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.pq-preview-tbl tr[style*="background"] td{-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.pq-preview-terms{font-size:6.5pt!important}' +
+      /* hide הערות column — class-based so it works whether or not ×מדד is shown */
+      '.pv-notes-col{display:none!important}' +
+    '</style>' +
+    '</head><body>' + clone.outerHTML +
+    '<script>window.onload=function(){window.print();}<\/script>' +
+    '</body></html>');
+  w.document.close();
+}
+
+function pqPreview() {
+  if (!_pqCurrent) return;
+  var q     = _pqCurrent;
+  var items = q.items || [];
+  var idx   = parseFloat(document.getElementById('pq-idx-inp').value) || 1;
+  var today = new Date().toLocaleDateString('he-IL', { year:'numeric', month:'long', day:'numeric' });
+
+  var fmtILS = function(n) {
+    if (!n || n === 0) return '—';
+    return '₪' + n.toLocaleString('he-IL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+
+  // Build recipient block
+  var toLines = [];
+  if (q.recipient)    toLines.push('<strong>לכבוד:</strong> ' + _esc(q.recipient));
+  if (q.client_name)  toLines.push('<strong>עבור חברת:</strong> ' + _esc(q.client_name));
+  if (q.attention_to) toLines.push('<strong>לידי:</strong> ' + _esc(q.attention_to));
+
+  var hasIdx = Math.abs(idx - 1) > 0.0001;   // true when idx column is shown
+  var labelCols = hasIdx ? 6 : 5;             // cols before סה"כ
+
+  // Build table rows
+  var tableRows = '';
+  var grandTotal = 0;
+  var sectionTotal = 0;
+  var currentSec = null;
+
+  var flushSec = function() {
+    if (currentSec && sectionTotal > 0) {
+      var secLabel = 'סה"כ פרק' +
+        (currentSec.item_number ? ' ' + _esc(currentSec.item_number) : '') +
+        (currentSec.description  ? ': ' + _esc(currentSec.description.substring(0,40))  : '');
+      tableRows += '<tr class="pv-subtotal">' +
+        '<td colspan="' + labelCols + '" style="text-align:right">' + secLabel + '</td>' +
+        '<td style="text-align:center;font-weight:700">' + fmtILS(sectionTotal) + '</td>' +
+        '<td colspan="2"></td></tr>';
+      sectionTotal = 0;
+    }
+  };
+
+  var pendingSecRow = '';  // deferred until we know the section has visible items
+
+  items.forEach(function(it) {
+    if (it.is_section) {
+      flushSec();
+      currentSec = it;
+      // don't emit yet — wait for the first real item under this section
+      pendingSecRow = '<tr class="pv-sec">' +
+        '<td style="font-size:.7rem;text-align:center">' + _esc(it.item_number || '') + '</td>' +
+        '<td colspan="8" style="direction:rtl">' + _esc(it.description || '') + '</td></tr>';
+      return;
+    }
+    // Only show included items with a real quantity
+    if (!it.is_included || !(it.quantity > 0)) return;
+    // Flush deferred section header now that we have a real item
+    if (pendingSecRow) { tableRows += pendingSecRow; pendingSecRow = ''; }
+    var idxPrice  = (it.unit_price  || 0) * idx;
+    var lineTotal = idxPrice * it.quantity;
+    grandTotal += lineTotal; sectionTotal += lineTotal;
+    var mfr = [it.manufacturer, it.model].filter(Boolean).join(' / ');
+    tableRows += '<tr>' +
+      '<td style="text-align:center;font-size:.7rem;color:#64748b">' + _esc(it.item_number || '') + '</td>' +
+      '<td style="direction:rtl;white-space:pre-wrap;max-width:260px">' + _esc(it.description || '') + '</td>' +
+      '<td style="text-align:center">' + _esc(it.unit || '') + '</td>' +
+      '<td style="text-align:center">' + it.quantity + '</td>' +
+      '<td style="text-align:center">' + fmtILS(it.unit_price || 0) + '</td>' +
+      (hasIdx ? '<td style="text-align:center">' + fmtILS(idxPrice) + '</td>' : '') +
+      '<td style="text-align:center;font-weight:600">' + fmtILS(lineTotal) + '</td>' +
+      '<td class="pv-notes-col" style="font-size:.7rem;color:#475569">' + _esc(it.notes || '') + '</td>' +
+      '<td style="font-size:.7rem;color:#475569">' + _esc(mfr) + '</td></tr>';
+  });
+  flushSec();
+
+  // Grand total + VAT rows
+  var vat = grandTotal * 0.18;
+  var inclTotal = grandTotal * 1.18;
+  tableRows += '<tr class="pv-grand">' +
+    '<td colspan="' + labelCols + '" style="text-align:right;font-size:.8rem;color:#475569">סה"כ לפני מע"מ</td>' +
+    '<td style="text-align:center;font-weight:700">' + fmtILS(grandTotal) + '</td>' +
+    '<td colspan="2"></td></tr>' +
+    '<tr style="background:#fffbeb">' +
+    '<td colspan="' + labelCols + '" style="text-align:right;font-size:.75rem;color:#b45309">מע"מ 18%</td>' +
+    '<td style="text-align:center;font-size:.75rem;color:#b45309;font-weight:600">' + fmtILS(vat) + '</td>' +
+    '<td colspan="2"></td></tr>' +
+    '<tr style="background:#fef3c7;border-top:2px solid #f59e0b">' +
+    '<td colspan="' + labelCols + '" style="text-align:right;font-size:.85rem;font-weight:700;color:#1e3a5f">סה"כ כולל מע"מ</td>' +
+    '<td style="text-align:center;font-size:.9rem;font-weight:700;color:#1e3a5f">' + fmtILS(inclTotal) + '</td>' +
+    '<td colspan="2"></td></tr>';
+
+  var colIdx = hasIdx ? '<th style="min-width:80px">× מדד</th>' : '';
+
+  var html =
+    '<div class="pq-preview-hdr">' +
+      '<img class="pq-preview-logo" src="/logo.png" onerror="this.style.display=\'none\'" alt="">' +
+      '<div style="flex:1">' +
+        '<p class="pq-preview-co-name">אפקון בקרה ואוטומציה בע"מ</p>' +
+        '<p class="pq-preview-co-addr">א.ת. גולה ת.ד. 4710, פתח-תקוה&nbsp;&nbsp;|&nbsp;&nbsp;טל\': 073-2001810&nbsp;&nbsp;|&nbsp;&nbsp;תאריך: ' + today + '</p>' +
+      '</div>' +
+    '</div>' +
+    '<div class="pq-preview-rainbow"></div>' +
+    '<div class="pq-preview-body">' +
+      (toLines.length ? '<div class="pq-preview-to">' + toLines.join('<br>') + '</div>' : '') +
+      (q.subject_line ? '<div class="pq-preview-subject">הנדון: ' + _esc(q.subject_line) + '</div>' : '') +
+      '<div class="pq-preview-intro">להלן הצעתנו לאספקה והתקנה כמפורט להלן:</div>' +
+      '<table class="pq-preview-tbl">' +
+        '<thead><tr>' +
+          '<th style="min-width:52px">מס׳</th>' +
+          '<th style="min-width:200px">תיאור</th>' +
+          '<th style="min-width:44px">יח׳</th>' +
+          '<th style="min-width:52px">כמות</th>' +
+          '<th style="min-width:80px">מחיר יחידה</th>' +
+          colIdx +
+          '<th style="min-width:88px">סה"כ</th>' +
+          '<th class="pv-notes-col" style="min-width:100px">הערות</th>' +
+          '<th style="min-width:100px">יצרן / דגם</th>' +
+        '</tr></thead>' +
+        '<tbody>' + tableRows + '</tbody>' +
+      '</table>' +
+      '<div class="pq-preview-terms">' +
+        '<strong>תנאי תשלום ואחריות:</strong><br>' +
+        '1. העבודה תבוצע בשעות העבודה המקובלות: 08:00–17:00 בימים א–ה.<br>' +
+        '2. הצעתנו אינה כוללת מתקני הרמה ועבודות בינוי שונות.<br>' +
+        '3. אחריות לציוד: שנה אחת מיום אספקה, כולל ביקורי שירות.<br>' +
+        '4. תוקף הצעה: 30 יום מתאריך ההצעה.<br>' +
+        '5. תנאי תשלום: 30 יום מקבלת חשבונית.' +
+      '</div>' +
+    '</div>' +
+    '<div class="pq-preview-toolbar">' +
+      '<button class="pq-btn pq-btn-ghost" onclick="pqClosePreview()">✕ סגור</button>' +
+      '<div style="display:flex;gap:6px">' +
+        '<button class="pq-btn pq-btn-success" onclick="pqPrint()">🖨 הדפס</button>' +
+        '<button class="pq-btn pq-btn-green" onclick="pqClosePreview();pqExportXlsx()">⬇ ייצא Excel</button>' +
+      '</div>' +
+    '</div>';
+
+  document.getElementById('pq-preview-sheet').innerHTML = html;
+  document.getElementById('pq-preview-overlay').classList.add('open');
+}
+
+// ── Lightweight helpers ────────────────────────────────────────────────────
+var _pqSaveTimer = null;
+function pqMarkDirty() {
+  _pqDirty = true;
+  var ind = document.getElementById('pq-save-ind');
+  if (ind) { ind.textContent = '● שינויים לא שמורים'; ind.style.color = '#f59e0b'; }
+  if (_pqSaveTimer) clearTimeout(_pqSaveTimer);
+  _pqSaveTimer = setTimeout(function() { if (_pqDirty) pqSaveItems(); }, 2500);
+}
+
+function pqUpdateGrandTotal() {
+  if (!_pqCurrent) return;
+  var idxFactor = parseFloat((document.getElementById('pq-idx-inp') || {}).value) || 1;
+  var grand = 0, selCount = 0, totalCount = 0;
+  (_pqCurrent.items || []).forEach(function(it) {
+    if (it.is_section) return;
+    totalCount++;
+    if (it.is_included) { selCount++; grand += (it.unit_price || 0) * idxFactor * (it.quantity || 0); }
+  });
+  var fmt = function(n) { return '₪' + Math.round(n).toLocaleString('he-IL'); };
+  var el = function(id) { return document.getElementById(id); };
+  if (el('pq-grand-total')) el('pq-grand-total').textContent = grand > 0 ? fmt(grand) : '—';
+  if (el('pq-vat-total'))   el('pq-vat-total').textContent  = grand > 0 ? fmt(grand * 0.18) : '—';
+  if (el('pq-incl-total'))  el('pq-incl-total').textContent = grand > 0 ? fmt(grand * 1.18) : '—';
+  if (el('pq-sel-count'))   el('pq-sel-count').textContent  = selCount + '/' + totalCount;
+}
+
+function pqUpdateRowVisual(idx) {
+  if (!_pqCurrent) return;
+  var it = _pqCurrent.items[idx];
+  if (!it || it.is_section) return;
+  var row = document.querySelector('#pq-tbody tr[data-idx="' + idx + '"]');
+  if (!row) return;
+  var idxFactor = parseFloat((document.getElementById('pq-idx-inp') || {}).value) || 1;
+  var lineTotal = (it.unit_price || 0) * idxFactor * (it.quantity || 0);
+  if (it.is_included) row.classList.remove('pq-excluded'); else row.classList.add('pq-excluded');
+  var cells = row.querySelectorAll('td');
+  // cells[0]=✓  [1]=מס׳  [2]=תיאור  [3]=יח׳  [4]=כמות  [5]=מחיר  [6]=×מדד  [7]=סה"כ
+  var cb = cells[0] && cells[0].querySelector('input[type=checkbox]');
+  if (cb) cb.checked = !!it.is_included;
+  var qtyInp = cells[4] && cells[4].querySelector('input[type=number]');
+  if (qtyInp && parseFloat(qtyInp.value) !== (it.quantity || 0)) qtyInp.value = it.quantity || 0;
+  if (cells[7]) {
+    cells[7].textContent = (it.is_included && lineTotal > 0)
+      ? '₪' + lineTotal.toLocaleString('he-IL', { maximumFractionDigits: 2 }) : '—';
+    cells[7].style.color = it.is_included ? '' : '#9ca3af';
+  }
+}
+
+function pqToggleIdxColumn(idxFactor) {
+  var hide = Math.abs((idxFactor || 1) - 1) < 0.0001;
+  var th = document.getElementById('pq-idx-th');
+  if (th) th.style.display = hide ? 'none' : '';
+  document.querySelectorAll('#pq-tbody tr td:nth-child(7)').forEach(function(td) {
+    td.style.display = hide ? 'none' : '';
+  });
+}
+
+// ── Core item mutation functions ───────────────────────────────────────────
 function pqToggleItem(idx, checked) {
   if (!_pqCurrent || !_pqCurrent.items[idx]) return;
   _pqCurrent.items[idx].is_included = checked ? 1 : 0;
-  _pqDirty = true;
-  pqRenderItems();
+  pqUpdateRowVisual(idx);
+  pqUpdateGrandTotal();
+  pqMarkDirty();
 }
 
 function pqUpdateQty(idx, val) {
   if (!_pqCurrent || !_pqCurrent.items[idx]) return;
-  _pqCurrent.items[idx].quantity = parseFloat(val) || 0;
-  _pqDirty = true;
-  pqRenderItems();
+  var qty = parseFloat(val) || 0;
+  _pqCurrent.items[idx].quantity = qty;
+  _pqCurrent.items[idx].is_included = qty > 0 ? 1 : 0;
+  pqUpdateRowVisual(idx);
+  pqUpdateGrandTotal();
+  pqMarkDirty();
 }
 
 function pqUpdateNotes(idx, val) {
   if (!_pqCurrent || !_pqCurrent.items[idx]) return;
   _pqCurrent.items[idx].notes = val;
-  _pqDirty = true;
+  pqMarkDirty();
+}
+
+function pqUpdateMfrModel(idx, val) {
+  if (!_pqCurrent || !_pqCurrent.items[idx]) return;
+  var parts = val.split('/').map(function(s) { return s.trim(); });
+  _pqCurrent.items[idx].manufacturer = parts[0] || null;
+  _pqCurrent.items[idx].model = parts[1] || null;
+  pqMarkDirty();
 }
 
 function pqSelectAll(checked) {
   if (!_pqCurrent) return;
-  _pqCurrent.items.forEach(function(it) {
-    if (!it.is_section) it.is_included = checked ? 1 : 0;
-  });
-  _pqDirty = true;
+  _pqCurrent.items.forEach(function(it) { if (!it.is_section) it.is_included = checked ? 1 : 0; });
   pqRenderItems();
+  pqMarkDirty();
 }
+
+function pqSelectSection(sectionIdx) {
+  if (!_pqCurrent) return;
+  var items = _pqCurrent.items;
+  var secItems = [];
+  var inSec = false;
+  for (var i = 0; i < items.length; i++) {
+    if (i === sectionIdx) { inSec = true; continue; }
+    if (inSec) { if (items[i].is_section) break; secItems.push(i); }
+  }
+  var allOn = secItems.every(function(i) { return items[i].is_included; });
+  secItems.forEach(function(i) { items[i].is_included = allOn ? 0 : 1; });
+  pqRenderItems();
+  pqMarkDirty();
+}
+
+async function pqDuplicateQuote() {
+  if (!_pqCurrent) return;
+  var newName = _pqCurrent.name + ' — עותק';
+  var resp = await fetch('/api/price-quotes', {
+    method: 'POST', credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: newName, indexFactor: _pqCurrent.index_factor || 1,
+      clientName: _pqCurrent.client_name || '', recipient: _pqCurrent.recipient || '',
+      attentionTo: _pqCurrent.attention_to || '', subjectLine: _pqCurrent.subject_line || '' })
+  }).then(function(r) { return r.json(); });
+  if (!resp.id) { showToast('שגיאה בשכפול', 'error'); return; }
+  await fetch('/api/price-quotes/' + resp.id + '/items', {
+    method: 'PUT', credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ items: _pqCurrent.items.map(function(it) { return {
+      boqItemId: it.boq_item_id || null, itemNumber: it.item_number || null,
+      description: it.description || '', unit: it.unit || null,
+      quantity: it.quantity || 0, unitPrice: it.unit_price || 0,
+      currency: it.currency || 'ILS', isSection: it.is_section ? 1 : 0,
+      isIncluded: it.is_included ? 1 : 0, notes: it.notes || '',
+      manufacturer: it.manufacturer || null, model: it.model || null,
+    }; }) })
+  });
+  showToast('ההצעה שוכפלה', 'success');
+  pqLoad();
+  setTimeout(function() { pqOpenQuote(resp.id); }, 350);
+}
+
+function pqToggleSearchClear(inp) {
+  var btn = document.getElementById('pq-search-clear');
+  if (btn) btn.style.display = inp.value ? '' : 'none';
+}
+
+// Ctrl+S shortcut + Enter-key qty navigation
+document.addEventListener('keydown', function(e) {
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+    var pqView = document.getElementById('pricequote-view');
+    if (pqView && pqView.style.display !== 'none' && _pqCurrent) {
+      e.preventDefault();
+      pqSaveItems();
+    }
+  }
+  // Enter in qty input → move to next row's qty
+  if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('pq-qty-input')) {
+    e.preventDefault();
+    var all = Array.from(document.querySelectorAll('#pq-tbody .pq-qty-input'));
+    var i = all.indexOf(e.target);
+    if (i >= 0 && i < all.length - 1) { all[i + 1].focus(); all[i + 1].select(); }
+  }
+});
 
 function pqSaveMeta() {
   if (!_pqCurrent) return;
-  var name   = document.getElementById('pq-name-inp').value.trim();
-  var client = document.getElementById('pq-client-inp').value.trim();
-  var idx    = parseFloat(document.getElementById('pq-idx-inp').value) || 1;
+  var name      = document.getElementById('pq-name-inp').value.trim();
+  var client    = document.getElementById('pq-client-inp').value.trim();
+  var idx       = parseFloat(document.getElementById('pq-idx-inp').value) || 1;
+  var recipient = document.getElementById('pq-recipient-inp').value.trim();
+  var attn      = document.getElementById('pq-attn-inp').value.trim();
+  var subject   = document.getElementById('pq-subject-inp').value.trim();
   if (!name) return;
   fetch('/api/price-quotes/' + _pqCurrent.id, {
     method: 'PUT', credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: name, clientName: client, indexFactor: idx, status: _pqCurrent.status, notes: _pqCurrent.notes })
+    body: JSON.stringify({ name: name, clientName: client, recipient: recipient,
+      attentionTo: attn, subjectLine: subject,
+      indexFactor: idx, status: _pqCurrent.status, notes: _pqCurrent.notes })
   }).then(() => {
-    _pqCurrent.name = name;
-    _pqCurrent.client_name = client;
+    _pqCurrent.name         = name;
+    _pqCurrent.client_name  = client;
+    _pqCurrent.recipient    = recipient;
+    _pqCurrent.attention_to = attn;
+    _pqCurrent.subject_line = subject;
     _pqCurrent.index_factor = idx;
     pqRenderDropdown();
   });
@@ -17029,14 +17577,16 @@ function pqSaveItems() {
     })})
   }).then(r => r.json()).then(() => {
     _pqDirty = false;
+    var ind = document.getElementById('pq-save-ind');
+    if (ind) { ind.textContent = '✓ נשמר'; ind.style.color = '#10b981'; }
     showToast('ההצעה נשמרה', 'success');
     pqLoad();
-  }).catch(() => showToast('שגיאה בשמירה', 'error'));
+  }).catch(() => { showToast('שגיאה בשמירה', 'error'); });
 }
 
-function pqDeleteQuote() {
+async function pqDeleteQuote() {
   if (!_pqCurrent) return;
-  if (!confirm('למחוק את ההצעה "' + _pqCurrent.name + '"?')) return;
+  if (!await _confirm('למחוק את ההצעה "' + _pqCurrent.name + '"?', {title:'מחיקת הצעה', ok:'מחק', type:'delete'})) return;
   fetch('/api/price-quotes/' + _pqCurrent.id, { method: 'DELETE', credentials: 'include' })
     .then(() => {
       _pqCurrent = null;
@@ -17097,6 +17647,40 @@ function _pqOpenBoqModal(mode) {
 function pqNewFromBoq()    { _pqOpenBoqModal('new'); }
 function pqImportFromBoq() { _pqOpenBoqModal('import'); }
 
+async function pqTriggerImport() {
+  if (!_pqCurrent) return;
+  const count = (_pqCurrent.items || []).filter(i => !i.is_section).length;
+  if (count > 0) {
+    const ok = await _confirm(
+      'ייבוא יחליף את כל ' + count + ' הסעיפים הקיימים בהצעה זו.',
+      { title: 'ייבוא מחדש מ-Excel', ok: 'ייבא מחדש', cancel: 'ביטול', type: 'warn' }
+    );
+    if (!ok) return;
+  }
+  document.getElementById('pq-xlsx-input').click();
+}
+
+async function pqClearItems() {
+  if (!_pqCurrent) return;
+  const count = (_pqCurrent.items || []).filter(i => !i.is_section).length;
+  if (!count) { showToast('אין סעיפים לניקוי', 'info'); return; }
+  const ok = await _confirm(
+    'למחוק את כל ' + count + ' הסעיפים מהצעה זו?',
+    { title: 'ניקוי סעיפים', ok: 'נקה הכל', type: 'delete' }
+  );
+  if (!ok) return;
+  fetch('/api/price-quotes/' + _pqCurrent.id + '/items', {
+    method: 'PUT', credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ items: [] })
+  }).then(r => r.json()).then(() => {
+    _pqCurrent.items = [];
+    _pqDirty = false;
+    pqRenderItems();
+    showToast('הסעיפים נוקו', 'success');
+  }).catch(() => showToast('שגיאה בניקוי', 'error'));
+}
+
 function pqImportXlsx(input) {
   if (!_pqCurrent || !input.files || !input.files[0]) return;
   var file = input.files[0];
@@ -17149,8 +17733,8 @@ function pqCreateFromBoq() {
 }
 
 // Called after BOQ xlsx import when server returns isSequential=true
-function pqOfferFromBoq(boqProjectId, boqProjectName) {
-  if (!confirm('כתב הכמויות "' + boqProjectName + '" מלא ורציף.\nליצור ממנו הצעת מחיר?')) return;
+async function pqOfferFromBoq(boqProjectId, boqProjectName) {
+  if (!await _confirm('כתב הכמויות "' + boqProjectName + '" מלא ורציף.\nליצור ממנו הצעת מחיר?', {title:'יצירת הצעת מחיר', ok:'צור הצעה'})) return;
   fetch('/api/price-quotes/from-boq/' + boqProjectId, {
     method: 'POST', credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
