@@ -1559,6 +1559,20 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 .pq-td-sec-desc{direction:rtl;unicode-bidi:isolate}
 .pq-sec-toggle-btn{border:none;background:none;cursor:pointer;font-size:.85rem;color:#1e3a5f;padding:0;line-height:1}
 .pq-sec-toggle-btn:hover{color:#2563eb}
+.cm-pl-picker-item{cursor:pointer;padding:4px 10px;border-radius:6px;background:#f8fafc;border:1px solid #e2e8f0;font-size:.78rem;display:flex;align-items:center;gap:6px;transition:background .1s}
+.cm-pl-picker-item:hover{background:#e0f2fe}
+.boq-billing-row{padding:10px 14px;border-bottom:1px solid #f1f5f9;cursor:pointer;display:flex;align-items:center;gap:10px;transition:background .12s}
+.boq-billing-row:hover{background:#f8faff}
+.boq-tmpl-del-btn{border:none;background:transparent;cursor:pointer;color:#ccc;font-size:.75rem;line-height:1;padding:2px 7px 2px 2px;transition:color .12s}
+.boq-tmpl-del-btn:hover{color:#e53e3e}
+.boq-drop-choice-btn{border:none;background:transparent;text-align:right;padding:5px 8px;font-size:.73rem;cursor:pointer;border-radius:6px;color:#1e3a5f;width:100%;transition:background .12s}
+.boq-drop-choice-btn:hover{background:#f1f5f9}
+.boq-cost-del-btn{border:none;background:none;cursor:pointer;color:#ccc;font-size:.8rem;transition:color .12s}
+.boq-cost-del-btn:hover{color:#e53e3e}
+.bq-rename-btn{border:none;background:transparent;color:#c7d2fe;cursor:pointer;font-size:.78rem;padding:3px 5px;flex-shrink:0;line-height:1;transition:color .12s}
+.bq-rename-btn:hover{color:#6366f1}
+.bq-viewer-close-btn{border:none;background:rgba(255,255,255,.15);border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:.9rem;color:#fff;flex-shrink:0;transition:background .15s}
+.bq-viewer-close-btn:hover{background:rgba(255,255,255,.28)}
 .pq-qty-reset{margin-right:2px;border:1.5px solid #fca5a5;background:#fff5f5;border-radius:4px;padding:1px 5px;font-size:.75rem;cursor:pointer;line-height:1;color:#dc2626;vertical-align:middle}
 .pq-qty-reset:hover{background:#fee2e2;border-color:#f87171}
 
@@ -7006,7 +7020,7 @@ function renderCmPlLink(item){
       const ep=getPlEffective(p);
       const k=_plKey(p.mfr,p.model);
       const isExact=cands.exact.includes(p);
-      return`<div onclick="_cmPlKey='${k}';renderCmPlLink()" style="cursor:pointer;padding:4px 10px;border-radius:6px;background:#f8fafc;border:1px solid #e2e8f0;font-size:.78rem;display:flex;align-items:center;gap:6px;transition:background .1s" onmouseover="this.style.background='#e0f2fe'" onmouseout="this.style.background='#f8fafc'">
+      return`<div onclick="_cmPlKey='${k}';renderCmPlLink()" class="cm-pl-picker-item">
         ${isExact?'<span style="color:#059669;font-size:.7rem">✓ מדויק</span>':'<span style="color:#94a3b8;font-size:.7rem">~דומה</span>'}
         <b>${_esc(p.mfr)} ${_esc(p.model)}</b>
         ${ep.price!=null?`<span style="color:#0d9488;margin-right:auto">${ep.price} ${ep.cur||''}</span>`:''}
@@ -14077,8 +14091,7 @@ function renderOrderPickerList(){
   });
   if(!orders.length){ list.innerHTML='<div style="padding:20px;text-align:center;color:#94a3b8">לא נמצאו הזמנות</div>'; return; }
   list.innerHTML = orders.slice(0,50).map(o=>`
-    <div onclick="boqBillingLinkOrder(${o.id})" style="padding:10px 14px;border-bottom:1px solid #f1f5f9;cursor:pointer;display:flex;align-items:center;gap:10px"
-      onmouseover="this.style.background='#f8faff'" onmouseout="this.style.background=''">
+    <div onclick="boqBillingLinkOrder(${o.id})" class="boq-billing-row">
       <div style="flex:1;min-width:0">
         <div style="font-weight:700;font-size:.85rem;color:#1e3a5f">${_esc(o.order_number||'—')}</div>
         <div style="font-size:.76rem;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${_esc(o.ordering_entity||'')}${o.project_name?' · '+_esc(o.project_name):''}</div>
@@ -14696,9 +14709,7 @@ function _boqRenderCostTmplBtns(){
       <button onclick="boqCostApplyTemplate(${t.id})"
         style="padding:4px 6px 4px 10px;border:none;background:transparent;cursor:pointer;color:var(--text);display:flex;align-items:center;gap:4px">${cityTag}${_esc(t.name)}</button>
       <button onclick="event.stopPropagation();boqCostDeleteTemplate(${t.id},'${t.name.replace(/'/g,"\\'")}')"
-        title="מחק תבנית"
-        style="padding:2px 7px 2px 2px;border:none;background:transparent;cursor:pointer;color:#ccc;font-size:.75rem;line-height:1"
-        onmouseover="this.style.color='#e53e3e'" onmouseout="this.style.color='#ccc'">✕</button>
+        title="מחק תבנית" class="boq-tmpl-del-btn">✕</button>
     </span>`;
   }).join('');
 }
@@ -14725,11 +14736,9 @@ function _boqShowDropChoice(x, y, tmplId, city){
   pop.style.cssText=`position:fixed;left:${x}px;top:${y-10}px;background:#fff;border:1.5px solid #e2e8f0;border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.14);z-index:9999;padding:5px;display:flex;flex-direction:column;gap:2px;min-width:140px;direction:rtl`;
   pop.innerHTML=`<div style="font-size:.66rem;color:#94a3b8;padding:2px 6px 4px;border-bottom:1px solid #f1f5f9;margin-bottom:2px">→ ${_esc(city)}</div>
     <button onclick="_boqMoveToCity(${tmplId},'${esc}');document.getElementById('boq-drop-choice').remove()"
-      style="border:none;background:transparent;text-align:right;padding:5px 8px;font-size:.73rem;cursor:pointer;border-radius:6px;color:#1e3a5f;width:100%"
-      onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='transparent'">↗ העבר לעיר זו</button>
+      class="boq-drop-choice-btn">↗ העבר לעיר זו</button>
     <button onclick="_boqDuplicateToCity(${tmplId},'${esc}');document.getElementById('boq-drop-choice').remove()"
-      style="border:none;background:transparent;text-align:right;padding:5px 8px;font-size:.73rem;cursor:pointer;border-radius:6px;color:#1e3a5f;width:100%"
-      onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='transparent'">⧉ שכפל לעיר זו</button>`;
+      class="boq-drop-choice-btn">⧉ שכפל לעיר זו</button>`;
   document.body.appendChild(pop);
   setTimeout(()=>{ document.addEventListener('click',function close(ev){ if(!pop.contains(ev.target)){pop.remove();document.removeEventListener('click',close);} }); },80);
 }
@@ -15075,8 +15084,7 @@ function _boqRenderCostRows(){
       </td>
       <td style="padding:4px 6px;text-align:right;color:#15803d;font-weight:600;font-size:.78rem;white-space:nowrap">${Math.round(total).toLocaleString('he-IL')}</td>
       <td style="padding:4px 2px;text-align:center">
-        <button onclick="boqCostDeleteRow(${i})" style="border:none;background:none;cursor:pointer;color:#ccc;font-size:.8rem"
-          onmouseover="this.style.color='#e53e3e'" onmouseout="this.style.color='#ccc'">✕</button>
+        <button onclick="boqCostDeleteRow(${i})" class="boq-cost-del-btn">✕</button>
       </td>
     </tr>`;
   }).join('');
@@ -15269,9 +15277,7 @@ function _bqRenderQuotesList(){
         </div>
         <!-- action buttons — never trigger the hover timer -->
         <button onclick="event.stopPropagation();bqRenameQuote(${q.id})" title="ערוך שם"
-          style="border:none;background:transparent;color:#c7d2fe;cursor:pointer;font-size:.78rem;padding:3px 5px;flex-shrink:0;line-height:1"
-          onmouseenter="clearTimeout(window._bqHT)"
-          onmouseover="this.style.color='#6366f1'" onmouseout="this.style.color='#c7d2fe'">✏</button>
+          class="bq-rename-btn" onmouseenter="clearTimeout(window._bqHT)">✏</button>
         <button onclick="event.stopPropagation();bqDeleteQuote(${q.id})" title="מחק הצעה"
           class="bq-list-del-btn" onmouseenter="clearTimeout(window._bqHT)">✕</button>
       </div>
@@ -15348,8 +15354,7 @@ function bqViewQuote(quoteId){
           <div style="font-size:.67rem;color:#93c5fd;margin-top:1px">${rows.length} שורות &nbsp;·&nbsp; ${headers.length} עמודות &nbsp;·&nbsp; <span style="direction:ltr;unicode-bidi:isolate">${_esc(q.filename||'')}</span></div>
         </div>
         <button onclick="document.getElementById('bq-viewer-modal').remove()"
-          style="border:none;background:rgba(255,255,255,.15);border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:.9rem;color:#fff;flex-shrink:0;transition:background .15s"
-          onmouseover="this.style.background='rgba(255,255,255,.28)'" onmouseout="this.style.background='rgba(255,255,255,.15)'">✕</button>
+          class="bq-viewer-close-btn">✕</button>
       </div>
 
       <div style="overflow:auto;flex:1">
