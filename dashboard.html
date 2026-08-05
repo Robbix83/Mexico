@@ -1495,7 +1495,17 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 .pq-hot-badge{display:inline-block;font-size:.7rem;margin-right:3px;vertical-align:middle;cursor:default}
 .pq-hl{background:#fde68a;border-radius:2px;padding:0 1px;font-weight:700}
 .pq-sec-badge{display:inline-block;font-size:.65rem;font-weight:500;color:#1e3a5f;background:#dbeafe;border-radius:3px;padding:0 5px;border:1px solid #bfdbfe;margin-right:8px;line-height:1.6;vertical-align:middle;float:left}
-.pq-empty-state{display:flex;align-items:center;justify-content:center;flex:1;color:#94a3b8;font-size:.9rem;flex-direction:column;gap:8px}
+.pq-empty-state{display:flex;align-items:center;justify-content:center;flex:1;color:#94a3b8;font-size:.9rem;flex-direction:column;gap:8px;padding:24px}
+.pq-es-icon{font-size:2.4rem;line-height:1}
+.pq-es-title{font-size:1rem;font-weight:700;color:#1e3a5f;margin:2px 0}
+.pq-es-hint{font-size:.78rem;color:#94a3b8;margin-bottom:8px}
+.pq-es-recent{display:flex;flex-direction:column;gap:5px;width:min(100%,380px);margin-bottom:10px;max-height:260px;overflow-y:auto}
+.pq-es-card{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;cursor:pointer;text-align:right;transition:border-color .15s,box-shadow .15s;width:100%}
+.pq-es-card:hover{border-color:#93c5fd;box-shadow:0 2px 8px rgba(59,130,246,.12);background:#f8fbff}
+.pq-es-card-body{flex:1;overflow:hidden;text-align:right}
+.pq-es-card-name{font-size:.82rem;font-weight:600;color:#1e3a5f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pq-es-card-client{font-size:.7rem;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pq-es-card-date{font-size:.67rem;color:#94a3b8;white-space:nowrap;flex-shrink:0}
 #pq-save-ind{transition:color .3s,opacity .2s}
 /* ── PQ table cell utility classes (replaces inline styles in pqRenderItems) ── */
 .pq-td-center{text-align:center}
@@ -3302,8 +3312,11 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 
     <!-- Empty state -->
     <div class="pq-empty-state" id="pq-empty-state">
-      <div style="font-size:2.5rem">💰</div>
-      <div>בחר הצעה מהתפריט או צור חדשה</div>
+      <div class="pq-es-icon">💰</div>
+      <div class="pq-es-title">הצעות מחיר</div>
+      <div class="pq-es-hint">לחץ על הצעה להמשך עריכה, או צור חדשה</div>
+      <div id="pq-es-recent" class="pq-es-recent"></div>
+      <button class="pq-btn pq-btn-primary" onclick="pqNewQuote()" style="font-size:.82rem">＋ הצעה חדשה</button>
     </div>
 
     <!-- Editor (shown when quote is open) -->
@@ -3340,15 +3353,15 @@ tr:hover .pl-row-ds-btn{opacity:.6}
       <div class="pq-meta-bar" style="background:#fafafa">
         <div class="pq-meta-field">
           <label>לכבוד:</label>
-          <input type="text" id="pq-recipient-inp" onchange="pqSaveMeta()" placeholder="שם הנמען">
+          <input type="text" id="pq-recipient-inp" oninput="pqMarkDirty()" onchange="pqSaveMeta()" placeholder="שם הנמען">
         </div>
         <div class="pq-meta-field">
           <label>לידי:</label>
-          <input type="text" id="pq-attn-inp" onchange="pqSaveMeta()" placeholder="גוף / איש קשר">
+          <input type="text" id="pq-attn-inp" oninput="pqMarkDirty()" onchange="pqSaveMeta()" placeholder="גוף / איש קשר">
         </div>
         <div class="pq-meta-field" style="flex:2">
           <label>הנדון:</label>
-          <input type="text" id="pq-subject-inp" onchange="pqSaveMeta()" placeholder="נושא ההצעה">
+          <input type="text" id="pq-subject-inp" oninput="pqMarkDirty()" onchange="pqSaveMeta()" placeholder="נושא ההצעה">
         </div>
       </div>
       <!-- Search + section jump row -->
@@ -16973,6 +16986,7 @@ function pqLoad() {
     .then(r => r.json()).then(data => {
       _pqQuotes = Array.isArray(data) ? data : [];
       pqRenderDropdown();
+      pqRenderEmptyState();
       // Re-open the current quote if still in list (refresh after save)
       if (_pqCurrent) {
         var still = _pqQuotes.find(function(q) { return q.id === _pqCurrent.id; });
@@ -16984,10 +16998,26 @@ function pqLoad() {
           pqOpenQuote(lastId);
         }
       }
-    }).catch(() => {});
+    }).catch(function() { showToast('שגיאה בטעינת רשימת הצעות', 'error'); });
   fetch('/api/price-quotes/frequent', { credentials: 'include' })
     .then(r => r.json()).then(d => { _pqFrequent = d || {}; })
     .catch(() => {});
+}
+
+function pqRenderEmptyState() {
+  var el = document.getElementById('pq-es-recent');
+  if (!el) return;
+  if (!_pqQuotes.length) { el.innerHTML = ''; return; }
+  el.innerHTML = _pqQuotes.slice(0, 8).map(function(q) {
+    var dt = q.updated_at ? new Date(q.updated_at).toLocaleDateString('he-IL') : '';
+    return '<button class="pq-es-card" onclick="pqOpenQuote(' + q.id + ')">' +
+      '<div class="pq-es-card-body">' +
+        '<div class="pq-es-card-name">' + _esc(q.name) + '</div>' +
+        (q.client_name ? '<div class="pq-es-card-client">' + _esc(q.client_name) + '</div>' : '') +
+      '</div>' +
+      (dt ? '<div class="pq-es-card-date">' + dt + '</div>' : '') +
+      '</button>';
+  }).join('');
 }
 
 function pqRenderDropdown() {
@@ -17007,6 +17037,7 @@ async function pqOpenQuote(id) {
     localStorage.removeItem('pq_last_id');
     document.getElementById('pq-empty-state').style.display = '';
     document.getElementById('pq-editor').style.display = 'none';
+    pqRenderEmptyState();
     return;
   }
   if (_pqDirty) {
@@ -17018,13 +17049,16 @@ async function pqOpenQuote(id) {
       return;
     }
   }
-  fetch('/api/price-quotes/' + id, { credentials: 'include' })
-    .then(r => r.json()).then(data => {
-      _pqCurrent = data;
-      _pqDirty = false;
-      localStorage.setItem('pq_last_id', String(data.id));
-      pqShowEditor();
-    }).catch(() => showToast('שגיאה בטעינת הצעה', 'error'));
+  try {
+    var r = await fetch('/api/price-quotes/' + id, { credentials: 'include' });
+    var data = await r.json();
+    _pqCurrent = data;
+    _pqDirty = false;
+    localStorage.setItem('pq_last_id', String(data.id));
+    pqShowEditor();
+  } catch (e) {
+    showToast('שגיאה בטעינת הצעה', 'error');
+  }
 }
 
 function pqShowEditor() {
@@ -17594,7 +17628,7 @@ function pqSaveMeta() {
     _pqCurrent.subject_line = subject;
     _pqCurrent.index_factor = idx;
     pqRenderDropdown();
-  });
+  }).catch(function() { showToast('שגיאה בשמירת פרטי הצעה', 'error'); });
 }
 
 function pqSaveItems() {
@@ -17623,7 +17657,11 @@ function pqSaveItems() {
     })})
   }).then(r => r.json()).then(() => {
     _pqDirty = false;
-    if (ind) { ind.textContent = '✓ נשמר'; ind.style.color = '#10b981'; }
+    if (ind) {
+      ind.textContent = '✓ נשמר';
+      ind.style.color = '#10b981';
+      setTimeout(function() { if (ind.textContent === '✓ נשמר') { ind.textContent = ''; } }, 3000);
+    }
     showToast('ההצעה נשמרה', 'success');
     pqLoad();
   }).catch(() => {
@@ -17642,7 +17680,7 @@ async function pqDeleteQuote() {
       document.getElementById('pq-empty-state').style.display = '';
       document.getElementById('pq-editor').style.display = 'none';
       pqLoad();
-    });
+    }).catch(function() { showToast('שגיאה במחיקת הצעה', 'error'); });
 }
 
 function pqExportXlsx() {
