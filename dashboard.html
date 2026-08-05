@@ -641,7 +641,7 @@ kbd{background:#edf2f7;border:1px solid #cbd5e0;border-radius:4px;padding:1px 5p
 .catalog-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
 .catalog-search-wrap{position:relative;flex:1;min-width:180px;max-width:300px}
 .catalog-search{width:100%;border:1.5px solid #e2e8f0;border-radius:20px;
-  padding:6px 36px 6px 14px;font-size:.82rem;font-family:inherit;direction:rtl;
+  padding:6px 36px 6px 30px;font-size:.82rem;font-family:inherit;direction:rtl;
   outline:none;transition:.15s;background:#fff}
 .catalog-search:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(204,26,26,.1)}
 .catalog-search-ico{position:absolute;right:11px;top:50%;transform:translateY(-50%);
@@ -1035,7 +1035,7 @@ body.viewer-mode .dp-title input{pointer-events:none;background:#f7fafc}
   border-top:1px solid #f1f5f9}
 .plcf-btn-apply{flex:1;background:#CC1A1A;color:#fff;border:none;border-radius:7px;
   padding:6px 0;font-size:.79rem;font-weight:700;cursor:pointer;transition:.15s}
-.plcf-btn-apply:hover{background:#3b72e0}
+.plcf-btn-apply:hover{background:#b01515}
 .plcf-btn-clear{background:#f8fafc;color:#718096;border:1.5px solid #e2e8f0;border-radius:7px;
   padding:6px 10px;font-size:.78rem;cursor:pointer}
 .pl-price-final{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;border-radius:8px;
@@ -1103,7 +1103,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
   display:flex;justify-content:space-between;align-items:center;gap:8px}
 .ple-btn-save{background:#CC1A1A;color:#fff;border:none;border-radius:8px;
   padding:8px 22px;font-size:.85rem;font-weight:700;cursor:pointer;transition:.15s}
-.ple-btn-save:hover{background:#3b72e0}
+.ple-btn-save:hover{background:#b01515}
 .ple-btn-cancel{background:#f8fafc;color:#4a5568;border:1.5px solid #e2e8f0;
   border-radius:8px;padding:8px 16px;font-size:.85rem;cursor:pointer}
 .ple-btn-reset{background:none;color:#e53e3e;border:none;font-size:.78rem;
@@ -1300,8 +1300,10 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 .da-dl-btn:hover{background:#15803d}
 .ord-inv-dropzone{border:2px dashed #cbd5e0;border-radius:8px;padding:18px;text-align:center;cursor:pointer;transition:border-color .2s}
 .ord-inv-dropzone:hover{border-color:#CC1A1A}
+.ord-modal-card{animation:popIn .2s ease}
 .ord-modal-cancel-btn{border:1px solid #e2e8f0;background:#f8fafc;color:#4a5568;border-radius:8px;padding:7px 16px;font-size:.82rem;cursor:pointer}
 .ord-modal-save-btn{border:none;background:#CC1A1A;color:#fff;border-radius:8px;padding:7px 16px;font-size:.82rem;font-weight:600;cursor:pointer}
+.ord-modal-save-btn:hover{background:#b01515}
 .ord-modal-input{width:100%;border:1px solid #e2e8f0;border-radius:7px;padding:7px 9px;font-size:.85rem;box-sizing:border-box;outline:none}
 .bq-list-del-btn{border:none;background:transparent;color:#cbd5e1;cursor:pointer;font-size:.8rem;padding:3px 6px;flex-shrink:0;transition:color .12s}
 .bq-list-del-btn:hover{color:#e53e3e}
@@ -1362,7 +1364,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 .rq-actions{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:10px}
 .rq-btn{padding:8px 16px;border-radius:7px;border:1px solid transparent;font-size:.85rem;font-weight:700;cursor:pointer}
 .rq-btn-primary{background:#CC1A1A;color:#fff}
-.rq-btn-primary:hover{background:#1e40af}
+.rq-btn-primary:hover{background:#b01515}
 .rq-btn-primary:disabled{background:#94a3b8;cursor:not-allowed}
 .rq-btn-secondary{background:#f7f7f9;color:#374151;border-color:#e8e8ed}
 .rq-btn-ghost{background:#f8fafc;color:#475569;border-color:var(--border)}
@@ -2028,7 +2030,11 @@ tr:hover .pl-row-ds-btn{opacity:.6}
       <div class="catalog-search-wrap">
         <span class="catalog-search-ico">🔍</span>
         <input class="catalog-search" id="catalog-search-inp" type="search"
-               placeholder="חיפוש לפי מקט, שם, תיאור..." oninput="_debouncedRenderCatalog()" autocomplete="off"/>
+               placeholder="חיפוש לפי מקט, שם, תיאור..."
+               oninput="_debouncedRenderCatalog();this.nextElementSibling.classList.toggle('vis',!!this.value)"
+               onkeydown="if(event.key==='Escape'){this.value='';_debouncedRenderCatalog();this.nextElementSibling.classList.remove('vis')}"
+               autocomplete="off"/>
+        <button class="search-clear" onclick="var i=document.getElementById('catalog-search-inp');i.value='';_debouncedRenderCatalog();this.classList.remove('vis')" title="נקה חיפוש">✕</button>
       </div>
       <div id="catalog-cat-pills" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"></div>
       <button class="btn-cat" onclick="openCatalogCatManager()" title="ניהול קטגוריות קטלוג">🏷️ קטגוריות</button>
@@ -2059,8 +2065,11 @@ tr:hover .pl-row-ds-btn{opacity:.6}
       <div class="catalog-search-wrap">
         <span class="catalog-search-ico">🔍</span>
         <input class="catalog-search" id="wh-search" type="search"
-          placeholder="חיפוש לפי מק&quot;ט או תיאור..." oninput="_debouncedRenderWh()"
-          onkeydown="if(event.key==='Escape'){this.value='';renderWarehouse();}" autocomplete="off"/>
+          placeholder="חיפוש לפי מק&quot;ט או תיאור..."
+          oninput="_debouncedRenderWh();this.nextElementSibling.classList.toggle('vis',!!this.value)"
+          onkeydown="if(event.key==='Escape'){this.value='';renderWarehouse();this.nextElementSibling.classList.remove('vis')}"
+          autocomplete="off"/>
+        <button class="search-clear" onclick="var i=document.getElementById('wh-search');i.value='';renderWarehouse();this.classList.remove('vis')" title="נקה חיפוש">✕</button>
       </div>
       <span id="wh-stats" style="font-size:.8rem;color:#718096"></span>
     </div>
@@ -2279,9 +2288,8 @@ tr:hover .pl-row-ds-btn{opacity:.6}
             </select>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="rq-btn rq-btn-ghost" onclick="rqClearQtys()" title="אפס כמויות — שמור על פרטי הדרישה">✖ איפוס כמויות</button>
+            <button class="rq-btn rq-btn-ghost" onclick="rqClearQtys()" title="אפס כמויות — שמור על פרטי הדרישה">🔄 איפוס כמויות</button>
             <button class="rq-btn rq-btn-ghost" onclick="rqNewDraft()">📄 דרישה חדשה</button>
-            <button class="rq-btn rq-btn-ghost" onclick="rqResetQtys()" title="אפס כמויות — שמור על פרטי הדרישה">🔄 איפוס</button>
             <button class="rq-btn rq-btn-secondary" onclick="rqOpenPreview()">👁 תצוגה מקדימה</button>
             <button class="rq-btn rq-btn-primary" onclick="rqSave(this)">💾 שמור</button>
           </div>
@@ -3079,7 +3087,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 
     <!-- ── City modal ─────────────────────────────────────────────────────── -->
     <div id="ord-city-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:3100;align-items:center;justify-content:center;direction:rtl">
-      <div style="background:#fff;border-radius:14px;width:min(92vw,420px);padding:24px 22px 20px;box-shadow:0 10px 40px rgba(0,0,0,.25)">
+      <div class="ord-modal-card" style="background:#fff;border-radius:14px;width:min(92vw,420px);padding:24px 22px 20px;box-shadow:0 10px 40px rgba(0,0,0,.25)">
         <input type="hidden" id="ord-city-edit-id" value="">
         <div id="ord-city-modal-title" style="font-size:.95rem;font-weight:700;color:#1e3a5f;margin-bottom:14px">🏙 הוספת עיר</div>
         <label style="font-size:.75rem;font-weight:600;color:#4a5568;display:block;margin-bottom:4px">שם העיר</label>
@@ -3098,7 +3106,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 
     <!-- ── Project modal ──────────────────────────────────────────────────── -->
     <div id="ord-proj-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:3100;align-items:center;justify-content:center;direction:rtl">
-      <div style="background:#fff;border-radius:14px;width:min(92vw,460px);padding:24px 22px 20px;box-shadow:0 10px 40px rgba(0,0,0,.25)">
+      <div class="ord-modal-card" style="background:#fff;border-radius:14px;width:min(92vw,460px);padding:24px 22px 20px;box-shadow:0 10px 40px rgba(0,0,0,.25)">
         <div id="ord-proj-title" style="font-size:.95rem;font-weight:700;color:#1e3a5f;margin-bottom:14px">📁 הוספת פרויקט</div>
         <input type="hidden" id="ord-proj-city-id"/>
         <input type="hidden" id="ord-proj-edit-id"/>
@@ -3121,7 +3129,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 
     <!-- ── Upload PDF modal ───────────────────────────────────────────────── -->
     <div id="ord-upload-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:3100;align-items:center;justify-content:center;direction:rtl">
-      <div style="background:#fff;border-radius:14px;width:min(92vw,500px);padding:24px 22px 20px;box-shadow:0 10px 40px rgba(0,0,0,.25)">
+      <div class="ord-modal-card" style="background:#fff;border-radius:14px;width:min(92vw,500px);padding:24px 22px 20px;box-shadow:0 10px 40px rgba(0,0,0,.25)">
         <div style="font-size:.95rem;font-weight:700;color:#1e3a5f;margin-bottom:4px">📥 העלאת הזמנה PDF</div>
         <div style="font-size:.72rem;color:#718096;margin-bottom:14px">הקובץ ינותח על ידי Claude AI</div>
         <div id="ord-upload-dropzone"
@@ -3144,7 +3152,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 
     <!-- ── Confirm extracted data modal ──────────────────────────────────── -->
     <div id="ord-confirm-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:3200;align-items:center;justify-content:center;direction:rtl">
-      <div style="background:#fff;border-radius:14px;width:min(92vw,520px);padding:24px 22px 20px;box-shadow:0 10px 40px rgba(0,0,0,.25);max-height:90vh;overflow-y:auto">
+      <div class="ord-modal-card" style="background:#fff;border-radius:14px;width:min(92vw,520px);padding:24px 22px 20px;box-shadow:0 10px 40px rgba(0,0,0,.25);max-height:90vh;overflow-y:auto">
         <div style="font-size:.95rem;font-weight:700;color:#1e3a5f;margin-bottom:4px">✅ אישור נתונים שחולצו</div>
         <div style="font-size:.72rem;color:#718096;margin-bottom:14px">בדוק ועדכן לפי הצורך לפני שמירה</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -3205,7 +3213,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 
     <!-- ── Invoice modal ──────────────────────────────────────────────────── -->
     <div id="ord-invoice-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:3100;align-items:center;justify-content:center;direction:rtl">
-      <div style="background:#fff;border-radius:14px;width:min(92vw,480px);padding:24px 22px 20px;box-shadow:0 10px 40px rgba(0,0,0,.25)">
+      <div class="ord-modal-card" style="background:#fff;border-radius:14px;width:min(92vw,480px);padding:24px 22px 20px;box-shadow:0 10px 40px rgba(0,0,0,.25)">
         <div style="font-size:.95rem;font-weight:700;color:#1e3a5f;margin-bottom:14px">🧾 צירוף חשבונית</div>
         <input type="hidden" id="ord-inv-order-id"/>
         <input type="hidden" id="ord-inv-staging-path"/>
@@ -11903,13 +11911,6 @@ function rqSetSort(col){
   if(rqSortCol===col) rqSortDir*=-1; else { rqSortCol=col; rqSortDir=1; }
   rqRender();
 }
-function rqResetQtys(){
-  const hasQty=Object.values(rqDraft.qtys).some(q=>q>0);
-  if(!hasQty) return;
-  _confirm('לאפס את כמויות כל הפריטים?\nהמידע הנלווה (ספק, מזמין, הערות) יישמר.',
-    {title:'איפוס כמויות',ok:'אפס',cancel:'ביטול',type:'warn'})
-    .then(ok=>{ if(!ok) return; rqDraft.qtys={}; rqSaveDraft(); rqRender(); });
-}
 function _rqRowPriceIls(row){
   if(!row || !row.price) return 0;
   if(row.cur==='USD') return row.price*plUsdRate;
@@ -17904,7 +17905,7 @@ async function pqOfferFromBoq(boqProjectId, boqProjectName) {
   <span class="rq-sb-total" id="rq-sb-total"></span>
   <span style="font-size:.75rem;opacity:.7">לפני מע"מ</span>
   <span style="flex:1"></span>
-  <button class="rq-sb-btn" onclick="rqResetQtys()">🔄 איפוס כמויות</button>
+  <button class="rq-sb-btn" onclick="rqClearQtys()">🔄 איפוס כמויות</button>
   <button class="rq-sb-btn rq-sb-btn-primary" onclick="rqOpenPreview()">👁 תצוגה מקדימה</button>
 </div>
 
