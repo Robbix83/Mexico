@@ -830,6 +830,10 @@ kbd{background:#edf2f7;border:1px solid #cbd5e0;border-radius:4px;padding:1px 5p
 .dp-shell{display:grid;grid-template-columns:260px 1fr;gap:18px;align-items:start;font-family:'Plus Jakarta Sans','Rubik',sans-serif}
 .dp-side{grid-column:1;background:#fff;border:1px solid #e8e8ed;border-radius:12px;padding:12px;position:sticky;top:14px;max-height:calc(100vh - 130px);overflow-y:auto;box-shadow:0 1px 4px rgba(0,0,0,.06)}
 .dp-main{grid-column:2;background:#f2f2f5;border:1px solid #e8e8ed;border-radius:12px;padding:18px 20px;min-height:400px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.dp-empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:320px;gap:6px;color:#94a3b8}
+.dp-empty-icon{font-size:2.4rem;line-height:1;margin-bottom:4px}
+.dp-empty-title{font-size:.9rem;font-weight:700;color:#64748b}
+.dp-empty-hint{font-size:.78rem;color:#94a3b8}
 .dp-list-item{padding:8px 10px;border-radius:8px;cursor:pointer;font-size:.84rem;display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;gap:6px;border:1px solid transparent;font-family:'Plus Jakarta Sans','Rubik',sans-serif}
 .dp-list-item:hover{background:#f7f7f9}
 .dp-list-item.active{background:#fff5f5;border-color:#fecaca;color:#CC1A1A;font-weight:700}
@@ -1229,6 +1233,10 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 .boq-city-count{font-size:.7rem;font-weight:700;background:#dbeafe;color:#1d4ed8;border-radius:10px;padding:2px 8px;flex-shrink:0}
 .boq-city-add-btn{border:1px solid #93c5fd;background:#fff;color:#2563eb;border-radius:7px;padding:3px 10px;font-size:.75rem;font-weight:700;cursor:pointer;transition:all .13s;flex-shrink:0;white-space:nowrap}
 .boq-city-add-btn:hover{background:#dbeafe;border-color:#3b82f6}
+.boq-add-tab-btn{border:1px dashed #93c5fd;background:#f0f8ff;color:#2563eb;border-radius:8px;padding:5px 12px;font-size:.8rem;font-weight:600;cursor:pointer;transition:all .14s}
+.boq-add-tab-btn:hover{background:#dbeafe;border-color:#60a5fa}
+.boq-report-btn{border:1px solid #ddd6fe;background:#f5f3ff;color:#6d28d9;border-radius:8px;padding:5px 12px;font-size:.8rem;font-weight:600;cursor:pointer;transition:all .14s}
+.boq-report-btn:hover{background:#ede9fe}
 .boq-city-rem-btn{border:none;background:none;color:#cbd5e1;font-size:.78rem;cursor:pointer;padding:2px 5px;border-radius:5px;transition:all .12s;flex-shrink:0}
 .boq-city-rem-btn:hover{color:#ef4444;background:#fee2e2}
 .boq-city-projects{background:#fff}
@@ -1519,6 +1527,10 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 .pq-td-total-excl{text-align:right;font-weight:600;color:#9ca3af}
 .pq-td-sec-num{font-size:.72rem}
 .pq-td-sec-desc{direction:rtl;unicode-bidi:isolate}
+.pq-sec-toggle-btn{border:none;background:none;cursor:pointer;font-size:.85rem;color:#1e3a5f;padding:0;line-height:1}
+.pq-sec-toggle-btn:hover{color:#2563eb}
+.pq-qty-reset{margin-right:2px;border:1.5px solid #fca5a5;background:#fff5f5;border-radius:4px;padding:1px 5px;font-size:.75rem;cursor:pointer;line-height:1;color:#dc2626;vertical-align:middle}
+.pq-qty-reset:hover{background:#fee2e2;border-color:#f87171}
 
 /* ── Preview modal ── */
 .pq-preview-overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.75);z-index:2000;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto}
@@ -1970,8 +1982,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
       <div id="catalog-cat-pills" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"></div>
       <button class="btn-cat" onclick="openCatalogCatManager()" title="ניהול קטגוריות קטלוג">🏷️ קטגוריות</button>
       <button class="btn-cat" onclick="openImportModal()" title="ייבוא מקטים מקובץ Excel" style="background:#eef4ff;color:var(--blue);border-color:#c3cdff">📥 ייבוא מ-Excel</button>
-      <select onchange="setCatalogSort(this.value)" title="מיון"
-        style="border:1.5px solid #e2e8f0;border-radius:8px;padding:5px 8px;font-size:.78rem;color:#374151;background:#fff;cursor:pointer;outline:none;direction:rtl">
+      <select onchange="setCatalogSort(this.value)" title="מיון" class="sort-sel" style="direction:rtl">
         <option value="default">מיון: ברירת מחדל</option>
         <option value="name">שם א-ת</option>
         <option value="sku">מקט</option>
@@ -2026,8 +2037,10 @@ tr:hover .pl-row-ds-btn{opacity:.6}
         <div id="dp-list" style="display:flex;flex-direction:column;gap:6px"></div>
       </aside>
       <div class="dp-main" id="dp-main">
-        <div style="text-align:center;padding:60px 20px;color:#a0aec0;font-size:.9rem">
-          בחר פרויקט מהרשימה מימין, או צור חדש.
+        <div class="dp-empty-state">
+          <div class="dp-empty-icon">📄</div>
+          <div class="dp-empty-title">דוקפק — תיקי מסמכים</div>
+          <div class="dp-empty-hint">בחר פרויקט מהרשימה מימין, או צור חדש</div>
         </div>
       </div>
     </div>
@@ -2369,8 +2382,8 @@ tr:hover .pl-row-ds-btn{opacity:.6}
           <span id="boq-count-badge" style="font-size:.72rem;font-weight:500;background:#e8f0fe;color:#3b82f6;border-radius:10px;padding:1px 8px;margin-right:6px">0</span>
         </h2>
         <div style="display:flex;gap:6px;align-items:center">
-          <button onclick="boqAddCityTab()" style="border:1px dashed #93c5fd;background:#f0f8ff;color:#2563eb;border-radius:8px;padding:5px 12px;font-size:.8rem;font-weight:600;cursor:pointer;transition:all .14s" onmouseover="this.style.background='#dbeafe'" onmouseout="this.style.background='#f0f8ff'">+ עיר</button>
-          <button onclick="boqShowBillingReport()" title="סיכום חשבונות כל הכ&quot;כ" style="border:1px solid #ddd6fe;background:#f5f3ff;color:#6d28d9;border-radius:8px;padding:5px 12px;font-size:.8rem;font-weight:600;cursor:pointer">📊</button>
+          <button onclick="boqAddCityTab()" class="boq-add-tab-btn">+ עיר</button>
+          <button onclick="boqShowBillingReport()" title="סיכום חשבונות כל הכ&quot;כ" class="boq-report-btn">📊</button>
           <button class="btn-add" onclick="boqOpenNewProject()">+ פרויקט חדש</button>
         </div>
       </div>
@@ -3325,15 +3338,15 @@ tr:hover .pl-row-ds-btn{opacity:.6}
       <div class="pq-meta-bar">
         <div class="pq-meta-field">
           <label>שם:</label>
-          <input type="text" id="pq-name-inp" onchange="pqSaveMeta()" placeholder="שם הצעה">
+          <input type="text" id="pq-name-inp" oninput="pqMarkMetaDirty()" onchange="pqSaveMeta()" placeholder="שם הצעה">
         </div>
         <div class="pq-meta-field">
           <label>לקוח:</label>
-          <input type="text" id="pq-client-inp" onchange="pqSaveMeta()" placeholder="שם הלקוח">
+          <input type="text" id="pq-client-inp" oninput="pqMarkMetaDirty()" onchange="pqSaveMeta()" placeholder="שם הלקוח">
         </div>
         <div class="pq-meta-field">
           <label>מדד:</label>
-          <input type="number" id="pq-idx-inp" class="pq-idx" step="0.001" min="0.001" onchange="pqSaveMeta();pqRenderItems()" value="1.000" placeholder="1.039">
+          <input type="number" id="pq-idx-inp" class="pq-idx" step="0.001" min="0.001" oninput="pqMarkMetaDirty()" onchange="pqSaveMeta();pqRenderItems()" value="1.000" placeholder="1.039">
         </div>
         <span class="pq-divider"></span>
         <button class="pq-btn pq-btn-purple" onclick="pqImportFromBoq()" title="ייבא סעיפים מכתב כמויות קיים במערכת">📋 ייבא מכ"כ</button>
@@ -3353,15 +3366,15 @@ tr:hover .pl-row-ds-btn{opacity:.6}
       <div class="pq-meta-bar" style="background:#fafafa">
         <div class="pq-meta-field">
           <label>לכבוד:</label>
-          <input type="text" id="pq-recipient-inp" oninput="pqMarkDirty()" onchange="pqSaveMeta()" placeholder="שם הנמען">
+          <input type="text" id="pq-recipient-inp" oninput="pqMarkMetaDirty()" onchange="pqSaveMeta()" placeholder="שם הנמען">
         </div>
         <div class="pq-meta-field">
           <label>לידי:</label>
-          <input type="text" id="pq-attn-inp" oninput="pqMarkDirty()" onchange="pqSaveMeta()" placeholder="גוף / איש קשר">
+          <input type="text" id="pq-attn-inp" oninput="pqMarkMetaDirty()" onchange="pqSaveMeta()" placeholder="גוף / איש קשר">
         </div>
         <div class="pq-meta-field" style="flex:2">
           <label>הנדון:</label>
-          <input type="text" id="pq-subject-inp" oninput="pqMarkDirty()" onchange="pqSaveMeta()" placeholder="נושא ההצעה">
+          <input type="text" id="pq-subject-inp" oninput="pqMarkMetaDirty()" onchange="pqSaveMeta()" placeholder="נושא ההצעה">
         </div>
       </div>
       <!-- Search + section jump row -->
@@ -16979,7 +16992,8 @@ function daReset() {
 var _pqQuotes      = [];    // list of quote headers
 var _pqCurrent     = null;  // current full quote with items
 var _pqFrequent    = {};    // item_number -> count (>= 3 = frequent)
-var _pqDirty       = false; // unsaved changes flag
+var _pqDirty       = false; // unsaved changes flag (items)
+var _pqMetaDirty   = false; // meta fields changed since last save
 
 function pqLoad() {
   fetch('/api/price-quotes', { credentials: 'include' })
@@ -17072,6 +17086,7 @@ function pqShowEditor() {
   document.getElementById('pq-subject-inp').value   = _pqCurrent.subject_line || '';
   var ind = document.getElementById('pq-save-ind');
   if (ind) { ind.textContent = ''; }
+  _pqMetaDirty = false;
   if (_pqSaveTimer) { clearTimeout(_pqSaveTimer); _pqSaveTimer = null; }
   pqRenderItems();
 }
@@ -17121,7 +17136,7 @@ function pqRenderItems() {
           (st.total > 0 ? ' · ₪' + Math.round(st.total).toLocaleString('he-IL') : '') + '</span>'
         : '';
       pendingSec = '<tr id="pq-sec-' + i + '" class="pq-section-row">' +
-        '<td class="pq-td-center"><button onclick="pqSelectSection(' + i + ')" title="סמן/בטל כל סעיפי הפרק" style="border:none;background:none;cursor:pointer;font-size:.85rem;color:#1e3a5f;padding:0;line-height:1">☑</button></td>' +
+        '<td class="pq-td-center"><button onclick="pqSelectSection(' + i + ')" title="סמן/בטל כל סעיפי הפרק" class="pq-sec-toggle-btn">☑</button></td>' +
         '<td class="pq-td-sec-num">' + _esc(it.item_number || '') + '</td>' +
         '<td colspan="8" class="pq-td-sec-desc">' + secBadge + hotBadge + pqHighlight(it.description, search) + '</td>' +
         '</tr>';
@@ -17151,7 +17166,7 @@ function pqRenderItems() {
       '<td class="pq-td-unit">' + _esc(it.unit || '') + '</td>' +
       '<td class="pq-td-qty"><input type="number" class="pq-qty-input" value="' + (it.quantity ?? 0) +
         '" min="0" step="1" onfocus="this.select()" onchange="pqUpdateQty(' + i + ',this.value)">' +
-        '<button onclick="pqUpdateQty(' + i + ',0)" title="אפס כמות" style="margin-right:2px;border:1.5px solid #fca5a5;background:#fff5f5;border-radius:4px;padding:1px 5px;font-size:.75rem;cursor:pointer;line-height:1;color:#dc2626;vertical-align:middle">✕</button></td>' +
+        '<button onclick="pqUpdateQty(' + i + ',0)" title="אפס כמות" class="pq-qty-reset">✕</button></td>' +
       '<td class="pq-td-price">' + pqFmtILS(it.unit_price || 0) + '</td>' +
       '<td class="pq-td-idx">' + pqFmtILS(idxPrice) + '</td>' +
       '<td class="' + lineTotalClass + '">' + pqFmtILS(lineTotal) + '</td>' +
@@ -17444,6 +17459,10 @@ function pqMarkDirty() {
   if (_pqSaveTimer) clearTimeout(_pqSaveTimer);
   _pqSaveTimer = setTimeout(function() { if (_pqDirty) pqSaveItems(); }, 2500);
 }
+function pqMarkMetaDirty() {
+  _pqMetaDirty = true;
+  pqMarkDirty();
+}
 
 function pqUpdateGrandTotal() {
   if (!_pqCurrent) return;
@@ -17621,6 +17640,7 @@ function pqSaveMeta() {
       attentionTo: attn, subjectLine: subject,
       indexFactor: idx, status: _pqCurrent.status, notes: _pqCurrent.notes })
   }).then(() => {
+    _pqMetaDirty = false;
     _pqCurrent.name         = name;
     _pqCurrent.client_name  = client;
     _pqCurrent.recipient    = recipient;
@@ -17635,7 +17655,7 @@ function pqSaveItems() {
   if (!_pqCurrent) return Promise.resolve();
   var ind = document.getElementById('pq-save-ind');
   if (ind) { ind.textContent = '⏳ שומר...'; ind.style.color = '#94a3b8'; }
-  pqSaveMeta();
+  if (_pqMetaDirty) pqSaveMeta();
   return fetch('/api/price-quotes/' + _pqCurrent.id + '/items', {
     method: 'PUT', credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
