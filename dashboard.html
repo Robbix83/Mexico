@@ -841,6 +841,12 @@ kbd{background:#edf2f7;border:1px solid #cbd5e0;border-radius:4px;padding:1px 5p
 .dp-list-group{font-size:.7rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.04em;margin:10px 2px 2px;display:flex;align-items:center;gap:6px}
 .dp-list-group:first-child{margin-top:2px}
 .dp-list-item.is-tpl{background:#fdf4ff;border-color:#f5d0fe}
+.dp-file-thumb{width:54px;height:54px;border-radius:6px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-size:1.6rem;flex-shrink:0;text-decoration:none;cursor:pointer;transition:background .15s}
+.dp-file-thumb:hover{background:#e2e8f0}
+.dp-file-name{font-weight:600;color:#0F4C5C;font-size:.85rem;text-decoration:none}
+.dp-file-name:hover{text-decoration:underline}
+.dp-file-open-btn{font-size:.7rem;background:#f0f9ff;color:#0369a1;border:1px solid #bae6fd;border-radius:8px;padding:2px 8px;text-decoration:none;white-space:nowrap;transition:background .12s}
+.dp-file-open-btn:hover{background:#e0f2fe}
 .dp-list-item.is-tpl.active{background:#fae8ff;border-color:#e9a8f5;color:#a21caf}
 .dp-tpl-badge{font-size:.64rem;font-weight:700;color:#a21caf;background:#fae8ff;border:1px solid #f5d0fe;border-radius:5px;padding:1px 6px;white-space:nowrap}
 .dp-tpl-use{font-size:.66rem;color:#7c3aed;background:none;border:1px solid #ddd6fe;border-radius:5px;padding:2px 8px;cursor:pointer;font-weight:600}
@@ -1287,6 +1293,13 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 .ord-desc-cell:hover .ord-desc-edit-btn{opacity:1!important}
 .btn-add-city{border:1px solid #fca5a5;background:#fff;color:#CC1A1A;border-radius:7px;padding:3px 9px;font-size:.71rem;font-weight:700;cursor:pointer;transition:background .12s}
 .btn-add-city:hover{background:#fee2e2}
+.kpi-card{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.kpi-card-label{font-size:.62rem;color:#8492a6;font-weight:700;text-transform:uppercase;letter-spacing:.04em;text-align:right;margin-bottom:5px}
+.kpi-card-value{font-size:1.05rem;font-weight:700}
+.da-dl-btn{background:#16a34a;color:#fff;border:none;border-radius:10px;padding:10px 22px;font-size:.9rem;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;transition:background .15s}
+.da-dl-btn:hover{background:#15803d}
+.ord-inv-dropzone{border:2px dashed #cbd5e0;border-radius:8px;padding:18px;text-align:center;cursor:pointer;transition:border-color .2s}
+.ord-inv-dropzone:hover{border-color:#CC1A1A}
 .ord-modal-cancel-btn{border:1px solid #e2e8f0;background:#f8fafc;color:#4a5568;border-radius:8px;padding:7px 16px;font-size:.82rem;cursor:pointer}
 .ord-modal-save-btn{border:none;background:#CC1A1A;color:#fff;border-radius:8px;padding:7px 16px;font-size:.82rem;font-weight:600;cursor:pointer}
 .ord-modal-input{width:100%;border:1px solid #e2e8f0;border-radius:7px;padding:7px 9px;font-size:.85rem;box-sizing:border-box;outline:none}
@@ -2975,9 +2988,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 
       <!-- Download button -->
       <div style="display:flex;gap:12px;align-items:center;margin-bottom:20px;flex-wrap:wrap">
-        <button id="da-download-btn" onclick="daDownload()"
-          style="background:#16a34a;color:#fff;border:none;border-radius:10px;padding:10px 22px;font-size:.9rem;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;transition:background .15s"
-          onmouseover="this.style.background='#15803d'" onmouseout="this.style.background='#16a34a'">
+        <button id="da-download-btn" onclick="daDownload()" class="da-dl-btn">
           📥 הורד קובץ מנוקה ומעוצב
         </button>
         <button onclick="daReset()"
@@ -2998,21 +3009,21 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 
     <!-- KPI bar -->
     <div id="ord-kpi-bar" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px">
-      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;border-top:3px solid #CC1A1A;box-shadow:0 1px 4px rgba(0,0,0,.05)">
-        <div style="font-size:.62rem;color:#8492a6;font-weight:700;text-transform:uppercase;letter-spacing:.04em;text-align:right;margin-bottom:5px">סה"כ הזמנות</div>
-        <div id="ord-kpi-count" style="font-size:1.1rem;font-weight:700;color:#CC1A1A">—</div>
+      <div class="kpi-card" style="border-top:3px solid #CC1A1A">
+        <div class="kpi-card-label">סה"כ הזמנות</div>
+        <div id="ord-kpi-count" class="kpi-card-value" style="font-size:1.1rem;color:#CC1A1A">—</div>
       </div>
-      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;border-top:3px solid #1e3a5f;box-shadow:0 1px 4px rgba(0,0,0,.05)">
-        <div style="font-size:.62rem;color:#8492a6;font-weight:700;text-transform:uppercase;letter-spacing:.04em;text-align:right;margin-bottom:5px">סה"כ סכום (לפני מעמ)</div>
-        <div id="ord-kpi-total" style="font-size:1.05rem;font-weight:700;color:#1e3a5f;direction:ltr;text-align:left">—</div>
+      <div class="kpi-card" style="border-top:3px solid #1e3a5f">
+        <div class="kpi-card-label">סה"כ סכום (לפני מעמ)</div>
+        <div id="ord-kpi-total" class="kpi-card-value" style="color:#1e3a5f;direction:ltr;text-align:left">—</div>
       </div>
-      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;border-top:3px solid #15803d;box-shadow:0 1px 4px rgba(0,0,0,.05)">
-        <div style="font-size:.62rem;color:#8492a6;font-weight:700;text-transform:uppercase;letter-spacing:.04em;text-align:right;margin-bottom:5px">חויבו</div>
-        <div id="ord-kpi-invoiced" style="font-size:1.05rem;font-weight:700;color:#15803d">—</div>
+      <div class="kpi-card" style="border-top:3px solid #15803d">
+        <div class="kpi-card-label">חויבו</div>
+        <div id="ord-kpi-invoiced" class="kpi-card-value" style="color:#15803d">—</div>
       </div>
-      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;border-top:3px solid #d97706;box-shadow:0 1px 4px rgba(0,0,0,.05)">
-        <div style="font-size:.62rem;color:#8492a6;font-weight:700;text-transform:uppercase;letter-spacing:.04em;text-align:right;margin-bottom:5px">ממתינות לחיוב</div>
-        <div id="ord-kpi-pending" style="font-size:1.05rem;font-weight:700;color:#d97706">—</div>
+      <div class="kpi-card" style="border-top:3px solid #d97706">
+        <div class="kpi-card-label">ממתינות לחיוב</div>
+        <div id="ord-kpi-pending" class="kpi-card-value" style="color:#d97706">—</div>
       </div>
     </div>
 
@@ -3176,9 +3187,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
         <!-- File picker — shown first -->
         <div id="ord-inv-file-area">
           <label style="font-size:.72rem;font-weight:600;color:#4a5568;display:block;margin-bottom:6px">קובץ חשבונית (PDF / תמונה)</label>
-          <div onclick="document.getElementById('ord-inv-file').click()"
-            style="border:2px dashed #cbd5e0;border-radius:8px;padding:18px;text-align:center;cursor:pointer;transition:border-color .2s"
-            onmouseenter="this.style.borderColor='#CC1A1A'" onmouseleave="this.style.borderColor='#cbd5e0'">
+          <div onclick="document.getElementById('ord-inv-file').click()" class="ord-inv-dropzone">
             <div id="ord-inv-filename" style="font-size:.82rem;color:#718096">לחץ לבחירת קובץ</div>
           </div>
           <input type="file" id="ord-inv-file" accept=".pdf,.jpg,.jpeg,.png" style="display:none" onchange="ordInvFileChosen(this)"/>
@@ -11284,17 +11293,17 @@ function _dpRenderTimelineRows(){
     const fileUrl=dpFileUrl(f.id);
     const preview=isImg && !f.is_linked
       ? `<a href="${fileUrl}" target="_blank" title="לחץ לצפייה מלאה" style="display:block;flex-shrink:0;border-radius:6px;overflow:hidden;cursor:zoom-in"><img src="${fileUrl}" style="width:54px;height:54px;object-fit:cover;display:block" alt=""/></a>`
-      : `<a href="${fileUrl}" target="_blank" title="פתח קובץ" style="width:54px;height:54px;border-radius:6px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-size:1.6rem;flex-shrink:0;text-decoration:none;cursor:pointer;transition:background .15s" onmouseover="this.style.background='#e2e8f0'" onmouseout="this.style.background='#f1f5f9'">${DP_KIND_ICON[f.kind]||'📎'}</a>`;
+      : `<a href="${fileUrl}" target="_blank" title="פתח קובץ" class="dp-file-thumb">${DP_KIND_ICON[f.kind]||'📎'}</a>`;
     const dateStr=new Date(f.created_at).toLocaleDateString('he-IL')+' '+new Date(f.created_at).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
     const linkedTag=f.is_linked?`<span style="font-size:.65rem;color:#CC1A1A;background:#fff5f5;padding:2px 7px;border-radius:10px;margin-right:4px">🔗 קישור</span>`:'';
     return `<div style="display:flex;gap:10px;padding:10px;border:1px solid #edf2f7;border-radius:8px;background:#fcfcfd;align-items:flex-start">
       ${preview}
       <div style="flex:1;min-width:0">
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-          <a href="${fileUrl}" target="_blank" style="font-weight:600;color:#0F4C5C;font-size:.85rem;text-decoration:none" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">${_escDp(f.original_name||'(ללא שם)')}</a>
+          <a href="${fileUrl}" target="_blank" class="dp-file-name">${_escDp(f.original_name||'(ללא שם)')}</a>
           <span style="font-size:.7rem;color:#718096">${DP_KIND_LABEL[f.kind]||f.kind}</span>
           ${visBadge}${linkedTag}
-          <a href="${fileUrl}" target="_blank" title="פתח / הורד" style="font-size:.7rem;background:#f0f9ff;color:#0369a1;border:1px solid #bae6fd;border-radius:8px;padding:2px 8px;text-decoration:none;white-space:nowrap" onmouseover="this.style.background='#e0f2fe'" onmouseout="this.style.background='#f0f9ff'">👁 פתח</a>
+          <a href="${fileUrl}" target="_blank" title="פתח / הורד" class="dp-file-open-btn">👁 פתח</a>
         </div>
         <div style="font-size:.72rem;color:#94a3b8;margin-top:2px">${dateStr} · ${(f.size/1024).toFixed(0)}KB${f.contributor?(' · '+_escDp(f.contributor)):''}</div>
         ${f.note?`<div style="font-size:.78rem;color:#475569;margin-top:4px;font-style:italic">${_escDp(f.note)}</div>`:''}
