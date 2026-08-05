@@ -1496,6 +1496,18 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 .pq-sec-badge{display:inline-block;font-size:.65rem;font-weight:500;color:#1e3a5f;background:#dbeafe;border-radius:3px;padding:0 5px;border:1px solid #bfdbfe;margin-right:8px;line-height:1.6;vertical-align:middle;float:left}
 .pq-empty-state{display:flex;align-items:center;justify-content:center;flex:1;color:#94a3b8;font-size:.9rem;flex-direction:column;gap:8px}
 #pq-save-ind{transition:color .3s,opacity .2s}
+/* ── PQ table cell utility classes (replaces inline styles in pqRenderItems) ── */
+.pq-td-center{text-align:center}
+.pq-td-num{font-size:.7rem;color:#64748b}
+.pq-td-desc{direction:rtl;unicode-bidi:isolate;white-space:pre-wrap;word-break:break-word;max-width:320px}
+.pq-td-unit{text-align:center;color:#64748b}
+.pq-td-qty{white-space:nowrap}
+.pq-td-price{text-align:right;color:#374151}
+.pq-td-idx{text-align:center;background:#fffde7;font-weight:600;color:#92400e}
+.pq-td-total{text-align:right;font-weight:600}
+.pq-td-total-excl{text-align:right;font-weight:600;color:#9ca3af}
+.pq-td-sec-num{font-size:.72rem}
+.pq-td-sec-desc{direction:rtl;unicode-bidi:isolate}
 
 /* ── Preview modal ── */
 .pq-preview-overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.75);z-index:2000;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto}
@@ -3362,7 +3374,7 @@ tr:hover .pl-row-ds-btn{opacity:.6}
               <th style="width:48px">יח׳</th>
               <th style="width:68px">כמות</th>
               <th style="width:92px">מחיר יחידה</th>
-              <th id="pq-idx-th" style="width:92px;background:#b45309">× מדד</th>
+              <th id="pq-idx-th" style="width:92px">× מדד</th>
               <th style="width:100px">סה"כ</th>
               <th style="width:160px">הערות</th>
               <th style="width:160px">יצרן / דגם</th>
@@ -3406,8 +3418,8 @@ tr:hover .pl-row-ds-btn{opacity:.6}
       <label style="font-size:.8rem;color:#374151;display:block;margin-bottom:5px">שם ההצעה:</label>
       <input type="text" id="pq-new-name" placeholder="לדוגמה: הצעה לעיריית נתניה" style="width:100%;border:1px solid #d1d5db;border-radius:7px;padding:7px 10px;font-size:.85rem;margin-bottom:14px;box-sizing:border-box" onkeydown="if(event.key==='Enter')pqNewQuoteConfirm()">
       <div style="display:flex;gap:8px;justify-content:flex-end">
-        <button onclick="document.getElementById('pq-new-overlay').style.display='none'" style="border:1px solid #e2e8f0;background:#fff;color:#64748b;border-radius:8px;padding:7px 16px;font-size:.82rem;cursor:pointer">ביטול</button>
-        <button onclick="pqNewQuoteConfirm()" style="border:none;background:#1d4ed8;color:#fff;border-radius:8px;padding:7px 18px;font-size:.82rem;font-weight:700;cursor:pointer">✓ צור</button>
+        <button onclick="document.getElementById('pq-new-overlay').style.display='none'" class="pq-btn pq-btn-ghost">ביטול</button>
+        <button onclick="pqNewQuoteConfirm()" class="pq-btn pq-btn-primary">✓ צור</button>
       </div>
     </div>
   </div>
@@ -3421,8 +3433,8 @@ tr:hover .pl-row-ds-btn{opacity:.6}
       <label style="font-size:.8rem;color:#374151;display:block;margin-bottom:6px">מדד (ברירת מחדל 1.000):</label>
       <input type="number" id="pq-boq-idx" value="1.000" step="0.001" min="1" style="width:120px;border:1px solid #d1d5db;border-radius:7px;padding:6px 10px;font-size:.82rem;margin-bottom:16px">
       <div style="display:flex;gap:8px;justify-content:flex-end">
-        <button onclick="document.getElementById('pq-from-boq-overlay').style.display='none'" style="border:1px solid #e2e8f0;background:#fff;color:#64748b;border-radius:8px;padding:7px 16px;font-size:.82rem;cursor:pointer">ביטול</button>
-        <button onclick="pqCreateFromBoq()" style="border:none;background:#1d4ed8;color:#fff;border-radius:8px;padding:7px 18px;font-size:.82rem;font-weight:700;cursor:pointer">✓ צור הצעה</button>
+        <button onclick="document.getElementById('pq-from-boq-overlay').style.display='none'" class="pq-btn pq-btn-ghost">ביטול</button>
+        <button onclick="pqCreateFromBoq()" class="pq-btn pq-btn-primary">✓ צור הצעה</button>
       </div>
     </div>
   </div>
@@ -17036,13 +17048,17 @@ function pqHighlight(text, term) {
   return escaped.replace(new RegExp('(' + safe + ')', 'gi'), '<mark class="pq-hl">$1</mark>');
 }
 
+function pqFmtILS(n) {
+  if (!n || n === 0) return '—';
+  return '₪' + n.toLocaleString('he-IL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
 function pqRenderItems() {
   var tbody = document.getElementById('pq-tbody');
   if (!tbody || !_pqCurrent) return;
   var search = (document.getElementById('pq-search-inp').value || '').trim().toLowerCase();
   var idxFactor = parseFloat(document.getElementById('pq-idx-inp').value) || 1;
   var items = _pqCurrent.items || [];
-  var grandTotal = 0;
   var rows = [];
 
   // Pre-compute per-section included count and total for badges
@@ -17059,8 +17075,6 @@ function pqRenderItems() {
   var pendingSec = null;  // deferred section row — only flush when first child item appears
   var rowNum = 0;         // non-section row counter for zebra striping
 
-  var fmtILS = function(n) { return n > 0 ? '₪' + n.toLocaleString('he-IL', { maximumFractionDigits: 2 }) : '—'; };
-
   items.forEach(function(it, i) {
     var isHot  = !it.is_section && _pqFrequent[it.item_number] >= 3;
     var hotBadge = isHot ? '<span class="pq-hot-badge" title="סעיף בשימוש תדיר">🔥</span>' : '';
@@ -17072,9 +17086,9 @@ function pqRenderItems() {
           (st.total > 0 ? ' · ₪' + Math.round(st.total).toLocaleString('he-IL') : '') + '</span>'
         : '';
       pendingSec = '<tr id="pq-sec-' + i + '" class="pq-section-row">' +
-        '<td style="text-align:center"><button onclick="pqSelectSection(' + i + ')" title="סמן/בטל כל סעיפי הפרק" style="border:none;background:none;cursor:pointer;font-size:.85rem;color:#1e3a5f;padding:0;line-height:1">☑</button></td>' +
-        '<td style="font-size:.72rem">' + _esc(it.item_number || '') + '</td>' +
-        '<td colspan="8" style="direction:rtl;unicode-bidi:isolate">' + secBadge + hotBadge + pqHighlight(it.description, search) + '</td>' +
+        '<td class="pq-td-center"><button onclick="pqSelectSection(' + i + ')" title="סמן/בטל כל סעיפי הפרק" style="border:none;background:none;cursor:pointer;font-size:.85rem;color:#1e3a5f;padding:0;line-height:1">☑</button></td>' +
+        '<td class="pq-td-sec-num">' + _esc(it.item_number || '') + '</td>' +
+        '<td colspan="8" class="pq-td-sec-desc">' + secBadge + hotBadge + pqHighlight(it.description, search) + '</td>' +
         '</tr>';
       return;
     }
@@ -17088,25 +17102,24 @@ function pqRenderItems() {
 
     var idxPrice = (it.unit_price || 0) * idxFactor;
     var lineTotal = idxPrice * (it.quantity ?? 0);
-    if (it.is_included) grandTotal += lineTotal;
 
     var evenClass = (rowNum % 2 === 1) ? ' pq-even' : '';
     rowNum++;
     var trClass = (it.is_included ? '' : 'pq-excluded') + evenClass;
-    var lineTotalStyle = it.is_included ? 'text-align:right;font-weight:600' : 'text-align:right;font-weight:600;color:#9ca3af';
+    var lineTotalClass = it.is_included ? 'pq-td-total' : 'pq-td-total-excl';
 
     rows.push('<tr class="' + trClass + '" data-idx="' + i + '">' +
-      '<td style="text-align:center"><input type="checkbox"' + (it.is_included ? ' checked' : '') +
+      '<td class="pq-td-center"><input type="checkbox"' + (it.is_included ? ' checked' : '') +
         ' onchange="pqToggleItem(' + i + ',this.checked)"></td>' +
-      '<td style="font-size:.7rem;color:#64748b">' + _esc(it.item_number || '') + '</td>' +
-      '<td style="direction:rtl;unicode-bidi:isolate;white-space:pre-wrap;word-break:break-word;max-width:320px">' + hotBadge + pqHighlight(it.description, search) + '</td>' +
-      '<td style="text-align:center;color:#64748b">' + _esc(it.unit || '') + '</td>' +
-      '<td style="white-space:nowrap"><input type="number" class="pq-qty-input" value="' + (it.quantity ?? 0) +
+      '<td class="pq-td-num">' + _esc(it.item_number || '') + '</td>' +
+      '<td class="pq-td-desc">' + hotBadge + pqHighlight(it.description, search) + '</td>' +
+      '<td class="pq-td-unit">' + _esc(it.unit || '') + '</td>' +
+      '<td class="pq-td-qty"><input type="number" class="pq-qty-input" value="' + (it.quantity ?? 0) +
         '" min="0" step="1" onfocus="this.select()" onchange="pqUpdateQty(' + i + ',this.value)">' +
         '<button onclick="pqUpdateQty(' + i + ',0)" title="אפס כמות" style="margin-right:2px;border:1.5px solid #fca5a5;background:#fff5f5;border-radius:4px;padding:1px 5px;font-size:.75rem;cursor:pointer;line-height:1;color:#dc2626;vertical-align:middle">✕</button></td>' +
-      '<td style="text-align:right;color:#374151">' + fmtILS(it.unit_price || 0) + '</td>' +
-      '<td style="text-align:center;background:#fffde7;font-weight:600;color:#92400e">' + fmtILS(idxPrice) + '</td>' +
-      '<td style="' + lineTotalStyle + '">' + fmtILS(lineTotal) + '</td>' +
+      '<td class="pq-td-price">' + pqFmtILS(it.unit_price || 0) + '</td>' +
+      '<td class="pq-td-idx">' + pqFmtILS(idxPrice) + '</td>' +
+      '<td class="' + lineTotalClass + '">' + pqFmtILS(lineTotal) + '</td>' +
       '<td><input type="text" class="pq-notes-input" value="' + _esc(it.notes || '') +
         '" placeholder="הערה..." onchange="pqUpdateNotes(' + i + ',this.value)"></td>' +
       '<td><input type="text" class="pq-notes-input" value="' + _esc([it.manufacturer, it.model].filter(Boolean).join(' / ') || '') +
@@ -17260,11 +17273,6 @@ function pqPreview() {
   var validDate = new Date(); validDate.setDate(validDate.getDate() + 30);
   var validStr  = validDate.toLocaleDateString('he-IL', { year:'numeric', month:'long', day:'numeric' });
 
-  var fmtILS = function(n) {
-    if (!n || n === 0) return '—';
-    return '₪' + n.toLocaleString('he-IL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  };
-
   // Build recipient block
   var toLines = [];
   if (q.recipient)    toLines.push('<strong>לכבוד:</strong> ' + _esc(q.recipient));
@@ -17287,7 +17295,7 @@ function pqPreview() {
         (currentSec.description  ? ': ' + _esc(currentSec.description.substring(0,40))  : '');
       tableRows += '<tr class="pv-subtotal">' +
         '<td colspan="' + labelCols + '" style="text-align:right">' + secLabel + '</td>' +
-        '<td style="text-align:center;font-weight:700">' + fmtILS(sectionTotal) + '</td>' +
+        '<td style="text-align:center;font-weight:700">' + pqFmtILS(sectionTotal) + '</td>' +
         '<td colspan="2"></td></tr>';
       sectionTotal = 0;
     }
@@ -17318,9 +17326,9 @@ function pqPreview() {
       '<td style="direction:rtl;white-space:pre-wrap;max-width:260px">' + _esc(it.description || '') + '</td>' +
       '<td style="text-align:center">' + _esc(it.unit || '') + '</td>' +
       '<td style="text-align:center">' + it.quantity + '</td>' +
-      '<td style="text-align:center">' + fmtILS(it.unit_price || 0) + '</td>' +
-      (hasIdx ? '<td style="text-align:center">' + fmtILS(idxPrice) + '</td>' : '') +
-      '<td style="text-align:center;font-weight:600">' + fmtILS(lineTotal) + '</td>' +
+      '<td style="text-align:center">' + pqFmtILS(it.unit_price || 0) + '</td>' +
+      (hasIdx ? '<td style="text-align:center">' + pqFmtILS(idxPrice) + '</td>' : '') +
+      '<td style="text-align:center;font-weight:600">' + pqFmtILS(lineTotal) + '</td>' +
       '<td class="pv-notes-col" style="font-size:.7rem;color:#475569">' + _esc(it.notes || '') + '</td>' +
       '<td style="font-size:.7rem;color:#475569">' + _esc(mfr) + '</td></tr>';
   });
@@ -17331,15 +17339,15 @@ function pqPreview() {
   var inclTotal = grandTotal * 1.18;
   tableRows += '<tr class="pv-grand">' +
     '<td colspan="' + labelCols + '" style="text-align:right;font-size:.8rem;color:#475569">סה"כ לפני מע"מ</td>' +
-    '<td style="text-align:center;font-weight:700">' + fmtILS(grandTotal) + '</td>' +
+    '<td style="text-align:center;font-weight:700">' + pqFmtILS(grandTotal) + '</td>' +
     '<td colspan="2"></td></tr>' +
     '<tr style="background:#fffbeb">' +
     '<td colspan="' + labelCols + '" style="text-align:right;font-size:.75rem;color:#b45309">מע"מ 18%</td>' +
-    '<td style="text-align:center;font-size:.75rem;color:#b45309;font-weight:600">' + fmtILS(vat) + '</td>' +
+    '<td style="text-align:center;font-size:.75rem;color:#b45309;font-weight:600">' + pqFmtILS(vat) + '</td>' +
     '<td colspan="2"></td></tr>' +
     '<tr style="background:#fef3c7;border-top:2px solid #f59e0b">' +
     '<td colspan="' + labelCols + '" style="text-align:right;font-size:.85rem;font-weight:700;color:#1e3a5f">סה"כ כולל מע"מ</td>' +
-    '<td style="text-align:center;font-size:.9rem;font-weight:700;color:#1e3a5f">' + fmtILS(inclTotal) + '</td>' +
+    '<td style="text-align:center;font-size:.9rem;font-weight:700;color:#1e3a5f">' + pqFmtILS(inclTotal) + '</td>' +
     '<td colspan="2"></td></tr>';
 
   var colIdx = hasIdx ? '<th style="min-width:80px">× מדד</th>' : '';
