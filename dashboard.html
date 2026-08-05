@@ -1319,7 +1319,9 @@ tr:hover .pl-row-ds-btn{opacity:.6}
 .ord-modal-cancel-btn{border:1px solid #e2e8f0;background:#f8fafc;color:#4a5568;border-radius:8px;padding:7px 16px;font-size:.82rem;cursor:pointer}
 .ord-modal-save-btn{border:none;background:#CC1A1A;color:#fff;border-radius:8px;padding:7px 16px;font-size:.82rem;font-weight:600;cursor:pointer}
 .ord-modal-save-btn:hover{background:#b01515}
-.ord-modal-input{width:100%;border:1px solid #e2e8f0;border-radius:7px;padding:7px 9px;font-size:.85rem;box-sizing:border-box;outline:none}
+.ord-modal-input{width:100%;border:1px solid #e2e8f0;border-radius:7px;padding:7px 9px;font-size:.85rem;box-sizing:border-box;outline:none;transition:border-color .15s}
+.ord-modal-input:focus{border-color:#CC1A1A;box-shadow:0 0 0 3px rgba(204,26,26,.08);background:#fff}
+label.req::after{content:" *";color:#e53e3e;font-weight:700}
 .bq-list-del-btn{border:none;background:transparent;color:#cbd5e1;cursor:pointer;font-size:.8rem;padding:3px 6px;flex-shrink:0;transition:color .12s}
 .bq-list-del-btn:hover{color:#e53e3e}
 .bq-quote-card{border:1.5px solid #e2e8f0;border-radius:10px;overflow:hidden;direction:rtl;transition:border-color .15s,background .15s}
@@ -3870,6 +3872,7 @@ function _toast(msg, type='info', duration=4000){
     setTimeout(()=>t.remove(),260);
   };
   t.addEventListener('click',e=>{if(e.target.classList.contains('app-toast-close')) remove();});
+  if(stack.children.length >= 5) stack.firstElementChild.remove();
   stack.appendChild(t);
   setTimeout(remove, duration);
 }
@@ -5431,7 +5434,7 @@ function learnRenderList(){
   if(ctr) ctr.textContent=list.length+' פריטים';
   body.style.alignItems='flex-start';
   if(!list.length){
-    body.innerHTML='<div class="bl-empty">אין פריטים להצגה בפילטר הנוכחי</div>';
+    body.innerHTML='<div class="bl-empty"><div style="font-size:1.8rem;margin-bottom:6px">🔍</div><div>אין פריטים להצגה בפילטר הנוכחי</div><button style="margin-top:10px;border:1px solid #e2e8f0;background:#f8fafc;border-radius:7px;padding:4px 12px;font-size:.78rem;cursor:pointer;color:#4a5568" onclick="learnSetFilter(\'all\')">נקה פילטר</button></div>';
     return;
   }
   const rows=list.map((item,idx)=>{
@@ -8952,14 +8955,14 @@ async function plRowDownload(mfr, model){
   try{
     url=(await navigator.clipboard.readText()).trim();
   }catch(e){
-    _plToast('לא ניתן לקרוא קליפבורד — הדבק URL בעריכה','warn');
+    _toast('לא ניתן לקרוא קליפבורד — הדבק URL בעריכה','warn');
     openPlEdit(mfr,model); return;
   }
   if(!url||!/^https?:\/\//i.test(url)){
-    _plToast('אין URL בקליפבורד — העתק קישור PDF תחילה','warn');
+    _toast('אין URL בקליפבורד — העתק קישור PDF תחילה','warn');
     return;
   }
-  _plToast('מוריד...','info');
+  _toast('מוריד...','info');
   try{
     const r=await fetch('/api/admin/ds-finder/manual',{
       method:'POST',
@@ -8972,34 +8975,14 @@ async function plRowDownload(mfr, model){
       plOverrides[key]=Object.assign({},plOverrides[key]||{},{ds:dsUrl});
       savePlOverrides();
       renderPriceList();
-      _plToast('✓ '+model+' — Datasheet נשמר','ok');
+      _toast('✓ '+model+' — Datasheet נשמר','success');
     }else{
-      _plToast('שגיאה: '+(d.error||'הורדה נכשלה'),'err');
+      _toast('שגיאה: '+(d.error||'הורדה נכשלה'),'error');
     }
   }catch(e){
-    _plToast('שגיאת רשת: '+e.message,'err');
+    _toast('שגיאת רשת: '+e.message,'error');
   }
 }
-function _plToast(msg,type){
-  let el=document.getElementById('_pl-toast');
-  if(!el){
-    el=document.createElement('div');
-    el.id='_pl-toast';
-    el.style.cssText='position:fixed;bottom:24px;right:24px;z-index:9999;padding:10px 18px;border-radius:10px;font-size:.88rem;font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,.18);transition:opacity .35s;pointer-events:none;direction:rtl;max-width:320px';
-    document.body.appendChild(el);
-  }
-  const styles={
-    ok:'background:#dcfce7;color:#166534;border:1.5px solid #bbf7d0',
-    err:'background:#fee2e2;color:#991b1b;border:1.5px solid #fecaca',
-    warn:'background:#fef3c7;color:#92400e;border:1.5px solid #fde68a',
-    info:'background:#e0f2fe;color:#0369a1;border:1.5px solid #bae6fd'
-  };
-  el.setAttribute('style',el.style.cssText+';'+styles[type||'info']);
-  el.textContent=msg; el.style.opacity='1';
-  clearTimeout(el._t);
-  el._t=setTimeout(()=>{el.style.opacity='0';},3200);
-}
-
 function pleDsTab(mode){
   _pleDsMode=mode; _pleDsTabUpdate();
 }
@@ -12134,7 +12117,7 @@ function rqRenderHistory(){
   const wrap=document.getElementById('rq-history-wrap');
   if(!wrap) return;
   if(!rqHistory.length){
-    wrap.innerHTML='<div class="rq-empty">אין דרישות שמורות עדיין.</div>';
+    wrap.innerHTML='<div class="rq-empty"><div style="font-size:2rem;margin-bottom:8px">📋</div><div>אין דרישות שמורות עדיין.</div><button class="rq-btn rq-btn-primary" style="margin-top:12px;font-size:.8rem;padding:6px 14px" onclick="rqNewDraft()">＋ צור דרישה חדשה</button></div>';
     return;
   }
   wrap.innerHTML=`<table class="rq-hist-table">
